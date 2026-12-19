@@ -1,0 +1,512 @@
+# [Name not decided] — Project Spec
+
+> Single source of truth for the [Name not decided] project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
+> Owner: Ayaan Dhuria · Last updated: Dec 19, 2026 (refined after full critique) · Status: building starts Dec 19, 2026
+
+---
+
+## 0. Quick summary for Claude Code
+
+- **What:** a website (PWA) for school group projects that shows **who did what** using evidence from linked tools, plus tasks, communication and submission.
+- **Why it exists:** VJAS / IRP 2026–27 research project. **Paper due Feb 21, 2027.**
+- **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan hand-types and fully understands these.
+- **Plan:** build from Dec 19 through winter break → collect data right after break → write the paper in the last 3–4 weeks.
+- **First thing to build:** the **Day 1 tech spike** (section 14). Do not start features before it passes.
+- **Hard rules:** never send student names or work to an AI API · free tools only · log every AI interaction · follow the build order · explain code in plain, simple words.
+
+---
+
+## 1. What [Name not decided] is
+
+A website (also installable as an app, PWA) that is **the best place to do school group projects**:
+- Automatically shows **who did what** in a group project, using evidence from the tools the group works in.
+- Gives the group an **easy, reliable way to communicate**, so nobody can say "I didn't know."
+- Handles the whole project from start to **submission inside the site**.
+
+**One-line pitch:** Proof of who did what in group projects, plus everything a group needs to finish together.
+
+**Problem it solves:** In group projects, one or two people often do most of the work and everyone gets the same grade. Teachers use opinion-based peer evaluation forms after the fact, which freeloaders and friends can game.
+
+**What makes it different:**
+- Existing tools are peer-rating forms (opinion only). This builds an **evidence-based record automatically** as the group works, then combines it with a peer rating.
+- Beyond Google Docs version history: gives **percentages of the final surviving work** (not just colors), works **across tools**, combines tasks + peer + activity, **explains itself** in a report, **freezes** the submission, and saves a teacher from reading 30 version histories.
+
+**Name:** not decided. It should cover the whole app (proof + chat + tasks + submission), not just splitting work. Ideas: GroupBase, TeamTrack, GroupHQ. Use `[Name not decided]` everywhere until decided.
+
+---
+
+## 2. Users
+
+- **Student-led (primary in v1):** any student creates a project and invites their group. Works fully with no teacher.
+- **Teacher link (built with submission, feature 8):** one read-only link with the report, files and timeline, so a teacher can use the report before the full teacher view exists.
+- **Full teacher view (built last before the fair):** teacher creates a class, makes groups from the roster, sees all reports, sets scoring.
+- Ages: high school (13+) and college. Many users are minors, which affects privacy and safety decisions throughout.
+
+---
+
+## 3. Core project flow
+
+1. **Create project** (30 sec): name, class, due date, optional rubric upload, scoring mode.
+2. **Invite group:** share a link or code. No phone numbers needed.
+3. **Split the work:** members pick tasks or tap **Auto-split** (balances by size + schedule). Each task has an owner, due date and size (S=1, M=2, L=3 points).
+   - **Sizes are not set by students:** the teacher uploads their own rubric, or gives the project and the AI suggests sizes (names stripped before sending), so students can't inflate their own tasks.
+   - **Everyone taps "Agree" to the split.**
+4. **Connect tools:** link the specific Google Docs, Slides, Sheets, GitHub repos, Microsoft files, or upload files.
+5. **Work:** tasks move To do → Doing → Done. Progress bars per person and for the group.
+6. **Check-ins:** 2–3 times per project, a 20-second "What did you do? Anything blocking you?"
+7. **Submit inside [Name not decided]:** checklist → freeze all linked files → contribution report → peer confirmation (with a way to disagree) → submitted.
+
+**Honest limit (shown at project start):** "Work done outside connected files won't be tracked automatically. Log it as a task, add a photo if it's on paper, or tag teammates you worked with, and teammates can confirm it."
+
+---
+
+## 4. Connectors
+
+Works **like Claude's connectors**: a **Connectors page** with a card per tool. Each card has **Connect** (opens that service's sign-in), **Disconnect**, and a short line saying exactly what the app can see. Inside a project, students pick the specific files or repos to link.
+
+**Architecture:** each tool is a separate **connector module** with the same interface:
+`connect() → listLinkableItems() → fetchActivity(item) → fetchContentVersions(item) [optional] → standard result`.
+The scoring engine never cares which tool data came from. New tools = one new connector.
+
+**Two depth levels:**
+- **Level 1, Activity:** who edited, when, how often. Built for every connector.
+- **Level 2, Content:** who wrote what, and how much survived into the final version.
+
+| Connector | Level 1 | Level 2 | Notes |
+|---|---|---|---|
+| Google Docs | Before fair | **Before fair** | Pure text, cleanest. **Main focus of the experiment** |
+| Google Slides | Before fair | **Before fair, after Docs works** | Compare slide by slide (text boxes, images). Most high school group projects are slide decks |
+| Google Sheets | Before fair | After fair | Cell-by-cell comparison |
+| GitHub | Before fair | After fair | `git blame` on final commit. Few high schoolers use GitHub for group projects |
+| Microsoft Word / PowerPoint | Before fair | After fair | Microsoft Graph API. School accounts may block outside apps |
+| File upload (photos, video, PDF) | Before fair | Not needed | Who uploaded what + teammate confirmation |
+
+### Google permissions
+- Use the **`drive.file`** scope with **Google Picker**, so the app only gets access to files the user explicitly picks. Never request full Drive access (restricted scope, needs a paid security review).
+- Google "testing mode" allows up to 100 test users before verification.
+- **Testing-mode token limit:** while the app's publishing status is "Testing," refresh tokens **expire after 7 days** (confirmed in Google's "Manage App Audience" help page; drive.file is not a basic scope, so it applies). So:
+  - Experiment 1 scripted projects each run in **under 7 days**.
+  - The app shows a **"Reconnect Google"** prompt before tokens expire. Any tracking gap appears in the report as **"not tracked,"** never as inactivity.
+  - If the pilot runs longer than a week: apply for Google verification early (can take weeks), or have one owner account (teacher or project creator) link the files so only one token must stay alive.
+
+### Who made each edit (attribution)
+- The app takes **its own snapshots** of each linked file every ~2 minutes while it's being edited (Google merges older revisions over time, so we can't rely on Google's history alone).
+- The **"who"** comes from the Drive API **revision history** of the picked file (each revision lists its last editor), which should work under drive.file alone.
+- If two people edited inside one snapshot window, that change is marked **shared** and split evenly, never guessed. The report shows each person's "co-written" share separately.
+- The **Drive Activity API** is only a bonus, used if the Day 1 spike shows it works under drive.file without a restricted scope.
+- For Experiment 1, test accounts type separately, so attribution by account works either way.
+
+### Background jobs (snapshots)
+- Snapshots run from **Supabase pg_cron** (built-in scheduler) calling an Edge Function every ~2 minutes. Each run first checks the file's last-modified time and only snapshots files that changed.
+- Free Supabase projects **pause after about a week of inactivity**, so a free **GitHub Actions** workflow pings the app daily as a keep-alive. It's also the backup scheduler.
+- Google push notifications (snapshot only on change) can be added later to save work.
+- Check Supabase's current free limits before relying on it.
+
+---
+
+## 5. Features (build in this order)
+
+**🟢 Must have (core)**
+1. Google sign-in (one click)
+2. Create project + invite link
+3. Tasks: create, assign, due dates, sizes (from rubric or AI), mark done, everyone agrees to the split
+4. Connectors page + linking files to a project
+5. Automatic snapshots + attribution (section 4)
+6. Scoring engine (section 6)
+7. Contribution report + peer confirmation, rating and disagreement comments
+8. Submission inside the site (freezes linked files) + **read-only teacher link**
+
+**🟡 Should have**
+9. Project chat + a thread per task (@mentions, file sharing, read receipts "Seen by 3/4"). Optional for students; the score does not depend on it.
+10. Nudge ladder (section 7)
+11. Check-ins
+12. File upload for untracked work + "We worked on this together" tags
+13. Full teacher view
+
+**🔵 Stretch**
+14. 🚨 Urgent ping in the last 2 days (section 7)
+15. Meeting scheduler (everyone marks free times, app picks best time)
+16. AI reads the rubric and suggests tasks and sizes
+17. Status buttons: "I'm stuck" (pings group), "Busy this week"
+
+Build in this order so the most important parts are always done first. **Exception:** if behind schedule by Day 10 of the build, finish the **Experiment 1 minimum** (section 14) before the remaining screens.
+
+---
+
+## 6. Scoring engine — the research core
+
+> Ayaan writes or hand-types and fully understands this part. It is the VJAS research.
+
+### Five signals
+| Signal | Measures | Source |
+|---|---|---|
+| **1. Content share** | Share of the **final submitted work** each person wrote. Only content that **survived** counts | Docs/Slides: snapshots + revision history. GitHub: `git blame` on final version |
+| **2. Tasks** | Agreed tasks finished, on time, weighted by size (S=1, M=2, L=3) | Task board |
+| **3. Peer rating** | Each member **splits 100 points among their teammates** (not themselves) | End-of-project form |
+| **4. Activity** | How often and how consistently someone worked (days active, not just the night before) | Level 1 activity from all connectors |
+| **5. Communication** | Check-ins done, task comments, responses to nudges and urgent pings (**not chat**) | Check-ins, task board, nudges |
+
+### Content share rules
+- Deleted content doesn't count for content share but still appears in activity.
+- **Small rewording keeps original credit:** if an edited sentence is mostly the same words (similarity threshold to tune, like WikiWho's approach), credit stays with the original writer.
+- **Wrote vs edited:** the report shows two columns per person, "wrote" (original text that survived) and "edited" (changes to others' text). Editing gets **partial credit** (starting point: half; exact fraction tested in Experiment 1).
+- **Shared edits:** changes made by two people in one snapshot window are split evenly.
+- **"We worked on this together" tags:** anyone can tag teammates on a section or work session (for example, one person typing while others talk). Once the tagged teammates confirm, that content's credit is split.
+
+### Combining
+- Each signal is normalized so the group adds up to 100%, then combined with weights.
+- Output: each member's **contribution share** (group totals 100%).
+- **Fair share line** = 100% ÷ group size.
+- **Fair range:** 0.7× to 1.3× a fair share is fine, same ratio for every group size.
+  - Group of 2: 35–65% · 3: about 23–43% · 4: 17.5–32.5% · 5: 14–26%.
+- **Below the range:** the app suggests a deduction that grows gradually the further below the range someone is (exact curve to decide). The app never applies it itself: the teacher applies the suggestion with **one click**, or ignores it.
+- **Above 1.3×:** still to decide whether this earns extra points or just no deduction.
+- **Groups of 2:** peer rating is turned off (each person could only give their one teammate all 100 points). Its weight is spread across the other signals in proportion.
+- **Members who never joined:** shown clearly as "never joined" / "never connected," not just 0%. Edits on linked files by a Google account matching an invited email are counted, but shown only as totals until they join. Unknown editors show as "unlinked editor."
+- **Excused days:** a student (confirmed by the teacher in teacher mode) can mark sick/away days. Nudges pause and those days don't count against activity.
+
+Example (group of 4, fair share 25%, fair range 17.5–32.5%): Jordan 38% · Maya 31% · Sam 24% · Alex 7% (below range, deduction suggested).
+
+Risk to remember: in bigger groups the fair range is narrow (12 points wide for 5 people), so measuring error could push an honest student out. Experiment 1 tests members near both edges.
+
+### Flags (shown for human review, default: do NOT lower score)
+- 📋 Big block pasted at once
+- 🔁 Many tiny edits that add almost nothing
+- ⏰ All work in the last 24 hours
+- 🗑️ Most of their content deleted by others
+- ✂️ Deleted a teammate's text (teacher sees the history)
+- 🤝 Peer rating issues: two members giving each other most of their points, one rater far from everyone else, or peer rating strongly disagreeing with the evidence
+
+Do **not** use AI to "detect AI-written text." Detectors are unreliable and accuse innocent students. Flag patterns only.
+
+### Peer rating privacy
+Peer ratings are **private**: teammates never see who gave what. Only totals and flags reach the report.
+
+### Scoring modes
+**⚡ Automatic (default, always used for student-led groups):** Balanced weights, 100-point peer split, flags only.
+
+**👆 Teacher's choice (one click):**
+| Preset | Content / Tasks / Peer / Activity / Communication |
+|---|---|
+| **Balanced** (= Automatic) | 35 / 30 / 20 / 10 / 5 |
+| **Final product** | 50 / 25 / 15 / 5 / 5 |
+| **Effort and teamwork** | 20 / 30 / 20 / 15 / 15 |
+| **Peer-trusted** | 20 / 20 / 45 / 10 / 5 |
+| **Custom** | Sliders, must total 100% |
+
+**Weights need justification:** cite a source for the Balanced weights, or choose them from Experiment 1 (see section 13: picked on half the projects, tested on the other half).
+
+Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on / off).
+
+**Fairness rule:** students see the scoring settings from day one. Settings **lock when the project starts**. Any teacher change mid-project is logged and shown to the group.
+
+**A way to disagree:** before submission, any member can add a comment on the report explaining why they think it's wrong. The teacher sees it with the report.
+
+**The report is evidence + explanation, never an automatic grade.** The teacher (or group) makes the final call.
+
+---
+
+## 7. Communication
+
+**Nudge ladder** (for someone who goes quiet):
+1. In-app notification
+2. Email to school email
+3. Daily summary ("You have 2 tasks due tomorrow")
+4. After 3+ days of silence on an overdue task → group gets option to **reassign** it. Silence appears in the report automatically, so nobody has to snitch.
+
+**🚨 Urgent ping** (no voice calls, no phone numbers):
+- Unlocks when a task is **≤ 2 days from due and not started**, or overdue. An Urgent ping button appears next to that member for teammates.
+- Sends a **loud push notification + email**. **No phone numbers, emails or contact info are ever shared** between students.
+- Message: "Your group needs you on 'Slides 4–6,' due in 2 days."
+- Rules: only teammates, only about that task; **quiet hours 9pm–8am**; max **2 pings per day** per person; paused on excused days.
+- Recipient can tap **"I'm on it"** or **"I need help."**
+
+**Neutral wording everywhere:** for example "No response to 3 pings in the last 2 days," never blaming language.
+
+---
+
+## 8. Screens
+
+1. **Landing:** what the app is + "Sign in with Google"
+2. **Dashboard:** your projects, what's due soon, alerts
+3. **New project:** name, class, due date, rubric upload (optional), scoring mode
+4. **Project home**, tabs:
+   - **Tasks** (board, assign, agree to split)
+   - **Files** (linked docs, slides, repos, uploads)
+   - **Chat** (main + task threads, 🚨 urgent ping when unlocked)
+   - **Progress** (live contribution bars, flags). Detailed activity timelines (such as late-night work times) are visible only to the student themself and the teacher; teammates see progress bars only.
+   - **Submit** (checklist, freeze, submit)
+5. **Report:** final contribution report (wrote / edited / co-written), peer confirmation, 100-point split, disagreement comments
+6. **Connectors:** cards for Google, GitHub, Microsoft, Upload
+7. **Teacher view:** class → groups, flags, reports, scoring settings, one-click deductions
+8. **Settings:** profile, notifications, excused days, privacy, delete my data
+
+---
+
+## 9. Submission
+
+1. Group taps **Submit project**.
+2. Checks: all tasks done or reassigned, files linked, everyone confirmed the report (or added a disagreement comment).
+3. **Freeze** every linked file (export Docs/Slides as PDF, save exact GitHub commit), so post-deadline edits can't change it.
+4. Teacher gets **one read-only link**: final files + contribution report + timeline.
+5. If the class doesn't use the app: download the package as a PDF to turn in anywhere.
+
+---
+
+## 10. Privacy and safety (non-negotiable)
+
+- Only files the group explicitly connects are ever read. Never scan a whole Drive.
+- Students see their own data first.
+- No phone numbers, no location, nothing beyond name, school email and project data.
+- Encrypted in transit and at rest. **Supabase row-level security** so users only see their own projects.
+- Teachers only see their own class.
+- **Raw snapshots (full text) are deleted 30 days after submission.** Only counts, attributions and the frozen submission are kept.
+- Projects archive after the semester; auto-delete after ~1 year unless kept.
+- **Student tokens:** Google tokens for minors are encrypted, only needed scopes are kept, and tokens are deleted when a project is archived or the user deletes their data.
+- **No ads, no selling data, no training AI on student work.**
+- **Until IRB + school approval:** only Ayaan's test accounts and consented volunteers. The app is labeled a **research prototype** and not opened to the public.
+- Real classroom use beyond the pilot only after a **student data privacy agreement** through the school / center director.
+- **School accounts may block the app:** Google Workspace for Education likely blocks outside apps for students under 18 unless school IT approves (to verify). Test accounts are fine for Experiment 1; a classroom pilot needs IT approval early.
+- Minimum age 13 (COPPA).
+
+### AI usage rule (important)
+Free AI APIs may log or train on prompts, so:
+- **Never send student names or student work** to any AI API.
+- Our own code computes everything. AI only turns **anonymous numbers** into a sentence.
+  ✅ Send: "Member A: 42% of final text, 4/4 tasks on time. Member B: 8%, 1/3 tasks, inactive 9 days. Write a short neutral summary."
+  ❌ Never: names or essay text.
+- Swap "Member A" back to real names on our own server.
+- Rubric reading / AI task sizing: strip names before sending.
+
+---
+
+## 11. Tech stack (proposed — confirm after the Day 1 spike)
+
+Rule: **free forever / open source first, free tiers second, never trials.** If a free tier runs out, the app keeps working (just slightly worse).
+
+| Part | Choice | Cost |
+|---|---|---|
+| Frontend + backend | **Next.js** (React), installable as a **PWA** | Free |
+| Hosting | **Vercel** (free subdomain `[name].vercel.app` to start) | Free tier |
+| Database, auth, realtime | **Supabase** (open source) | Free tier |
+| Scheduled snapshots | **Supabase pg_cron + Edge Functions**; GitHub Actions keep-alive / backup | Free |
+| File storage (frozen submissions, uploads) | Supabase Storage or Cloudflare R2 | Free tier |
+| Google connectors | Drive API (revisions), Google Picker, Docs/Slides/Sheets APIs; Drive Activity API only if allowed | Free |
+| GitHub connector | GitHub API / GitHub App | Free |
+| Microsoft connector | Microsoft Graph API | Free |
+| Email | Resend or Brevo | Free tier |
+| Push notifications | Web push | Free |
+| Text diffing | Open-source diff library (e.g. diff-match-patch) | Free |
+| Analytics | PostHog or Umami (open source) | Free |
+| AI summaries (optional) | Fallback chain: **Groq → Gemini (Flash-Lite) → NVIDIA NIM → template text** | Free tiers |
+| Site quality check | **Google Lighthouse** (speed, accessibility, best practices) | Free |
+| Domain | GitHub Student Developer Pack (free 1st year, check renewal price) | ~$0 first year |
+
+**AI chain rule:** model names live in **one config setting**, not hard-coded. If every AI fails, use the template: "Jordan wrote 42% of the final doc and finished 4/4 tasks on time." NVIDIA NIM is dev/prototype only; check terms before launch.
+
+**UX rules:** one-click Google sign-in · new project + invite in under 60 seconds · fast on cheap school Chromebooks · works on phones · never a blank screen (always say what to do next) · friendly error messages, never codes · accessible (text size, keyboard, screen readers) · feedback button on every page · test with real groups early. School Chromebooks/Wi-Fi may block unknown sites → get IT to allowlist.
+
+---
+
+## 12. Data model (starting point)
+
+- **users**: id, name, school_email, role (student/teacher), created_at
+- **classes**: id, teacher_id, name, roster[], scoring_settings
+- **projects**: id, class_id (nullable), name, due_date, rubric, scoring_mode, scoring_weights, settings_locked_at, status
+- **members**: project_id, user_id, invited_email, joined_at (null = never joined), google_connected_at
+- **tasks**: id, project_id, title, size (S/M/L), size_source (rubric/ai/teacher), owner_id, due_date, status, agreed_by[], completed_at
+- **excused_days**: id, project_id, user_id, date, confirmed_by (nullable)
+- **connector_accounts**: user_id, provider, tokens (encrypted), connected_at, token_expires_at
+- **linked_items**: id, project_id, provider, external_id, linked_by
+- **snapshots**: id, linked_item_id, taken_at, content (or diff), revision_ref, delete_after
+- **tracking_gaps**: id, linked_item_id, user_id, from, to, reason
+- **activity_events**: id, linked_item_id, user_id (or external_editor_email), type, timestamp, size_of_change
+- **attributions**: linked_item_id, user_id, chars_written, chars_surviving, chars_edited, chars_shared
+- **together_tags**: id, linked_item_id, section_ref, tagged_by, tagged_user_id, confirmed_at
+- **messages**: id, project_id, task_id (nullable), sender_id, text, sent_at, seen_by[]
+- **checkins**: id, project_id, user_id, text, blockers, created_at
+- **nudges**: id, project_id, from_id, to_id, task_id, type (notification/email/urgent), status, created_at
+- **peer_ratings** (private): project_id, rater_id, ratee_id, points
+- **report_comments**: id, project_id, user_id, text, created_at
+- **flags**: id, project_id, user_id, type, evidence, created_at
+- **suggested_deductions**: id, project_id, user_id, amount, applied_by (nullable), applied_at
+- **submissions**: id, project_id, frozen_files[], report_json, teacher_link_token, submitted_at
+- **audit_log**: who changed what (scoring settings, reassignments, deductions)
+
+---
+
+## 13. VJAS research plan (IRP 2026–27)
+
+**Deadline:** Feb 21, 2027.
+**Process:** use the **SDLC** as the engineering process and paper structure:
+1. Planning (problem, question, goals, IRB) → 2. Requirements → 3. Design → 4. Implementation → 5. Testing → 6. Deployment & maintenance.
+
+**Research question:** Can an automated system measure individual contributions in group projects accurately enough to match what actually happened?
+
+### Hypotheses (set before collecting data)
+- **Main 1 (error target):** average error under **10 percentage points per member** against the value key.
+- **Main 2 (vs today's method):** the combined evidence-based system has lower error than **peer rating alone**, which is what teachers use today.
+- **Supporting 1 (catching):** flags at least **90%** of members below the fair range, while wrongly flagging under **10%** of members inside it.
+- **Supporting 2 (signals):** all five signals combined beat content share alone.
+
+### Definitions (write down before collecting data)
+- **Error** = average percentage points off from the true split, per member.
+- **Caught** = a member truly below the fair range lands below it in the system.
+- **Wrongly flagged** = a member truly inside the fair range lands below it. This is the worse mistake for a school tool, so both are reported separately.
+
+### Experiment 1 — Accuracy (main data, no human participants)
+- Framed as a **controlled lab test**: the claim is "the system matches a known split under controlled conditions." The paper's limits section says the data is scripted and that Experiment 2 is the real-world test.
+- 4 test Google accounts controlled by Ayaan. Each project runs in **under 7 days** (token limit).
+- **Ground truth comes from a plan, not character counts:** each test account gets a fixed set of tasks, including **non-writing work** (research notes, uploaded images, organizing).
+- **Two answer keys** (time alone isn't contribution: someone can spend 3 hours writing 30 words while someone else finishes their whole part in 3 hours). Error is reported against each:
+  - **Value key (main):** 2–3 outside raters score each person's finished pieces against the rubric, without seeing the plan or the system's numbers. Their average = true split of what was delivered. Report **inter-rater reliability** (how much raters agree).
+  - **Effort key (second):** minutes logged per task = true split of how hard each person worked.
+  - The app's rubric/AI task sizes are **tested against** these keys, never used as the answer key (otherwise the task signal matches by design). Bonus finding: how close AI sizing gets to real value and effort.
+  - Report which signals track value and which track effort.
+- **Peer ratings in scripted projects** are made up, so they follow a written rule set before running (for example: friends rate generously, one rater holds a grudge). The real peer rating comparison comes from Experiment 2.
+- **Weights without overfitting:** split the scripted projects in half. Pick the best weight set (presets plus variations) on the first half only, then report error on the second half, which the weights never saw. Report the tuned set and the locked Balanced set side by side and say which is the honest number.
+- **Each signal alone vs all five combined** (e.g. content-only error X% vs combined Y%).
+- **Scenarios to include:**
+  - Members near both edges of the fair range (e.g. 8%, 12%, 15%, 20% in a group of 4), not just 0%.
+  - Sneaky freeloaders: very active but adds little; one big paste at the end.
+  - One person typing while others talk; pasting from a personal doc.
+  - Two people editing at the same time.
+  - Gaming: rewording a teammate's text, deleting others' text, tiny-edit padding.
+  - Editors who rewrite a weak section.
+  - Text later deleted; last-minute work.
+- **Data, three layers (tentative: Ayaan may drop some and add others):**
+  1. 1–2 projects run by hand for realism.
+  2. **WikiWho benchmark** (Wikipedia word-attribution tool with a hand-checked answer key made by other researchers): run the content attribution on its data and compare accuracy. https://www.mediawiki.org/wiki/WikiWho
+  3. 20+ scripted projects run automatically (a script types into the docs as each test account via the Google Docs API, following scenario files), plus a simple stats test (e.g. paired t-test).
+- **Removing Ayaan's bias (tentative; no certified "contribution grader" exists):**
+  1. Outside answer key: WikiWho's.
+  2. Blind outside raters + inter-rater reliability.
+  3. **Lock the plan first:** scenarios, answer keys and error formula committed to GitHub or emailed to the teacher before running anything (timestamp proof).
+  4. Friends write some of the scripted scenarios, sealed before running.
+  5. A script compares output to the answer key and computes error, so no number is a judgment call.
+- **Optional baseline:** compare the system's error to a person estimating the split from Google Docs version history alone.
+- **Site quality (separate, smaller claim, tentative):** Google Lighthouse scores for speed and accessibility.
+
+### Experiment 2 — Real volunteers + classroom pilot (bonus, needs IRB approval FIRST)
+- Volunteer groups of Ayaan's friends doing a short real group task, with consent forms (and parent permission for anyone under 18).
+- If possible, 1 teacher with a few real groups and one real project.
+- Surveys: perceived fairness, teacher time saved, number of disputes vs before.
+- Needs review board approval + consent forms + parent permission for minors **before** anyone touches the app.
+- Optional early step: talk to 1–2 teachers about what they'd need (a needs conversation, not testing on students; check with the sponsor whether this needs IRB).
+
+### Related work (background section)
+- WikiWho (word-level authorship in Wikipedia): https://www.mediawiki.org/wiki/WikiWho
+- University of Auckland, Google Docs writing analytics for collaborative writing
+- 2025 arXiv paper on AI contribution evaluation for group work: https://arxiv.org/pdf/2511.07667
+
+### AI use and disclosure (ISEF / Form 2A)
+- AI-written code is allowed **if disclosed**: cite which portions are AI-generated and keep a prompt log. Check VJAS's own handbook for stricter rules.
+- Plan: AI writes most boilerplate; Ayaan hand-types and fully understands ~25–50%, focused on the **scoring engine, experiment scripts and data model**.
+- Hand-typed AI code is still labeled **AI-generated** (plus "hand-typed"). Code Ayaan writes himself from understanding = **No AI**.
+- Data interpretation must be Ayaan's own.
+- Mark AI code in files: `// AI-generated (Claude), reviewed and modified by Ayaan`.
+- Every AI interaction is logged (see CLAUDE.md rule below) and copied into the **[Name not decided] AI log** sheet (columns: Date, Phase, My prompt, What the AI did, AI involvement, Approved, Tool, Files changed, Hand-typed, Notes).
+
+---
+
+## 14. Timeline
+
+**Overall plan:**
+1. **Build from Dec 19** through winter break, finishing the main project.
+2. **Collect data right after winter break.** Lock the experiment plan before collecting.
+3. **Write the paper in the last 3–4 weeks** before Feb 21, 2027.
+- Send the **IRB / consent form request** to the sponsor as early as possible (ideally during break), since volunteer data comes right after break and approvals can take weeks.
+
+**Winter break build:**
+| Day | What |
+|---|---|
+| **Day 1 (Dec 19)** | **Tech spike** (automated test script): sign in with drive.file, pick a doc with Google Picker, read its revision history, try Drive Activity, confirm token behavior. Confirms the stack before anything else |
+| Days 2–3 | Next.js + Supabase + Vercel deployed; Google sign-in |
+| Days 4–5 | Projects, invites, tasks |
+| Days 6–8 | Google Doc linking (Picker, drive.file) + scheduled snapshots (pg_cron) + keep-alive |
+| Days 9–11 | Scoring: diff snapshots, attribution (wrote / edited / shared), survival |
+| Days 12–13 | Report page + template summary + teacher link |
+| Days 14–15 | Scripted-project runner + test accounts; bug fixes |
+| Days 16–17 | **Buffer** (holidays) |
+| After break | Remaining features in order (section 5), Slides Level 2, Experiment 1, Experiment 2 if approved |
+| Last 3–4 weeks | Paper, board, practice |
+
+**Experiment 1 minimum** (what must work to collect data): snapshots + attribution + scoring + the scripted-project runner. If behind schedule by Day 10, finish this first and do the screens after.
+
+---
+
+## 15. Still open
+
+- [ ] **Confirm tech stack** after the Day 1 spike (section 11)
+- [ ] **Name** (should cover the whole app). Then check name/domain availability
+- [ ] Gradual deduction curve below the fair range
+- [ ] Whether members above 1.3× a fair share earn extra points
+- [ ] Partial credit fraction for editing (start at half, test in Experiment 1)
+- [ ] Similarity threshold for "small rewording keeps original credit"
+- [ ] Source for Balanced weights, or choose from Experiment 1
+- [ ] VJAS-specific AI rules (check handbook) and IRB process at school
+- [ ] Teacher sponsor / center director for IRB, school IT approval and pilot
+- [ ] Verify Google Workspace for Education blocking of outside apps for under-18 students
+
+---
+
+## 16. Rules for any Claude working on this repo (put in CLAUDE.md)
+
+```markdown
+# Project rules
+- Read docs/SPEC.md and docs/DECISIONS.md before any task.
+- Follow the build order in SPEC.md sections 5 and 14. Don't skip ahead. Day 1 tech spike comes first.
+- Never send student names or student work to any external AI API.
+- Free tools only (free forever / open source first, free tiers second, never trials).
+- Only request the drive.file Google scope. Never request full Drive access.
+- Mark AI-written code with a comment: // AI-generated (Claude), reviewed by Ayaan
+- Explain new code in plain, simple words so Ayaan can understand every line.
+- The scoring engine, experiment scripts and data model are Ayaan's research core: explain them step by step and leave room for him to hand-type them.
+
+# Logging rule
+After every task, append an entry to AI_LOG.md with:
+- Date and time
+- My prompt (exact words)
+- What you did (files created or changed)
+- Which code is AI-generated
+Never delete old entries.
+```
+
+---
+
+## 17. How the Claudes share this project
+
+There is no live link between Claude chat, Claude Duet and Claude Code. **This file is the shared memory.**
+- Whoever changes a decision updates this file and adds a dated line to `docs/DECISIONS.md`.
+- Claude Code reads it via `CLAUDE.md` every session.
+- Note: Claude Duet's promotional credit covers work done in Duet, **not** Claude Code sessions (those use Pro plan limits). Save Pro limits for coding.
+
+### Decisions log
+- Dec 18, 2026: Chose this project for VJAS (replacing the SDLC tool); SDLC used as the process.
+- Dec 18: Users = student-first; teacher view added last.
+- Dec 18: All connectors available as modules like Claude connectors.
+- Dec 18: All 17 features included, built in priority order. Scope kept as is; adjust later if needed.
+- Dec 18: Scoring = 5 signals, 100-point peer split, flags only by default; Automatic mode + Teacher's-choice presets; settings lock at project start.
+- Dec 18: 8 screens approved. Website first (PWA), native app later if needed.
+- Dec 18: Free/open-source only; AI fallback chain Groq → Gemini → NVIDIA → template; only anonymous numbers sent to AI.
+- Dec 18: ~25–50% hand-typed with full understanding (scoring engine, experiments, data model); all AI use logged and disclosed.
+- Dec 18: Ground truth = planned tasks incl. non-writing work, not character counts.
+- Dec 18: Peer rating off for groups of 2, weight redistributed.
+- Dec 18: In-app calling replaced by urgent ping (push + email); no phone numbers shared.
+- Dec 18: Name not decided (tried Fair Share, GroupSplit). Should cover the whole app.
+- Dec 18: Added school account blocking, never-joined members, disagreement comments, accuracy definition, token security.
+- Dec 19: Experiment 1 framed as a controlled lab test; Experiment 2 adds friend volunteers with consent forms, plus one teacher if possible, all after IRB.
+- Dec 19: Weights picked on half the scripted projects, error reported on the other half; tuned and Balanced reported side by side.
+- Dec 19: Task sizes come from teacher rubric or AI, not students. Two answer keys: value (blind outside raters, main) and effort (minutes).
+- Dec 19 (tentative): Three data layers (by hand, WikiWho benchmark, 20+ automated + stats test); five anti-bias steps; Lighthouse for site quality.
+- Dec 19: Fair range 0.7×–1.3× fair share for every group size; below it, a gradual deduction is suggested and the teacher applies it with one click.
+- Dec 19: Hypotheses set: error under 10 points; beats peer rating alone; 90%/10% catch targets; combined beats content-only.
+- Dec 19: Google testing-mode 7-day token limit confirmed: projects under 7 days, reconnect prompt, gaps shown as "not tracked."
+- Dec 19: Attribution = own snapshots + Drive revision history; simultaneous edits shared; Drive Activity only a bonus.
+- Dec 19: Snapshots via Supabase pg_cron + GitHub Actions keep-alive.
+- Dec 19: Slides Level 2 moved before the fair; GitHub Level 2 after.
+- Dec 19: "Worked together" tags; small rewording keeps original credit; wrote vs edited columns with partial editing credit.
+- Dec 19: Peer ratings private, with collusion flags. Excused days, photo proof for paper work, neutral wording, detailed timelines visible only to the student and teacher.
+- Dec 19: Teacher read-only link built with submission. Communication signal doesn't use chat.
+- Dec 19: Research prototype only until approvals; raw snapshots deleted 30 days after submission; row-level security.
+- Dec 19: Plan = build from Dec 19 through break, data right after break, paper in last 3–4 weeks. Day 1 tech spike + 2 buffer days; Experiment 1 minimum first if behind by Day 10.
