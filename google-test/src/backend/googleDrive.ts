@@ -49,6 +49,46 @@ export async function listRevisions(accessToken: string, fileId: string): Promis
   return revisions;
 }
 
+export type FileInfo = {
+  name: string;
+  ownedByMe: boolean;
+  canEdit: boolean;
+  canReadRevisions: boolean;
+};
+
+type FileResponse = {
+  name: string;
+  ownedByMe?: boolean;
+  capabilities?: { canEdit?: boolean; canReadRevisions?: boolean };
+};
+
+// Who owns the file and what the signed-in user may do with it.
+export async function getFileInfo(accessToken: string, fileId: string): Promise<FileInfo> {
+  const params = new URLSearchParams({
+    fields: "name,ownedByMe,capabilities(canEdit,canReadRevisions)",
+    supportsAllDrives: "true",
+  });
+  const file = await googleRequest<FileResponse>(
+    `${DRIVE_API}/files/${encodeURIComponent(fileId)}?${params}`,
+    accessToken,
+  );
+  return {
+    name: file.name,
+    ownedByMe: file.ownedByMe ?? false,
+    canEdit: file.capabilities?.canEdit ?? false,
+    canReadRevisions: file.capabilities?.canReadRevisions ?? false,
+  };
+}
+
+// Files the app creates itself are always reachable under drive.file.
+// (The Docs API's own "create" is refused under drive.file; the Drive API is the way.)
+export async function createGoogleDoc(accessToken: string, title: string): Promise<{ id: string; name: string }> {
+  return googleRequest<{ id: string; name: string }>(`${DRIVE_API}/files?fields=id,name`, accessToken, {
+    method: "POST",
+    body: { name: title, mimeType: "application/vnd.google-apps.document" },
+  });
+}
+
 // The document's current text, the raw material for snapshots.
 export function exportAsPlainText(accessToken: string, fileId: string): Promise<string> {
   return googleRequest<string>(

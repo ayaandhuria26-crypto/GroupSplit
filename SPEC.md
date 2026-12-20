@@ -107,6 +107,20 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 4. Refresh-token behavior in Testing mode (expiry, reconnect).
 5. Is drive.file a non-sensitive scope? (Google's scope list + Cloud console.)
 
+**Results (Dec 20, `google-test/`, personal account):**
+- ✅ **Revision history readable under drive.file**, and each revision has the editor's name **and email** (own account so far).
+- ⚠️ **Google merges edits:** 3 edits a minute apart produced only 2 revisions. This confirms we need our **own ~2-minute snapshots**; Google's history alone is too coarse.
+- ⚠️ **Viewers can't see revisions:** on a view-only doc, revisions came back empty. Rule: **whoever links a file must have edit access**; the app checks `canReadRevisions` when linking.
+- ❌ **Drive Activity API refused** under drive.file (403, insufficient scopes). Dropped, as the spec allowed.
+- ✅ Current text readable (Drive export and Docs API).
+- ✅ Refresh token renews access.
+- ✅ Only openid, email, profile and drive.file were granted.
+- Creating files: use the **Drive API** (`files.create`). The Docs API's own create is refused under drive.file.
+- **Still to confirm:**
+  - A second account edits the doc → does *their* email show? (Needs a test account.)
+  - The saved refresh token after 7 days (re-test on or after Dec 27 with "Test saved refresh token").
+  - Whether drive.file is non-sensitive (by hand, in the Cloud console).
+
 ### Who made each edit (attribution)
 - The app takes **its own snapshots** of each linked file every ~2 minutes while it's being edited (Google merges older revisions over time, so we can't rely on Google's history alone).
 - The **"who"** comes from the Drive API **revision history** of the picked file (each revision lists its last editor), which should work under drive.file alone.
@@ -505,7 +519,8 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 ## 15. Still open
 
 - [x] **Tech stack chosen** (Dec 20, section 11). Google parts still confirmed by the Day 1 spike
-- [ ] Run the Day 1 spike (section 4 checks)
+- [x] Run the Day 1 spike (section 4 checks): main checks passed Dec 20
+- [ ] Spike follow-ups: second-account email check; refresh token on/after Dec 27; drive.file sensitivity in the console
 - [x] Google Cloud project, OAuth consent screen (Testing), OAuth client, restricted Picker API key (Dec 20, personal account). Keys are in Ayaan's secrets folder, not in the repo
 - [ ] Create the 4 test Google accounts and add them as test users
 - [ ] Repeat the Google setup test with a school account (section 4 / Plan B)
@@ -602,6 +617,7 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: No AI log files and no separate DECISIONS.md. AI use is declared in one paragraph at the end of the paper; decisions stay in this log.
 - Dec 20: No code until Ayaan says to start.
 - Dec 20: No AI marker comments in code; disclosure only in the paper's final paragraph. Code organized in three layers (frontend / middle / backend), written at a professional level. Day 1 test lives in `google-test/`.
+- Dec 20: Day 1 spike passed (7/8). Revisions + editor emails readable under drive.file; Google merges edits, so own snapshots are required; linking requires edit access; Drive Activity dropped; create files via the Drive API.
 - Dec 20: Split confirmed. Ayaan hand-types the Python research core plus one simple feature: Auto-split. Claude writes all TypeScript, the SQL tables, and the row-level security rules.
 - Dec 20: Name = GroupSplit (may change). .com/.app taken; .me/.tech/.dev appear free. An iOS bill-splitting app with the same name exists.
 - Dec 20: Developer mode (feature 8b) = password-protected test/judge login with fake data only.

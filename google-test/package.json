@@ -5,6 +5,7 @@
   "description": "Day 1 test: checks what Google gives us under the drive.file scope",
   "scripts": {
     "start": "node --env-file=../.env.local --disable-warning=ExperimentalWarning src/main.ts",
+    "self-test": "node --env-file=../.env.local --disable-warning=ExperimentalWarning src/selfTest.ts",
     "typecheck": "tsc"
   },
   "devDependencies": {

@@ -6,7 +6,7 @@ import { countRecentActivity } from "../backend/driveActivity.ts";
 import { DRIVE_FILE_SCOPE, FULL_DRIVE_SCOPE, refreshAccessToken, type TokenSet } from "../backend/googleAuth.ts";
 import { GoogleApiError } from "../backend/googleClient.ts";
 import { getDocument } from "../backend/googleDocs.ts";
-import { exportAsPlainText, listRevisions, type Revision } from "../backend/googleDrive.ts";
+import { exportAsPlainText, getFileInfo, listRevisions, type Revision } from "../backend/googleDrive.ts";
 
 export type CheckResult = {
   id: string;
@@ -23,6 +23,18 @@ export async function runGoogleChecks(config: AppConfig, tokens: TokenSet, fileI
   const { accessToken } = tokens;
 
   return [
+    // Explains check 1: Google hides revisions on files you can only view.
+    await runCheck("0", "File access (owner and permissions)", async () => {
+      const file = await getFileInfo(accessToken, fileId);
+      const yesNo = (value: boolean) => (value ? "yes" : "no");
+      return {
+        passed: file.canReadRevisions,
+        details:
+          `"${file.name}": owned by you: ${yesNo(file.ownedByMe)}, can edit: ${yesNo(file.canEdit)}, ` +
+          `can read revisions: ${yesNo(file.canReadRevisions)}.`,
+      };
+    }),
+
     ...(await checkRevisionHistory(accessToken, fileId)),
 
     await runCheck("2", "Drive Activity API works under drive.file", async () => {
