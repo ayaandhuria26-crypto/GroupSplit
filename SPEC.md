@@ -1,6 +1,6 @@
-# [Name not decided] — Project Spec
+# GroupSplit — Project Spec
 
-> Single source of truth for the [Name not decided] project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
+> Single source of truth for the GroupSplit project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
 > Owner: Ayaan Dhuria · Last updated: Dec 20, 2026 (tech stack chosen) · Status: building starts Dec 19, 2026
 
 ---
@@ -17,7 +17,7 @@
 
 ---
 
-## 1. What [Name not decided] is
+## 1. What GroupSplit is
 
 A website (also installable as an app, PWA) that is **the best place to do school group projects**:
 - Automatically shows **who did what** in a group project, using evidence from the tools the group works in.
@@ -32,7 +32,12 @@ A website (also installable as an app, PWA) that is **the best place to do schoo
 - Existing tools are peer-rating forms (opinion only). This builds an **evidence-based record automatically** as the group works, then combines it with a peer rating.
 - Beyond Google Docs version history: gives **percentages of the final surviving work** (not just colors), works **across tools**, combines tasks + peer + activity, **explains itself** in a report, **freezes** the submission, and saves a teacher from reading 30 version histories.
 
-**Name:** not decided. It should cover the whole app (proof + chat + tasks + submission), not just splitting work. Ideas: GroupBase, TeamTrack, GroupHQ. Use `[Name not decided]` everywhere until decided.
+**Name:** **GroupSplit** (chosen Dec 20; may still change).
+- **Name clash:** an iOS bill-splitting app called "GroupSplit: Bills & Expenses" already exists. That's fine for a research prototype, but it could matter for a public launch or app-store listing.
+- **Domains** (registry lookup, Dec 20; confirm at the registrar):
+  - `groupsplit.com` and `groupsplit.app`: taken.
+  - `groupsplit.me`, `groupsplit.tech`, `groupsplit.dev`: appear available.
+  - The Student Pack has usually included a free first-year `.me` (Namecheap) and `.tech` (get.tech). Check the current offers.
 
 ---
 
@@ -56,7 +61,7 @@ A website (also installable as an app, PWA) that is **the best place to do schoo
 4. **Connect tools:** link the specific Google Docs, Slides, Sheets, GitHub repos, Microsoft files, or upload files.
 5. **Work:** tasks move To do → Doing → Done. Progress bars per person and for the group.
 6. **Check-ins:** 2–3 times per project, a 20-second "What did you do? Anything blocking you?"
-7. **Submit inside [Name not decided]:** checklist → freeze all linked files → contribution report → peer confirmation (with a way to disagree) → submitted.
+7. **Submit inside GroupSplit:** checklist → freeze all linked files → contribution report → peer confirmation (with a way to disagree) → submitted.
 
 **Honest limit (shown at project start):** "Work done outside connected files won't be tracked automatically. Log it as a task, add a photo if it's on paper, or tag teammates you worked with, and teammates can confirm it."
 
@@ -129,6 +134,9 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 6. Scoring engine (section 6)
 7. Contribution report + peer confirmation, rating and disagreement comments
 8. Submission inside the site (freezes linked files) + **read-only teacher link**
+8b. **Developer mode:** a password-protected login, separate from Google sign-in, for testing and hackathon judges. It opens a ready-made project with a fake group, fake files and a finished report.
+   - Fake data only. It never touches real projects or real student data.
+   - The password is stored as a server secret, and login attempts are rate-limited.
 
 **🟡 Should have**
 9. Project chat + a thread per task (@mentions, file sharing, read receipts "Seen by 3/4"). Optional for students; the score does not depend on it.
@@ -483,7 +491,8 @@ The live app calls the Python scoring engine as a **Vercel Python function** in 
 - [ ] Apply for the GitHub Student Developer Pack (domain)
 - [ ] Connect the existing GitHub repo as the remote (Ayaan gives the URL before Days 2–3)
 - [ ] Set up Cloudflare R2 + Backblaze B2 storage and the per-user 2 GB quota
-- [ ] **Name** (should cover the whole app). Then check name/domain availability
+- [x] **Name:** GroupSplit (may change). Domains checked (section 1)
+- [ ] Claim `groupsplit.me` or `groupsplit.tech` through the Student Pack once approved
 - [ ] Gradual deduction curve below the fair range
 - [ ] Whether members above 1.3× a fair share earn extra points
 - [ ] Partial credit fraction for editing (start at half, test in Experiment 1)
@@ -570,6 +579,9 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: Apply for the GitHub Student Developer Pack (free domain).
 - Dec 20: No AI log files and no separate DECISIONS.md. AI use is declared in one paragraph at the end of the paper; decisions stay in this log.
 - Dec 20: No code until Ayaan says to start.
+- Dec 20: Name = GroupSplit (may change). .com/.app taken; .me/.tech/.dev appear free. An iOS bill-splitting app with the same name exists.
+- Dec 20: Developer mode (feature 8b) = password-protected test/judge login with fake data only.
+- Dec 20: Google Cloud project tested on localhost first; personal (home) account first, then a school account.
 - Dec 20: The project targets both VJAS and hackathons. Added section 18 (competition plan: VJAS forms and plan lock, hackathon rules, demo mode, shared needs, Plan B).
 
 ---
@@ -597,7 +609,7 @@ The same app goes to **VJAS** (the research: accuracy of the scoring) and to **h
 ### Hackathons
 1. **"New code" rule:** many events only accept code written during the event, or need pre-existing work declared. Pick events that allow continuing a project, and state exactly what was built during the event.
 2. **AI-use rule:** check each event; some require disclosure.
-3. **Demo mode (needed):** in Google testing mode, only the 100 added test users can sign in, so judges would be blocked. Demo mode is a ready-made project with a fake group, fake files and a finished report, and no Google sign-in. It also keeps real student data out of demos.
+3. **Developer mode (needed, feature 8b):** in Google testing mode, only the 100 added test users can sign in, so judges would be blocked. Developer mode is a password-protected login into a ready-made project with fake data and no Google sign-in. It also keeps real student data out of demos.
 4. **Judge materials:**
    - a 2–3 minute demo video
    - a project page (often Devpost)
