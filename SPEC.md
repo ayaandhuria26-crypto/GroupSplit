@@ -309,13 +309,33 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 ### Who writes what
 | Part | Language | Written by |
 |---|---|---|
-| Website pages, server routes, login, connectors, snapshot Edge Functions | **TypeScript** | Claude (marked AI-generated, reviewed by Ayaan) |
+| Website pages, server routes, login, connectors, snapshot Edge Functions | **TypeScript** | Claude (Ayaan reviews) |
 | Scoring engine, text diff + attribution, experiment runner, stats, tests | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
 | Auto-split (balances tasks by size: S=1, M=2, L=3) | **Python** | **Ayaan hand-types** it (his simple feature) |
 | Database table definitions (SQL) and row-level security rules | **SQL** | **Claude writes** them. Ayaan reviews each table with Claude's explanation |
 | Everything else: website, login, Google connector, snapshots, storage, reports, developer mode | **TypeScript** | **Claude writes** them |
 
 The live app calls the Python scoring engine as a **Vercel Python function** in the same repo. Experiment scripts and stats run locally.
+
+### Code structure: three layers
+Every part of the code belongs to one layer, and calls only go downward (frontend → middle → backend):
+
+| Layer | What it does | Rule |
+|---|---|---|
+| **Frontend** | Pages, components, browser code | Only shows things. Never calls Google or the database directly |
+| **Middle** | Handles requests: checks login, validates input, runs app logic, chooses what to show | The only layer that talks to both sides |
+| **Backend** | Google API clients, database (Supabase tables + RLS), storage module, snapshot jobs, Python scoring engine | Knows nothing about pages |
+
+Planned folders for the main app:
+```
+src/app/        Next.js routing only (thin files that point into the layers)
+src/frontend/   UI components and page content
+src/middle/     route handlers, auth/session, services (projects, tasks, connectors)
+src/backend/    Google clients, database access, storage module
+supabase/       SQL tables, RLS rules, Edge Functions (backend)
+scoring/        Python scoring engine, hand-typed by Ayaan (backend)
+google-test/    Day 1 Google access test (a separate small program, same three layers)
+```
 
 ### Stack
 | # | Need | Choice | Cost |
@@ -449,13 +469,9 @@ The live app calls the Python scoring engine as a **Vercel Python function** in 
 ### AI use and disclosure (ISEF / Form 2A)
 - AI-written code is allowed **if disclosed**: cite which portions are AI-generated. Check VJAS's own handbook for stricter rules (for example, whether a prompt log is required).
 - Plan: AI writes most boilerplate; Ayaan hand-types and fully understands ~25–50%, focused on the **scoring engine, experiment scripts and data model**.
-- Hand-typed AI code is still labeled **AI-generated** (plus "hand-typed"). Code Ayaan writes himself from understanding = **No AI**.
 - Data interpretation must be Ayaan's own.
-- Mark code in files with one of these markers:
-  - Claude-written TypeScript: `// AI-generated (Claude), reviewed by Ayaan`
-  - Python Ayaan typed from Claude's explanation: `# AI-generated (Claude), hand-typed by Ayaan`
-  - Code Ayaan wrote himself: `# No AI`
-- **No AI log.** Instead, the paper ends with **one paragraph declaring AI use**: how Ayaan got the idea, how he explained it to and worked with Claude, which code he wrote himself, and which code Claude wrote. The code markers above show which parts are which.
+- **No AI marker comments in code files.**
+- **No AI log.** Instead, the paper ends with **one paragraph declaring AI use**: how Ayaan got the idea, how he explained it to and worked with Claude, which code he wrote himself, and which code Claude wrote. The "who writes what" table in section 11 says which parts are which.
 
 ---
 
@@ -529,8 +545,9 @@ The live app calls the Python scoring engine as a **Vercel Python function** in 
 - Never send student names or student work to any external AI API.
 - Free tools only (free forever / open source first, free tiers second, never trials).
 - Only request the drive.file Google scope. Never request full Drive access.
-- Claude writes TypeScript. Mark it: // AI-generated (Claude), reviewed by Ayaan
-- Python (scoring engine, attribution, experiment scripts, stats) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it. He marks it: # AI-generated (Claude), hand-typed by Ayaan
+- Claude writes TypeScript, at a professional level, the way an experienced developer would. No "AI-generated" marker comments.
+- Code is organized in three layers: frontend (pages/UI), middle (request handling + logic), backend (Google, database, storage, Python scoring). See SPEC.md section 11.
+- Python (scoring engine, attribution, experiment scripts, stats, Auto-split) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it.
 - Explain new code in plain, simple words so Ayaan can understand every line.
 - The scoring engine, experiment scripts and data model are Ayaan's research core: explain them step by step and leave room for him to hand-type them.
 - No AI log files. AI use is declared in one paragraph at the end of the paper (section 13).
@@ -584,6 +601,7 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: Apply for the GitHub Student Developer Pack (free domain).
 - Dec 20: No AI log files and no separate DECISIONS.md. AI use is declared in one paragraph at the end of the paper; decisions stay in this log.
 - Dec 20: No code until Ayaan says to start.
+- Dec 20: No AI marker comments in code; disclosure only in the paper's final paragraph. Code organized in three layers (frontend / middle / backend), written at a professional level. Day 1 test lives in `google-test/`.
 - Dec 20: Split confirmed. Ayaan hand-types the Python research core plus one simple feature: Auto-split. Claude writes all TypeScript, the SQL tables, and the row-level security rules.
 - Dec 20: Name = GroupSplit (may change). .com/.app taken; .me/.tech/.dev appear free. An iOS bill-splitting app with the same name exists.
 - Dec 20: Developer mode (feature 8b) = password-protected test/judge login with fake data only.

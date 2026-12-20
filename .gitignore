@@ -5,6 +5,7 @@
 *.pem
 *secret*
 google-oauth.txt
+.data/
 
 # Node / Next.js
 node_modules/

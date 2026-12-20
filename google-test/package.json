@@ -1,0 +1,14 @@
+{
+  "name": "groupsplit-google-test",
+  "private": true,
+  "type": "module",
+  "description": "Day 1 test: checks what Google gives us under the drive.file scope",
+  "scripts": {
+    "start": "node --env-file=../.env.local --disable-warning=ExperimentalWarning src/main.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

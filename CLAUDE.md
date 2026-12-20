@@ -6,8 +6,9 @@
 - Never send student names or student work to any external AI API.
 - Free tools only (free forever / open source first, free tiers second, never trials).
 - Only request the drive.file Google scope. Never request full Drive access.
-- Claude writes TypeScript. Mark it: // AI-generated (Claude), reviewed by Ayaan
-- Python (scoring engine, attribution, experiment scripts, stats) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it. He marks it: # AI-generated (Claude), hand-typed by Ayaan
+- Claude writes TypeScript, at a professional level, the way an experienced developer would. No "AI-generated" marker comments.
+- Code is organized in three layers: frontend (pages/UI), middle (request handling + logic), backend (Google, database, storage, Python scoring). See SPEC.md section 11.
+- Python (scoring engine, attribution, experiment scripts, stats, Auto-split) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it.
 - Explain new code in plain, simple words so Ayaan can understand every line.
 - The scoring engine, experiment scripts and data model are Ayaan's research core: explain them step by step and leave room for him to hand-type them.
 - No AI log files. AI use is declared in one paragraph at the end of the paper (SPEC.md section 13).
