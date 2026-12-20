@@ -310,7 +310,10 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 | Part | Language | Written by |
 |---|---|---|
 | Website pages, server routes, login, connectors, snapshot Edge Functions | **TypeScript** | Claude (marked AI-generated, reviewed by Ayaan) |
-| Scoring engine, text diff + attribution, experiment runner, stats | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
+| Scoring engine, text diff + attribution, experiment runner, stats, tests | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
+| Auto-split (balances tasks by size: S=1, M=2, L=3) | **Python** | **Ayaan hand-types** it (his simple feature) |
+| Database table definitions (SQL) and row-level security rules | **SQL** | **Claude writes** them. Ayaan reviews each table with Claude's explanation |
+| Everything else: website, login, Google connector, snapshots, storage, reports, developer mode | **TypeScript** | **Claude writes** them |
 
 The live app calls the Python scoring engine as a **Vercel Python function** in the same repo. Experiment scripts and stats run locally.
 
@@ -487,7 +490,9 @@ The live app calls the Python scoring engine as a **Vercel Python function** in 
 
 - [x] **Tech stack chosen** (Dec 20, section 11). Google parts still confirmed by the Day 1 spike
 - [ ] Run the Day 1 spike (section 4 checks)
-- [ ] Set up the Google Cloud project, OAuth consent screen and 4 test accounts
+- [x] Google Cloud project, OAuth consent screen (Testing), OAuth client, restricted Picker API key (Dec 20, personal account). Keys are in Ayaan's secrets folder, not in the repo
+- [ ] Create the 4 test Google accounts and add them as test users
+- [ ] Repeat the Google setup test with a school account (section 4 / Plan B)
 - [ ] Apply for the GitHub Student Developer Pack (domain)
 - [ ] Connect the existing GitHub repo as the remote (Ayaan gives the URL before Days 2–3)
 - [ ] Set up Cloudflare R2 + Backblaze B2 storage and the per-user 2 GB quota
@@ -579,9 +584,11 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: Apply for the GitHub Student Developer Pack (free domain).
 - Dec 20: No AI log files and no separate DECISIONS.md. AI use is declared in one paragraph at the end of the paper; decisions stay in this log.
 - Dec 20: No code until Ayaan says to start.
+- Dec 20: Split confirmed. Ayaan hand-types the Python research core plus one simple feature: Auto-split. Claude writes all TypeScript, the SQL tables, and the row-level security rules.
 - Dec 20: Name = GroupSplit (may change). .com/.app taken; .me/.tech/.dev appear free. An iOS bill-splitting app with the same name exists.
 - Dec 20: Developer mode (feature 8b) = password-protected test/judge login with fake data only.
 - Dec 20: Google Cloud project tested on localhost first; personal (home) account first, then a school account.
+- Dec 20: Google Cloud setup finished on the personal account (consent screen in Testing, drive.file scope, OAuth client, Picker API key restricted to localhost). Secrets stay outside the repo.
 - Dec 20: The project targets both VJAS and hackathons. Added section 18 (competition plan: VJAS forms and plan lock, hackathon rules, demo mode, shared needs, Plan B).
 
 ---
