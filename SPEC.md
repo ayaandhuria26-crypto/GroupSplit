@@ -1,7 +1,7 @@
 # [Name not decided] — Project Spec
 
 > Single source of truth for the [Name not decided] project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
-> Owner: Ayaan Dhuria · Last updated: Dec 19, 2026 (refined after full critique) · Status: building starts Dec 19, 2026
+> Owner: Ayaan Dhuria · Last updated: Dec 20, 2026 (tech stack chosen) · Status: building starts Dec 19, 2026
 
 ---
 
@@ -12,7 +12,8 @@
 - **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan hand-types and fully understands these.
 - **Plan:** build from Dec 19 through winter break → collect data right after break → write the paper in the last 3–4 weeks.
 - **First thing to build:** the **Day 1 tech spike** (section 14). Do not start features before it passes.
-- **Hard rules:** never send student names or work to an AI API · free tools only · log every AI interaction · follow the build order · explain code in plain, simple words.
+- **Languages:** Claude writes the **TypeScript** (website, login, connectors, snapshots). Ayaan hand-types the **Python** (scoring engine, attribution, experiment scripts, stats). For Python, Claude explains and shows the code step by step, and Ayaan types it himself.
+- **Hard rules:** never send student names or work to an AI API · free tools only · follow the build order · explain code in plain, simple words.
 
 ---
 
@@ -50,6 +51,7 @@ A website (also installable as an app, PWA) that is **the best place to do schoo
 2. **Invite group:** share a link or code. No phone numbers needed.
 3. **Split the work:** members pick tasks or tap **Auto-split** (balances by size + schedule). Each task has an owner, due date and size (S=1, M=2, L=3 points).
    - **Sizes are not set by students:** the teacher uploads their own rubric, or gives the project and the AI suggests sizes (names stripped before sending), so students can't inflate their own tasks.
+   - **Until AI sizing (feature 16) is built:** sizes come from the teacher's rubric. With no teacher, the project creator proposes sizes and the whole group must agree to them as part of "Agree" below. The report shows the size source (rubric / ai / group-agreed).
    - **Everyone taps "Agree" to the split.**
 4. **Connect tools:** link the specific Google Docs, Slides, Sheets, GitHub repos, Microsoft files, or upload files.
 5. **Work:** tasks move To do → Doing → Done. Progress bars per person and for the group.
@@ -82,12 +84,23 @@ The scoring engine never cares which tool data came from. New tools = one new co
 | File upload (photos, video, PDF) | Before fair | Not needed | Who uploaded what + teammate confirmation |
 
 ### Google permissions
+- **Sign-in and Drive access are separate.** "Sign in with Google" asks only for name and email. Right after the first sign-in, onboarding shows a **"Connect Google Drive"** step that asks for `drive.file`. It's skippable and can be done later from the Connectors page. The Drive refresh token is stored by us, **encrypted**.
+- **Each picked file is visible only to the token of the member who picked it** (drive.file works per user). The snapshot job uses that member's token for that file.
 - Use the **`drive.file`** scope with **Google Picker**, so the app only gets access to files the user explicitly picks. Never request full Drive access (restricted scope, needs a paid security review).
 - Google "testing mode" allows up to 100 test users before verification.
 - **Testing-mode token limit:** while the app's publishing status is "Testing," refresh tokens **expire after 7 days** (confirmed in Google's "Manage App Audience" help page; drive.file is not a basic scope, so it applies). So:
   - Experiment 1 scripted projects each run in **under 7 days**.
   - The app shows a **"Reconnect Google"** prompt before tokens expire. Any tracking gap appears in the report as **"not tracked,"** never as inactivity.
   - If the pilot runs longer than a week: apply for Google verification early (can take weeks), or have one owner account (teacher or project creator) link the files so only one token must stay alive.
+  - To check: drive.file may be a **non-sensitive** scope. If so, moving the app to "In production" may need only light brand verification (easier with a custom domain), and that would remove the 7-day limit.
+
+### Day 1 spike checks
+Run locally on localhost. Needs only the Google Cloud project, not Vercel or Supabase.
+1. Google Picker + drive.file → read the picked doc's **revision list** and each revision's `lastModifyingUser`. Does it include the **email**, or only the display name?
+2. Does the **Drive Activity API** work under drive.file alone?
+3. Export the doc's current text (Docs API or Drive export).
+4. Refresh-token behavior in Testing mode (expiry, reconnect).
+5. Is drive.file a non-sensitive scope? (Google's scope list + Cloud console.)
 
 ### Who made each edit (attribution)
 - The app takes **its own snapshots** of each linked file every ~2 minutes while it's being edited (Google merges older revisions over time, so we can't rely on Google's history alone).
@@ -101,6 +114,7 @@ The scoring engine never cares which tool data came from. New tools = one new co
 - Free Supabase projects **pause after about a week of inactivity**, so a free **GitHub Actions** workflow pings the app daily as a keep-alive. It's also the backup scheduler.
 - Google push notifications (snapshot only on change) can be added later to save work.
 - Check Supabase's current free limits before relying on it.
+- **Saving space:** snapshots are only saved when the file changed and are stored **gzip-compressed**. Photos are shrunk in the browser to about 300 KB before upload. One free Supabase account is enough (estimate for Experiment 1: well under 1 GB). Never pool several free accounts.
 
 ---
 
@@ -280,27 +294,47 @@ Free AI APIs may log or train on prompts, so:
 
 ---
 
-## 11. Tech stack (proposed — confirm after the Day 1 spike)
+## 11. Tech stack (chosen Dec 20 — the Day 1 spike confirms the Google parts)
 
 Rule: **free forever / open source first, free tiers second, never trials.** If a free tier runs out, the app keeps working (just slightly worse).
 
-| Part | Choice | Cost |
+### Who writes what
+| Part | Language | Written by |
 |---|---|---|
-| Frontend + backend | **Next.js** (React), installable as a **PWA** | Free |
-| Hosting | **Vercel** (free subdomain `[name].vercel.app` to start) | Free tier |
-| Database, auth, realtime | **Supabase** (open source) | Free tier |
-| Scheduled snapshots | **Supabase pg_cron + Edge Functions**; GitHub Actions keep-alive / backup | Free |
-| File storage (frozen submissions, uploads) | Supabase Storage or Cloudflare R2 | Free tier |
-| Google connectors | Drive API (revisions), Google Picker, Docs/Slides/Sheets APIs; Drive Activity API only if allowed | Free |
-| GitHub connector | GitHub API / GitHub App | Free |
-| Microsoft connector | Microsoft Graph API | Free |
-| Email | Resend or Brevo | Free tier |
-| Push notifications | Web push | Free |
-| Text diffing | Open-source diff library (e.g. diff-match-patch) | Free |
-| Analytics | PostHog or Umami (open source) | Free |
-| AI summaries (optional) | Fallback chain: **Groq → Gemini (Flash-Lite) → NVIDIA NIM → template text** | Free tiers |
-| Site quality check | **Google Lighthouse** (speed, accessibility, best practices) | Free |
-| Domain | GitHub Student Developer Pack (free 1st year, check renewal price) | ~$0 first year |
+| Website pages, server routes, login, connectors, snapshot Edge Functions | **TypeScript** | Claude (marked AI-generated, reviewed by Ayaan) |
+| Scoring engine, text diff + attribution, experiment runner, stats | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
+
+The live app calls the Python scoring engine as a **Vercel Python function** in the same repo. Experiment scripts and stats run locally.
+
+### Stack
+| # | Need | Choice | Cost |
+|---|---|---|---|
+| R1 | Web pages, installable (PWA) | **Next.js** (React, App Router) + TypeScript | Free |
+| R2 | Server code (tokens, API routes) | **Next.js server routes** | Free |
+| R3 | Run Python scoring in the live app | **Vercel Python function** | Free tier |
+| R4 | Database with per-user privacy | **Supabase Postgres** + row-level security. Develop against the cloud project (no local Docker) | Free tier |
+| R5 | Login | **Supabase Auth**, Google provider (name + email only). Drive is connected separately (section 4) | Free tier |
+| R6 | Snapshots every ~2 min | **Supabase pg_cron + pg_net → Edge Function** (TypeScript) | Free tier |
+| R7 | Hosting | **Vercel** Hobby (free subdomain `[name].vercel.app` to start) | Free tier |
+| R8 | File storage | **Supabase Storage** (1 GB) to start. Plan: add **Cloudflare R2** and **Backblaze B2** (~40 GB total) behind one storage module, for a **per-user upload quota of up to 2 GB** | Free tiers |
+| R9 | Keep Supabase awake | **GitHub Actions** daily ping (also the backup scheduler) | Free |
+| R10 | Google file access | Drive API (revisions), Google Picker, Docs/Slides/Sheets APIs; Drive Activity API only if allowed | Free |
+| R11 | Tests | **pytest** (Python) + **Vitest** (TypeScript) | Free |
+| — | Text diffing | Python `difflib` (built in) on word lists for attribution; **jsdiff** (`diff` npm) if TypeScript needs a diff (diff-match-patch is archived) | Free |
+| — | Stats | `scipy` (paired t-test), `pandas` | Free |
+| — | GitHub connector | GitHub API / GitHub App | Free |
+| — | Microsoft connector | Microsoft Graph API | Free |
+| Later | Email | Brevo (no domain needed) or Resend (needs a domain) | Free tier |
+| Later | Push notifications | Web push (VAPID keys; iPhones need the PWA added to the home screen) | Free |
+| Later | Analytics | PostHog or Umami, only after the pilot is approved (minors' privacy) | Free |
+| Later | AI summaries (optional) | Template text first; fallback chain **Groq → Gemini (Flash-Lite) → NVIDIA NIM → template text** | Free tiers |
+| — | Site quality check | **Google Lighthouse** (speed, accessibility, best practices) | Free |
+| — | Domain | GitHub Student Developer Pack (free first year; check the renewal price). Helps with Google verification and email | ~$0 first year |
+
+**Storage notes:**
+- The 2 GB is a **cap per user, not space reserved for each user**. 40 GB fully covers 20 users at the cap; most users will use far less.
+- All storage goes through **one storage module**, so the app doesn't care which provider holds a file. It tracks each user's usage against the quota.
+- Check each provider's current free limits and terms before relying on them. Cloudflare R2 needs a card on file. Pooling several free accounts with one provider may break that provider's terms.
 
 **AI chain rule:** model names live in **one config setting**, not hard-coded. If every AI fails, use the template: "Jordan wrote 42% of the final doc and finished 4/4 tasks on time." NVIDIA NIM is dev/prototype only; check terms before launch.
 
@@ -331,6 +365,7 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 - **flags**: id, project_id, user_id, type, evidence, created_at
 - **suggested_deductions**: id, project_id, user_id, amount, applied_by (nullable), applied_at
 - **submissions**: id, project_id, frozen_files[], report_json, teacher_link_token, submitted_at
+- **stored_files**: id, project_id, user_id, provider (supabase/r2/b2), object_key, size_bytes, created_at (used to enforce the per-user 2 GB quota)
 - **audit_log**: who changed what (scoring settings, reassignments, deductions)
 
 ---
@@ -346,7 +381,7 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 ### Hypotheses (set before collecting data)
 - **Main 1 (error target):** average error under **10 percentage points per member** against the value key.
 - **Main 2 (vs today's method):** the combined evidence-based system has lower error than **peer rating alone**, which is what teachers use today.
-- **Supporting 1 (catching):** flags at least **90%** of members below the fair range, while wrongly flagging under **10%** of members inside it.
+- **Supporting 1 (catching):** places at least **90%** of members who are truly below the fair range below it, while wrongly placing under **10%** of members who are truly inside it below it. ("Below range" here is the score result, not the pattern flags in section 6.)
 - **Supporting 2 (signals):** all five signals combined beat content share alone.
 
 ### Definitions (write down before collecting data)
@@ -363,6 +398,7 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
   - **Effort key (second):** minutes logged per task = true split of how hard each person worked.
   - The app's rubric/AI task sizes are **tested against** these keys, never used as the answer key (otherwise the task signal matches by design). Bonus finding: how close AI sizing gets to real value and effort.
   - Report which signals track value and which track effort.
+- **Communication signal in scripted projects:** check-ins (feature 11) and urgent pings (feature 14) may not be built in time. If not, the scenario files script that signal's data (check-ins done, task comments, nudge responses) by a written rule set, like peer ratings. Report this in the limits section.
 - **Peer ratings in scripted projects** are made up, so they follow a written rule set before running (for example: friends rate generously, one rater holds a grudge). The real peer rating comparison comes from Experiment 2.
 - **Weights without overfitting:** split the scripted projects in half. Pick the best weight set (presets plus variations) on the first half only, then report error on the second half, which the weights never saw. Report the tuned set and the locked Balanced set side by side and say which is the honest number.
 - **Each signal alone vs all five combined** (e.g. content-only error X% vs combined Y%).
@@ -400,12 +436,15 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 - 2025 arXiv paper on AI contribution evaluation for group work: https://arxiv.org/pdf/2511.07667
 
 ### AI use and disclosure (ISEF / Form 2A)
-- AI-written code is allowed **if disclosed**: cite which portions are AI-generated and keep a prompt log. Check VJAS's own handbook for stricter rules.
+- AI-written code is allowed **if disclosed**: cite which portions are AI-generated. Check VJAS's own handbook for stricter rules (for example, whether a prompt log is required).
 - Plan: AI writes most boilerplate; Ayaan hand-types and fully understands ~25–50%, focused on the **scoring engine, experiment scripts and data model**.
 - Hand-typed AI code is still labeled **AI-generated** (plus "hand-typed"). Code Ayaan writes himself from understanding = **No AI**.
 - Data interpretation must be Ayaan's own.
-- Mark AI code in files: `// AI-generated (Claude), reviewed and modified by Ayaan`.
-- Every AI interaction is logged (see CLAUDE.md rule below) and copied into the **[Name not decided] AI log** sheet (columns: Date, Phase, My prompt, What the AI did, AI involvement, Approved, Tool, Files changed, Hand-typed, Notes).
+- Mark code in files with one of these markers:
+  - Claude-written TypeScript: `// AI-generated (Claude), reviewed by Ayaan`
+  - Python Ayaan typed from Claude's explanation: `# AI-generated (Claude), hand-typed by Ayaan`
+  - Code Ayaan wrote himself: `# No AI`
+- **No AI log.** Instead, the paper ends with **one paragraph declaring AI use**: how Ayaan got the idea, how he explained it to and worked with Claude, which code he wrote himself, and which code Claude wrote. The code markers above show which parts are which.
 
 ---
 
@@ -437,7 +476,12 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 
 ## 15. Still open
 
-- [ ] **Confirm tech stack** after the Day 1 spike (section 11)
+- [x] **Tech stack chosen** (Dec 20, section 11). Google parts still confirmed by the Day 1 spike
+- [ ] Run the Day 1 spike (section 4 checks)
+- [ ] Set up the Google Cloud project, OAuth consent screen and 4 test accounts
+- [ ] Apply for the GitHub Student Developer Pack (domain)
+- [ ] Connect the existing GitHub repo as the remote (Ayaan gives the URL before Days 2–3)
+- [ ] Set up Cloudflare R2 + Backblaze B2 storage and the per-user 2 GB quota
 - [ ] **Name** (should cover the whole app). Then check name/domain availability
 - [ ] Gradual deduction curve below the fair range
 - [ ] Whether members above 1.3× a fair share earn extra points
@@ -454,22 +498,18 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 
 ```markdown
 # Project rules
-- Read docs/SPEC.md and docs/DECISIONS.md before any task.
+- Read SPEC.md before any task.
 - Follow the build order in SPEC.md sections 5 and 14. Don't skip ahead. Day 1 tech spike comes first.
+- Don't write code until Ayaan says to start.
+- When a decision changes, update SPEC.md and add a dated line to its decisions log (section 17).
 - Never send student names or student work to any external AI API.
 - Free tools only (free forever / open source first, free tiers second, never trials).
 - Only request the drive.file Google scope. Never request full Drive access.
-- Mark AI-written code with a comment: // AI-generated (Claude), reviewed by Ayaan
+- Claude writes TypeScript. Mark it: // AI-generated (Claude), reviewed by Ayaan
+- Python (scoring engine, attribution, experiment scripts, stats) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it. He marks it: # AI-generated (Claude), hand-typed by Ayaan
 - Explain new code in plain, simple words so Ayaan can understand every line.
 - The scoring engine, experiment scripts and data model are Ayaan's research core: explain them step by step and leave room for him to hand-type them.
-
-# Logging rule
-After every task, append an entry to AI_LOG.md with:
-- Date and time
-- My prompt (exact words)
-- What you did (files created or changed)
-- Which code is AI-generated
-Never delete old entries.
+- No AI log files. AI use is declared in one paragraph at the end of the paper (section 13).
 ```
 
 ---
@@ -477,7 +517,7 @@ Never delete old entries.
 ## 17. How the Claudes share this project
 
 There is no live link between Claude chat, Claude Duet and Claude Code. **This file is the shared memory.**
-- Whoever changes a decision updates this file and adds a dated line to `docs/DECISIONS.md`.
+- Whoever changes a decision updates this file and adds a dated line to the decisions log below.
 - Claude Code reads it via `CLAUDE.md` every session.
 - Note: Claude Duet's promotional credit covers work done in Duet, **not** Claude Code sessions (those use Pro plan limits). Save Pro limits for coding.
 
@@ -510,3 +550,13 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 19: Teacher read-only link built with submission. Communication signal doesn't use chat.
 - Dec 19: Research prototype only until approvals; raw snapshots deleted 30 days after submission; row-level security.
 - Dec 19: Plan = build from Dec 19 through break, data right after break, paper in last 3–4 weeks. Day 1 tech spike + 2 buffer days; Experiment 1 minimum first if behind by Day 10.
+- Dec 20: Tech stack chosen: Next.js + TypeScript on Vercel, Supabase (Postgres + RLS, Auth, Storage, pg_cron), Python scoring as a Vercel Python function, pytest + Vitest, GitHub Actions keep-alive.
+- Dec 20: Languages: Claude writes TypeScript; Ayaan hand-types the Python (scoring, attribution, experiments, stats) from Claude's explanations. Three code markers (section 13).
+- Dec 20: Google sign-in asks only for name and email; "Connect Google Drive" (drive.file) is the next onboarding step, skippable.
+- Dec 20: Storage: start on Supabase Storage. Add Cloudflare R2 + Backblaze B2 (~40 GB) behind one storage module, for a per-user upload quota of up to 2 GB. Snapshots gzip-compressed; photos shrunk before upload.
+- Dec 20: Task sizes before AI sizing exists: teacher rubric, or creator-proposed sizes the whole group agrees to.
+- Dec 20: Hypothesis "catching" reworded to mean below-range placement, not pattern flags. Communication signal may be scripted in Experiment 1.
+- Dec 20: Text diffing with Python difflib (jsdiff for TypeScript); diff-match-patch dropped (archived).
+- Dec 20: Apply for the GitHub Student Developer Pack (free domain).
+- Dec 20: No AI log files and no separate DECISIONS.md. AI use is declared in one paragraph at the end of the paper; decisions stay in this log.
+- Dec 20: No code until Ayaan says to start.

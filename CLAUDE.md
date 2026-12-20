@@ -1,0 +1,13 @@
+# Project rules
+- Read SPEC.md before any task.
+- Follow the build order in SPEC.md sections 5 and 14. Don't skip ahead. Day 1 tech spike comes first.
+- Don't write code until Ayaan says to start.
+- When a decision changes, update SPEC.md and add a dated line to its decisions log (section 17).
+- Never send student names or student work to any external AI API.
+- Free tools only (free forever / open source first, free tiers second, never trials).
+- Only request the drive.file Google scope. Never request full Drive access.
+- Claude writes TypeScript. Mark it: // AI-generated (Claude), reviewed by Ayaan
+- Python (scoring engine, attribution, experiment scripts, stats) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it. He marks it: # AI-generated (Claude), hand-typed by Ayaan
+- Explain new code in plain, simple words so Ayaan can understand every line.
+- The scoring engine, experiment scripts and data model are Ayaan's research core: explain them step by step and leave room for him to hand-type them.
+- No AI log files. AI use is declared in one paragraph at the end of the paper (SPEC.md section 13).
