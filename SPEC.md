@@ -8,7 +8,7 @@
 ## 0. Quick summary for Claude Code
 
 - **What:** a website (PWA) for school group projects that shows **who did what** using evidence from linked tools, plus tasks, communication and submission.
-- **Why it exists:** VJAS / IRP 2026–27 research project. **Paper due Feb 21, 2027.**
+- **Why it exists:** VJAS / IRP 2026–27 research project. **Paper due Feb 21, 2027.** Also entered in hackathons (section 18).
 - **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan hand-types and fully understands these.
 - **Plan:** build from Dec 19 through winter break → collect data right after break → write the paper in the last 3–4 weeks.
 - **First thing to build:** the **Day 1 tech spike** (section 14). Do not start features before it passes.
@@ -468,7 +468,8 @@ The live app calls the Python scoring engine as a **Vercel Python function** in 
 | Days 14–15 | Scripted-project runner + test accounts; bug fixes |
 | Days 16–17 | **Buffer** (holidays) |
 | After break | Remaining features in order (section 5), Slides Level 2, Experiment 1, Experiment 2 if approved |
-| Last 3–4 weeks | Paper, board, practice |
+| Last 3–4 weeks | Paper, presentation (check VJAS format: oral talk vs board), practice |
+| Hackathons | Dates TBD. Add each event here. Don't let one take over build days before data collection (section 18) |
 
 **Experiment 1 minimum** (what must work to collect data): snapshots + attribution + scoring + the scripted-project runner. If behind schedule by Day 10, finish this first and do the screens after.
 
@@ -491,6 +492,15 @@ The live app calls the Python scoring engine as a **Vercel Python function** in 
 - [ ] VJAS-specific AI rules (check handbook) and IRB process at school
 - [ ] Teacher sponsor / center director for IRB, school IT approval and pilot
 - [ ] Verify Google Workspace for Education blocking of outside apps for under-18 students
+- [ ] **VJAS:** find the adult sponsor; get the research plan and forms signed **before** any data collection (section 18)
+- [ ] **VJAS:** write and timestamp the plan-lock document (section 18)
+- [ ] **VJAS:** recruit 2–3 outside raters for the value key
+- [ ] **VJAS:** check the judging format (oral talk with slides vs poster board) and the form deadlines
+- [ ] **VJAS:** paper outline + citations list
+- [ ] **Hackathons:** pick events; check each one's "new code" rule and AI-use rule
+- [ ] **Hackathons:** demo mode (fake group, no Google sign-in)
+- [ ] **Hackathons:** decide when the repo goes public
+- [ ] Plan B if the Day 1 spike fails (section 18)
 
 ---
 
@@ -560,3 +570,48 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: Apply for the GitHub Student Developer Pack (free domain).
 - Dec 20: No AI log files and no separate DECISIONS.md. AI use is declared in one paragraph at the end of the paper; decisions stay in this log.
 - Dec 20: No code until Ayaan says to start.
+- Dec 20: The project targets both VJAS and hackathons. Added section 18 (competition plan: VJAS forms and plan lock, hackathon rules, demo mode, shared needs, Plan B).
+
+---
+
+## 18. Competitions: VJAS + hackathons
+
+The same app goes to **VJAS** (the research: accuracy of the scoring) and to **hackathons** (the product: a working app and demo). Check every item below against VJAS's handbook and each hackathon's own rules; these are general science-fair and hackathon norms.
+
+### VJAS
+1. **Approval before data.** Fairs that follow ISEF rules need the research plan and adult sponsor forms signed **before experimentation starts**, including Experiment 1. Building the app can happen first; data collection waits for the signatures. Experiment 2 also needs IRB approval, consent forms and parent permission (section 13).
+2. **Plan-lock document** (before any data). One file containing:
+   - the research question and hypotheses (section 13)
+   - the error, caught and wrongly flagged definitions
+   - the scenario list and scenario files
+   - both answer keys and how they're built (value key: blind raters; effort key: minutes)
+   - the weight-picking split (first half picks, second half tests)
+   - the rule sets for scripted peer ratings and the communication signal
+   - the stats test
+
+   Commit it to GitHub and email it to the sponsor for a timestamp.
+3. **Outside raters:** recruit 2–3 people early. They must not see the plan or the system's numbers.
+4. **Judging format:** check whether VJAS judges by paper plus an oral talk with slides, or by poster board. Prepare for that format in the last weeks.
+5. **Paper:** outline it now, using the SDLC structure (section 13). Keep a running citations list (related work in section 13). End with the AI-use paragraph.
+
+### Hackathons
+1. **"New code" rule:** many events only accept code written during the event, or need pre-existing work declared. Pick events that allow continuing a project, and state exactly what was built during the event.
+2. **AI-use rule:** check each event; some require disclosure.
+3. **Demo mode (needed):** in Google testing mode, only the 100 added test users can sign in, so judges would be blocked. Demo mode is a ready-made project with a fake group, fake files and a finished report, and no Google sign-in. It also keeps real student data out of demos.
+4. **Judge materials:**
+   - a 2–3 minute demo video
+   - a project page (often Devpost)
+   - a README (what it is, how to run it, screenshots)
+   - a live link with demo mode
+   - a 60-second pitch (problem → demo → what's different)
+5. **Public repo:** most hackathons require one. Decide when to switch the repo from private to public, and check for secrets before switching.
+
+### Needed for both
+1. **Name** (section 1): needed for Devpost, the domain and the Google consent screen.
+2. **Secrets:** API keys live in a git-ignored `.env` locally and in Vercel/Supabase settings. Never commit them.
+3. **Dates:** add hackathon dates and VJAS form deadlines to the section 14 timeline. Experiment 1 data collection comes first.
+4. **Plan B if the Day 1 spike fails:**
+   - Revision history shows no editor email → match editors by display name to invited members, with a "confirm this is you" step. Experiment 1 still works, because each test account types separately.
+   - Revision history unusable under drive.file → attribute by which account's token saw each change in our own snapshots (works for Experiment 1). Use one owner account for real groups.
+   - Picker or drive.file blocked → students upload exported files (DOCX/PDF) at checkpoints. Coarser, but still evidence.
+5. **Two stories from one project:** VJAS = "can a system measure contribution accurately?" (numbers, error, hypotheses). Hackathons = "the best place to do group projects" (working product, demo).
