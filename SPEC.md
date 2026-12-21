@@ -1,7 +1,7 @@
 # GroupSplit — Project Spec
 
 > Single source of truth for the GroupSplit project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
-> Owner: Ayaan Dhuria · Last updated: Dec 20, 2026 (tech stack chosen) · Status: building starts Dec 19, 2026
+> Owner: Ayaan Dhuria · Last updated: Dec 21, 2026 (skeleton + schema built) · Status: building starts Dec 19, 2026
 
 ---
 
@@ -522,6 +522,9 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [x] Run the Day 1 spike (section 4 checks): main checks passed Dec 20
 - [ ] Spike follow-ups: second-account email check; refresh token on/after Dec 27; drive.file sensitivity in the console
 - [x] Google Cloud project, OAuth consent screen (Testing), OAuth client, restricted Picker API key (Dec 20, personal account). Keys are in Ayaan's secrets folder, not in the repo
+- [x] App skeleton + database schema with privacy tests (Dec 21, run locally only)
+- [ ] Create the Supabase project and load the schema into it
+- [ ] Privacy follow-ups: a removed member can rejoin with the invite code; a creator who left can still edit; a teacher confirming an excused day can edit the whole row
 - [ ] Create the 4 test Google accounts and add them as test users
 - [ ] Repeat the Google setup test with a school account (section 4 / Plan B)
 - [ ] Apply for the GitHub Student Developer Pack (domain)
@@ -624,6 +627,9 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: Google Cloud project tested on localhost first; personal (home) account first, then a school account.
 - Dec 20: Google Cloud setup finished on the personal account (consent screen in Testing, drive.file scope, OAuth client, Picker API key restricted to localhost). Secrets stay outside the repo.
 - Dec 20: The project targets both VJAS and hackathons. Added section 18 (competition plan: VJAS forms and plan lock, hackathon rules, demo mode, shared needs, Plan B).
+- Dec 21: App skeleton built (Next.js 16, three layers, landing page, `/api/health`, server-only Supabase clients). GitHub Actions: CI (typecheck + build) and daily Supabase keep-alive.
+- Dec 21: Database schema written as one migration (`supabase/migrations/`): all section 12 tables, RLS on every table, `create_project` / `join_project` functions. Privacy tests in `supabase/tests/rls.test.sql` (62 checks, all pass locally).
+- Dec 21: Privacy rules tightened after testing: peer ratings can't be moved to another project or person; scoring settings can't change after the lock; only the server can link a project to a teacher's class (needs the teacher's agreement).
 
 ---
 

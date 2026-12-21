@@ -1,0 +1,32 @@
+# Free Supabase projects pause after about a week without traffic.
+# One small request a day keeps the project awake.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Supabase REST endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Repository secrets SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must both be set."
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            --max-time 30 --retry 3 --retry-delay 10 \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --output /dev/null \
+            --write-out "Supabase responded with HTTP %{http_code}\n" \
+            "${SUPABASE_URL%/}/rest/v1/"
