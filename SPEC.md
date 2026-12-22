@@ -523,10 +523,13 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [ ] Spike follow-ups: second-account email check; refresh token on/after Dec 27; drive.file sensitivity in the console
 - [x] Google Cloud project, OAuth consent screen (Testing), OAuth client, restricted Picker API key (Dec 20, personal account). Keys are in Ayaan's secrets folder, not in the repo
 - [x] App skeleton + database schema with privacy tests (Dec 21, run locally only)
-- [ ] Create the Supabase project and load the schema into it
-- [ ] Privacy follow-ups: a removed member can rejoin with the invite code; a creator who left can still edit; a teacher confirming an excused day can edit the whole row
+- [x] Create the Supabase project and load the schema into it (Dec 22)
+- [x] Privacy follow-ups fixed in `20261222000000_privacy_followups.sql` (10 tests pass locally)
+- [ ] Load `20261222000000_privacy_followups.sql` into Supabase (SQL Editor)
+- [ ] Google Cloud: add redirect URIs `http://localhost:3000/auth/callback` and `http://localhost:3000/api/google/callback`; add the school account as a test user
 - [ ] Create the 4 test Google accounts and add them as test users
-- [ ] Repeat the Google setup test with a school account (section 4 / Plan B)
+- [x] Repeat the Google setup test with a school account: blocked by the school admin (Dec 22)
+- [ ] Ask the school's IT (with the VJAS sponsor) to trust GroupSplit's OAuth client ID; check whether school Docs can be shared to personal accounts
 - [ ] Apply for the GitHub Student Developer Pack (domain)
 - [ ] Connect the existing GitHub repo as the remote (Ayaan gives the URL before Days 2–3)
 - [ ] Set up Cloudflare R2 + Backblaze B2 storage and the per-user 2 GB quota
@@ -629,6 +632,10 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 20: The project targets both VJAS and hackathons. Added section 18 (competition plan: VJAS forms and plan lock, hackathon rules, demo mode, shared needs, Plan B).
 - Dec 21: App skeleton built (Next.js 16, three layers, landing page, `/api/health`, server-only Supabase clients). GitHub Actions: CI (typecheck + build) and daily Supabase keep-alive.
 - Dec 21: Database schema written as one migration (`supabase/migrations/`): all section 12 tables, RLS on every table, `create_project` / `join_project` functions. Privacy tests in `supabase/tests/rls.test.sql` (62 checks, all pass locally).
+- Dec 21: Tasks 5–7 built (not yet tried with a real Supabase project): Google sign-in through Supabase Auth (openid/email/profile), onboarding "Connect Google Drive" via our own OAuth flow (drive.file only), connectors page, Google tokens encrypted with AES-256-GCM before storage, create/join projects with invite code and link. Vitest added (60 tests).
+- Dec 22: Supabase project created and schema loaded. Google sign-in now runs from our own server (ID token handed to Supabase with `signInWithIdToken` + nonce), so Google's account picker names our site instead of the Supabase project URL. Free alternative to Supabase's paid custom domain.
+- Dec 22: School account blocked by the Workspace admin, as expected for under-18 accounts. Build and test with personal Gmail accounts; ask the school's IT (with the VJAS sponsor) to mark the OAuth client as Trusted. Plan B: personal accounts only.
+- Dec 22: More privacy fixes: creator powers need current membership; members removed by the creator can't rejoin until the creator lifts it (leaving on your own doesn't block rejoining); teachers can only confirm excused days. Next.js AGENTS.md generation turned off.
 - Dec 21: Privacy rules tightened after testing: peer ratings can't be moved to another project or person; scoring settings can't change after the lock; only the server can link a project to a teacher's class (needs the teacher's agreement).
 
 ---

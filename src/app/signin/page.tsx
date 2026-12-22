@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { SignInPage } from "@/frontend/auth/SignInPage";
+import { firstParam, safeNextPath, withNext } from "@/middle/auth/redirects";
+import { getSessionUser } from "@/middle/auth/session";
+import { isAuthConfigured } from "@/middle/auth/signIn";
+
+export const metadata: Metadata = { title: "Sign in · GroupSplit" };
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function SignIn({ searchParams }: Props) {
+  const params = await searchParams;
+  const next = firstParam(params.next);
+
+  if (await getSessionUser()) redirect(safeNextPath(next));
+
+  return (
+    <SignInPage
+      signInHref={withNext("/auth/google", next)}
+      configured={isAuthConfigured()}
+      error={firstParam(params.error)}
+    />
+  );
+}

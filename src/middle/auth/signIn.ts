@@ -1,0 +1,123 @@
+import "server-only";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { publicSupabaseEnv, MissingEnvError } from "@/backend/env";
+import { googleOAuthConfig, signInRedirectUri } from "@/backend/google/config";
+import { buildSignInConsentUrl, exchangeCodeForIdToken, GoogleOAuthError } from "@/backend/google/oauth";
+import { getGoogleConnection } from "@/backend/google/tokenStore";
+import { createSupabaseServerClient } from "@/backend/supabase/server";
+import { safeNextPath, withNext } from "./redirects";
+
+// Sign-in asks Google for name and email only. Drive access is a separate,
+// optional step (see middle/google/driveConnection.ts).
+//
+// We talk to Google ourselves and hand the resulting ID token to Supabase,
+// instead of letting Supabase run the redirect. That keeps Google's account
+// picker saying "continue to <our site>" rather than the Supabase project URL.
+
+export const DRIVE_SKIPPED_COOKIE = "gs_drive_skipped";
+export const SIGN_IN_STATE_COOKIE = "gs_signin_oauth";
+export const SIGN_IN_STATE_MAX_AGE_SECONDS = 10 * 60;
+
+type PendingSignIn = { state: string; nonce: string; next: string };
+
+export function isAuthConfigured(): boolean {
+  try {
+    publicSupabaseEnv();
+    return true;
+  } catch (error) {
+    if (error instanceof MissingEnvError) return false;
+    throw error;
+  }
+}
+
+// Returns Google's consent URL plus the cookie that proves, on the way back,
+// that this browser started the sign-in.
+export function startGoogleSignIn(origin: string, next: string | null) {
+  const pending: PendingSignIn = {
+    state: randomBytes(32).toString("base64url"),
+    nonce: randomBytes(32).toString("base64url"),
+    next: safeNextPath(next),
+  };
+
+  const url = buildSignInConsentUrl({
+    config: googleOAuthConfig(),
+    redirectUri: signInRedirectUri(origin),
+    state: pending.state,
+    nonce: sha256Hex(pending.nonce),
+  });
+
+  return { url, cookieValue: Buffer.from(JSON.stringify(pending)).toString("base64url") };
+}
+
+export type SignInOutcome = { ok: true; redirectTo: string } | { ok: false; reason: string };
+
+// Finishes sign-in, then decides where to go: first-time users who haven't
+// connected Drive (and haven't skipped it) see the onboarding step.
+export async function completeGoogleSignIn(options: {
+  origin: string;
+  code: string | null;
+  state: string | null;
+  googleError: string | null;
+  cookieValue: string | undefined;
+  driveSkipped: boolean;
+}): Promise<SignInOutcome> {
+  const pending = readPending(options.cookieValue);
+  if (!pending || !options.state || !sameSecret(pending.state, options.state)) {
+    return { ok: false, reason: "bad_state" };
+  }
+  if (options.googleError) return { ok: false, reason: "denied" };
+  if (!options.code) return { ok: false, reason: "missing_code" };
+
+  let idToken: string;
+  try {
+    idToken = await exchangeCodeForIdToken({
+      config: googleOAuthConfig(),
+      redirectUri: signInRedirectUri(options.origin),
+      code: options.code,
+    });
+  } catch (error) {
+    if (error instanceof GoogleOAuthError) return { ok: false, reason: "exchange_failed" };
+    throw error;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithIdToken({
+    provider: "google",
+    token: idToken,
+    nonce: pending.nonce,
+  });
+  if (error || !data.user) return { ok: false, reason: "exchange_failed" };
+
+  if (options.driveSkipped) return { ok: true, redirectTo: pending.next };
+
+  const connection = await getGoogleConnection(data.user.id);
+  return { ok: true, redirectTo: connection ? pending.next : withNext("/onboarding", pending.next) };
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut();
+}
+
+function readPending(cookieValue: string | undefined): PendingSignIn | null {
+  if (!cookieValue) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(cookieValue, "base64url").toString("utf8")) as Partial<PendingSignIn>;
+    if (typeof parsed.state !== "string" || typeof parsed.nonce !== "string" || typeof parsed.next !== "string") {
+      return null;
+    }
+    return { state: parsed.state, nonce: parsed.nonce, next: safeNextPath(parsed.next) };
+  } catch {
+    return null;
+  }
+}
+
+function sameSecret(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(actual);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function sha256Hex(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
