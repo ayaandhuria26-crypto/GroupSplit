@@ -9,10 +9,10 @@
 
 - **What:** a website (PWA) for school group projects that shows **who did what** using evidence from linked tools, plus tasks, communication and submission.
 - **Why it exists:** VJAS / IRP 2026–27 research project. **Paper due Feb 21, 2027.** Also entered in hackathons (section 18).
-- **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan hand-types and fully understands these.
+- **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan hand-types the key parts (section 11) and fully understands all of it.
 - **Plan:** build from Dec 19 through winter break → collect data right after break → write the paper in the last 3–4 weeks.
 - **First thing to build:** the **Day 1 tech spike** (section 14). Do not start features before it passes.
-- **Languages:** Claude writes the **TypeScript** (website, login, connectors, snapshots). Ayaan hand-types the **Python** (scoring engine, attribution, experiment scripts, stats). For Python, Claude explains and shows the code step by step, and Ayaan types it himself.
+- **Languages:** Claude writes the **TypeScript** (website, login, connectors, snapshots). Ayaan hand-types the key **Python** pieces (Auto-split, attribution, combining, statistics, Slides comparison) from Claude's step-by-step explanations. Claude writes the rest of the Python.
 - **Hard rules:** never send student names or work to an AI API · free tools only · follow the build order · explain code in plain, simple words.
 
 ---
@@ -171,7 +171,7 @@ Build in this order so the most important parts are always done first. **Excepti
 
 ## 6. Scoring engine — the research core
 
-> Ayaan writes or hand-types and fully understands this part. It is the VJAS research.
+> Ayaan hand-types attribution and combining, and fully understands all of this part. It is the VJAS research.
 
 ### Five signals
 | Signal | Measures | Source |
@@ -324,7 +324,8 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 | Part | Language | Written by |
 |---|---|---|
 | Website pages, server routes, login, connectors, snapshot job | **TypeScript** | Claude (Ayaan reviews) |
-| Scoring engine, text diff + attribution, experiment runner, stats, tests | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
+| Text diff + attribution, combining the signals, statistics, Slides comparison | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
+| Content share, the other four signals, flags, their tests, experiment runner, error calculation | **Python 3.11** | Claude writes and explains it (check the VJAS AI rules before the experiment parts) |
 | Auto-split (balances tasks by size: S=1, M=2, L=3) | **Python** | **Ayaan hand-types** it (his simple feature) |
 | Database table definitions (SQL) and row-level security rules | **SQL** | **Claude writes** them. Ayaan reviews each table with Claude's explanation |
 | Everything else: website, login, Google connector, snapshots, storage, reports, developer mode | **TypeScript** | **Claude writes** them |
@@ -347,7 +348,7 @@ src/frontend/   UI components and page content
 src/middle/     route handlers, auth/session, services (projects, tasks, connectors)
 src/backend/    Google clients, database access, storage module
 supabase/       SQL tables, RLS rules, Edge Functions (backend)
-scoring/        Python scoring engine, hand-typed by Ayaan (backend)
+scoring/        Python scoring engine, key parts hand-typed by Ayaan (backend)
 google-test/    Day 1 Google access test (a separate small program, same three layers)
 ```
 
@@ -570,9 +571,9 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - Only request the drive.file Google scope. Never request full Drive access.
 - Claude writes TypeScript, at a professional level, the way an experienced developer would. No "AI-generated" marker comments.
 - Code is organized in three layers: frontend (pages/UI), middle (request handling + logic), backend (Google, database, storage, Python scoring). See SPEC.md section 11.
-- Python (scoring engine, attribution, experiment scripts, stats, Auto-split) is hand-typed by Ayaan. Don't write Python files: explain and show the code step by step so Ayaan types it.
+- Ayaan hand-types these Python pieces: Auto-split (Task 9, done), attribution (Task 16), combining (Task 19), statistics (Task 29) and Slides comparison (Task 35). Don't write those files: explain and show the code one small step at a time so Ayaan types it. Claude writes the rest of the Python and explains it.
 - Explain new code in plain, simple words so Ayaan can understand every line.
-- The scoring engine, experiment scripts and data model are Ayaan's research core: explain them step by step and leave room for him to hand-type them.
+- The scoring engine, experiment scripts and data model are the research core: Ayaan must be able to explain all of it, including the parts Claude writes.
 - No AI log files. AI use is declared in one paragraph at the end of the paper (section 13).
 ```
 
@@ -641,6 +642,8 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 22: Snapshot rules: text is saved only when it changed; each window's change is split evenly among its editors; edits before linking are recorded as `before_tracking` with size 0. If checks stop for over 15 minutes and the file changed meanwhile, that stretch is "not tracked".
 - Dec 22: A linked file can be unlinked only while it has no tracked edits. Reconnect reminder shows 2 days before the 7-day Google limit.
 - Dec 22: Storage module built (Supabase first). Limit is 50 MB per person and 20 MB per file until R2/B2 are connected, because the free Supabase plan holds 1 GB in total; the 2 GB goal stays.
+- Dec 23: Task 16 (attribution) done in `scoring/Contributions.py`, 9 tests pass. Ayaan typed the logic; Claude fixed typos, added the co-written count, and wrote the tests. `count_words` takes the saved copies in order as (text, list of editors) and returns words wrote / edited / shared per person. A swap counts as small rewording when the sentence is at least 0.8 alike (starting value, tune in Experiment 1); added words always go to whoever added them. Counts are in words, not characters, so the `attributions` columns need to match when Task 22 connects it.
+- Dec 22: Ayaan's hand-typed Python narrowed to the key pieces: Auto-split (done), attribution (16), combining (19), statistics (29) and Slides comparison (35). Claude writes and explains the rest. The paper's AI paragraph must say so.
 - Dec 22: Ayaan's Auto-split (`scoring/autosplit.py`, function `AutoSplit`) names sizes Simple / Moderate / Complex (1 / 2 / 3 points). The app and database keep S / M / L; the bridge to Python translates (S = Simple, M = Moderate, L = Complex). Each task is passed as `task_id` + `complexity`; the answer maps task_id to member. Task 9 done, 2 tests pass; still to connect to the Auto-split button (Task 22).
 - Dec 22: School account blocked by the Workspace admin, as expected for under-18 accounts. Build and test with personal Gmail accounts; ask the school's IT (with the VJAS sponsor) to mark the OAuth client as Trusted. Plan B: personal accounts only.
 - Dec 22: More privacy fixes: creator powers need current membership; members removed by the creator can't rejoin until the creator lifts it (leaving on your own doesn't block rejoining); teachers can only confirm excused days. Next.js AGENTS.md generation turned off.
