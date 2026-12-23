@@ -1,7 +1,7 @@
 # GroupSplit — Project Spec
 
 > Single source of truth for the GroupSplit project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
-> Owner: Ayaan Dhuria · Last updated: Dec 21, 2026 (skeleton + schema built) · Status: building starts Dec 19, 2026
+> Owner: Ayaan Dhuria · Last updated: Dec 22, 2026 (tasks, files, snapshots built) · Status: building starts Dec 19, 2026
 
 ---
 
@@ -129,7 +129,7 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 - For Experiment 1, test accounts type separately, so attribution by account works either way.
 
 ### Background jobs (snapshots)
-- Snapshots run from **Supabase pg_cron** (built-in scheduler) calling an Edge Function every ~2 minutes. Each run first checks the file's last-modified time and only snapshots files that changed.
+- Snapshots run from **Supabase pg_cron** (built-in scheduler) calling the site's `/api/jobs/snapshots` route (protected by a secret) every ~2 minutes. Each run first checks the file's last-modified time and only snapshots files that changed.
 - Free Supabase projects **pause after about a week of inactivity**, so a free **GitHub Actions** workflow pings the app daily as a keep-alive. It's also the backup scheduler.
 - Google push notifications (snapshot only on change) can be added later to save work.
 - Check Supabase's current free limits before relying on it.
@@ -323,7 +323,7 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 ### Who writes what
 | Part | Language | Written by |
 |---|---|---|
-| Website pages, server routes, login, connectors, snapshot Edge Functions | **TypeScript** | Claude (Ayaan reviews) |
+| Website pages, server routes, login, connectors, snapshot job | **TypeScript** | Claude (Ayaan reviews) |
 | Scoring engine, text diff + attribution, experiment runner, stats, tests | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
 | Auto-split (balances tasks by size: S=1, M=2, L=3) | **Python** | **Ayaan hand-types** it (his simple feature) |
 | Database table definitions (SQL) and row-level security rules | **SQL** | **Claude writes** them. Ayaan reviews each table with Claude's explanation |
@@ -359,7 +359,7 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 | R3 | Run Python scoring in the live app | **Vercel Python function** | Free tier |
 | R4 | Database with per-user privacy | **Supabase Postgres** + row-level security. Develop against the cloud project (no local Docker) | Free tier |
 | R5 | Login | **Supabase Auth**, Google provider (name + email only). Drive is connected separately (section 4) | Free tier |
-| R6 | Snapshots every ~2 min | **Supabase pg_cron + pg_net → Edge Function** (TypeScript) | Free tier |
+| R6 | Snapshots every ~2 min | **Supabase pg_cron + pg_net → site route `/api/jobs/snapshots`** (TypeScript) | Free tier |
 | R7 | Hosting | **Vercel** Hobby (free subdomain `[name].vercel.app` to start) | Free tier |
 | R8 | File storage | **Supabase Storage** (1 GB) to start. Plan: add **Cloudflare R2** and **Backblaze B2** (~40 GB total) behind one storage module, for a **per-user upload quota of up to 2 GB** | Free tiers |
 | R9 | Keep Supabase awake | **GitHub Actions** daily ping (also the backup scheduler) | Free |
@@ -525,7 +525,9 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [x] App skeleton + database schema with privacy tests (Dec 21, run locally only)
 - [x] Create the Supabase project and load the schema into it (Dec 22)
 - [x] Privacy follow-ups fixed in `20261222000000_privacy_followups.sql` (10 tests pass locally)
-- [ ] Load `20261222000000_privacy_followups.sql` into Supabase (SQL Editor)
+- [x] Load `20261222000000_privacy_followups.sql` into Supabase (Dec 22)
+- [ ] Load the three newer migrations into Supabase: task agreement, snapshot tracking, file storage
+- [ ] When the site is online: set `CRON_SECRET` in Vercel and run `supabase/cron/snapshots.sql`. Locally, `npm run snapshots` does this job
 - [ ] Google Cloud: add redirect URIs `http://localhost:3000/auth/callback` and `http://localhost:3000/api/google/callback`; add the school account as a test user
 - [ ] Create the 4 test Google accounts and add them as test users
 - [x] Repeat the Google setup test with a school account: blocked by the school admin (Dec 22)
@@ -634,6 +636,12 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 21: Database schema written as one migration (`supabase/migrations/`): all section 12 tables, RLS on every table, `create_project` / `join_project` functions. Privacy tests in `supabase/tests/rls.test.sql` (62 checks, all pass locally).
 - Dec 21: Tasks 5–7 built (not yet tried with a real Supabase project): Google sign-in through Supabase Auth (openid/email/profile), onboarding "Connect Google Drive" via our own OAuth flow (drive.file only), connectors page, Google tokens encrypted with AES-256-GCM before storage, create/join projects with invite code and link. Vitest added (60 tests).
 - Dec 22: Supabase project created and schema loaded. Google sign-in now runs from our own server (ID token handed to Supabase with `signInWithIdToken` + nonce), so Google's account picker names our site instead of the Supabase project URL. Free alternative to Supabase's paid custom domain.
+- Dec 22: Tasks 8, 10, 11 built: task board with agreement, dashboard and project home, linking Google Docs/Slides with the Picker. Changing a task's title, details, size or owner resets agreement; students can only use group-agreed sizes.
+- Dec 22: Snapshot job runs as a route in the site instead of a Supabase Edge Function, so it shares the tested Google and encryption code and also runs on a laptop.
+- Dec 22: Snapshot rules: text is saved only when it changed; each window's change is split evenly among its editors; edits before linking are recorded as `before_tracking` with size 0. If checks stop for over 15 minutes and the file changed meanwhile, that stretch is "not tracked".
+- Dec 22: A linked file can be unlinked only while it has no tracked edits. Reconnect reminder shows 2 days before the 7-day Google limit.
+- Dec 22: Storage module built (Supabase first). Limit is 50 MB per person and 20 MB per file until R2/B2 are connected, because the free Supabase plan holds 1 GB in total; the 2 GB goal stays.
+- Dec 22: Ayaan's Auto-split (`scoring/autosplit.py`, function `AutoSplit`) names sizes Simple / Moderate / Complex (1 / 2 / 3 points). The app and database keep S / M / L; the bridge to Python translates (S = Simple, M = Moderate, L = Complex). Each task is passed as `task_id` + `complexity`; the answer maps task_id to member. Task 9 done, 2 tests pass; still to connect to the Auto-split button (Task 22).
 - Dec 22: School account blocked by the Workspace admin, as expected for under-18 accounts. Build and test with personal Gmail accounts; ask the school's IT (with the VJAS sponsor) to mark the OAuth client as Trusted. Plan B: personal accounts only.
 - Dec 22: More privacy fixes: creator powers need current membership; members removed by the creator can't rejoin until the creator lifts it (leaving on your own doesn't block rejoining); teachers can only confirm excused days. Next.js AGENTS.md generation turned off.
 - Dec 21: Privacy rules tightened after testing: peer ratings can't be moved to another project or person; scoring settings can't change after the lock; only the server can link a project to a teacher's class (needs the teacher's agreement).

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { AuthShell, Notice, primaryButton, secondaryButton } from "@/frontend/auth/AuthShell";
 import { GoogleMark } from "@/frontend/auth/GoogleMark";
 
-export type DriveStatusView = { connected: false } | { connected: true; connectedAt: string };
+export type DriveStatusView =
+  | { connected: false }
+  | { connected: true; connectedAt: string; health: "ok" | "expiring" | "expired" };
 
 const NOTICES: Record<string, { tone: "error" | "success" | "info"; text: string }> = {
   connected: { tone: "success", text: "Google Drive is connected." },
@@ -60,6 +62,13 @@ export function ConnectorsPage({
               <p className="mt-1 text-sm text-muted">
                 {drive.connected ? `Connected on ${drive.connectedAt}` : "Not connected"}
               </p>
+              {drive.connected && drive.health !== "ok" && (
+                <p className="mt-1 text-sm font-medium text-red-700 dark:text-red-300">
+                  {drive.health === "expiring"
+                    ? "This connection runs out soon. Reconnect to keep your files tracked."
+                    : "This connection has probably run out. Reconnect to keep your files tracked."}
+                </p>
+              )}
             </div>
           </div>
 

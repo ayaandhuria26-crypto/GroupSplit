@@ -1,10 +1,12 @@
 import "server-only";
-import { findProjectAccess, listLinkedFiles } from "@/backend/files/queries";
+import { findProjectAccess, listFileTracking, listLinkedFiles } from "@/backend/files/queries";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { requireUser } from "@/middle/auth/session";
-import { hasDriveConnection } from "@/middle/google/driveConnection";
+import { connectionHealth, type ConnectionHealth } from "@/middle/google/connectionAge";
+import { getDriveStatus } from "@/middle/google/driveConnection";
 import { isUuid } from "@/middle/projects/validation";
 import { canUnlink, fileKind, fileKindLabel, openInGoogleUrl, type FileKind } from "./rules";
+import { gapReasonText, trackingStatus, type TrackingTone } from "./tracking";
 
 export type LinkedFileView = {
   id: string;
@@ -16,12 +18,15 @@ export type LinkedFileView = {
   linkedByViewer: boolean;
   linkedAt: string;
   canUnlink: boolean;
+  tracking: { tone: TrackingTone; text: string };
+  pastGaps: { from: string; to: string; reason: string }[];
 };
 
 export type FilesPageData = {
   projectId: string;
   projectName: string;
   driveConnected: boolean;
+  driveHealth: ConnectionHealth;
   connectHref: string;
   files: LinkedFileView[];
 };
@@ -45,18 +50,21 @@ export async function loadFilesPage(projectId: string): Promise<FilesPageData | 
   const access = await findProjectAccess(supabase, projectId, user.id);
   if (!access?.isMember) return null;
 
-  const [files, driveConnected] = await Promise.all([
+  const [files, tracking, drive] = await Promise.all([
     listLinkedFiles(supabase, projectId),
-    hasDriveConnection(user.id),
+    listFileTracking(supabase, projectId),
+    getDriveStatus(user.id),
   ]);
 
   return {
     projectId,
     projectName: access.projectName,
-    driveConnected,
+    driveConnected: drive.connected,
+    driveHealth: drive.connected ? connectionHealth(drive.connectedAt) : "ok",
     connectHref: connectDriveHref(projectId),
     files: files.map((file) => {
       const kind = fileKind(file.mimeType);
+      const fileTracking = tracking.get(file.id);
       return {
         id: file.id,
         title: file.title ?? "Untitled file",
@@ -67,6 +75,10 @@ export async function loadFilesPage(projectId: string): Promise<FilesPageData | 
         linkedByViewer: file.linkedBy === user.id,
         linkedAt: file.linkedAt,
         canUnlink: canUnlink({ viewerId: user.id, linkedBy: file.linkedBy, isCreator: access.isCreator }),
+        tracking: trackingStatus(fileTracking?.lastCheckedAt ?? null, fileTracking?.openGapReason ?? null),
+        pastGaps: (fileTracking?.gaps ?? []).flatMap((gap) =>
+          gap.to ? [{ from: gap.from, to: gap.to, reason: gapReasonText(gap.reason) }] : [],
+        ),
       };
     }),
   };

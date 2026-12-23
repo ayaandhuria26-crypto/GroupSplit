@@ -82,7 +82,7 @@ type LinkedFileRow = {
 export async function listLinkedFiles(supabase: SupabaseClient, projectId: string): Promise<LinkedFile[]> {
   const { data, error } = await supabase
     .from("linked_items")
-    .select("id, external_id, title, mime_type, linked_by, linked_at, linker:profiles(name)")
+    .select("id, external_id, title, mime_type, linked_by, linked_at, linker:profiles!linked_items_linked_by_fkey(name)")
     .eq("project_id", projectId)
     .eq("provider", "google")
     .order("linked_at", { ascending: false })
@@ -134,18 +134,64 @@ export async function findLinkedFile(
 }
 
 // Snapshots and activity rows cascade when a link is deleted, so a link with
-// any history must stay: unlinking would erase the record of who did what.
+// tracked edits must stay: unlinking would erase the record of who did what.
+// The first snapshot and its "before_tracking" rows don't count, so a file
+// picked by mistake can still be removed.
 export async function hasTrackedHistory(admin: SupabaseClient, linkId: string): Promise<boolean> {
-  for (const table of ["snapshots", "activity_events"] as const) {
-    const { count, error } = await admin
-      .from(table)
-      .select("id", { count: "exact", head: true })
-      .eq("linked_item_id", linkId);
+  const { count, error } = await admin
+    .from("activity_events")
+    .select("id", { count: "exact", head: true })
+    .eq("linked_item_id", linkId)
+    .neq("type", "before_tracking");
 
-    if (error) fail("hasTrackedHistory", error);
-    if ((count ?? 0) > 0) return true;
+  if (error) fail("hasTrackedHistory", error);
+  return (count ?? 0) > 0;
+}
+
+export type FileTracking = {
+  lastCheckedAt: string | null;
+  // The gap still open right now, if any.
+  openGapReason: string | null;
+  gaps: { from: string; to: string | null; reason: string }[];
+};
+
+export async function listFileTracking(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<Map<string, FileTracking>> {
+  const [states, gaps] = await Promise.all([
+    supabase
+      .from("tracking_state")
+      .select("linked_item_id, last_success_at")
+      .eq("project_id", projectId)
+      .returns<{ linked_item_id: string; last_success_at: string | null }[]>(),
+    supabase
+      .from("tracking_gaps")
+      .select("linked_item_id, gap_from, gap_to, reason")
+      .eq("project_id", projectId)
+      .order("gap_from", { ascending: false })
+      .returns<{ linked_item_id: string; gap_from: string; gap_to: string | null; reason: string }[]>(),
+  ]);
+
+  if (states.error) fail("listFileTracking", states.error);
+  if (gaps.error) fail("listFileTracking", gaps.error);
+
+  const tracking = new Map<string, FileTracking>();
+  const entry = (id: string): FileTracking => {
+    const existing = tracking.get(id);
+    if (existing) return existing;
+    const created: FileTracking = { lastCheckedAt: null, openGapReason: null, gaps: [] };
+    tracking.set(id, created);
+    return created;
+  };
+
+  for (const state of states.data ?? []) entry(state.linked_item_id).lastCheckedAt = state.last_success_at;
+  for (const gap of gaps.data ?? []) {
+    const file = entry(gap.linked_item_id);
+    file.gaps.push({ from: gap.gap_from, to: gap.gap_to, reason: gap.reason });
+    if (gap.gap_to === null) file.openGapReason = gap.reason;
   }
-  return false;
+  return tracking;
 }
 
 export async function deleteLinkedFile(admin: SupabaseClient, projectId: string, linkId: string): Promise<void> {

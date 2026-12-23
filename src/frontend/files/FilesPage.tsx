@@ -7,6 +7,14 @@ import { LinkFilePicker } from "./LinkFilePicker";
 
 const linkedAtFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+const gapFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export function FilesPage({ data, notice }: { data: FilesPageData; notice?: { tone: "info" | "error"; text: string } }) {
   return (
     <AppShell>
@@ -29,6 +37,17 @@ export function FilesPage({ data, notice }: { data: FilesPageData; notice?: { to
           }
         >
           {notice.text}
+        </p>
+      )}
+
+      {data.driveConnected && data.driveHealth !== "ok" && (
+        <p role="status" className={`mt-6 ${errorBanner}`}>
+          {data.driveHealth === "expiring"
+            ? "Your Google Drive connection runs out soon. Reconnect now so your files stay tracked. "
+            : "Your Google Drive connection has probably run out, so files you linked may not be tracked. "}
+          <a href={data.connectHref} className="font-medium underline">
+            Reconnect Google Drive
+          </a>
         </p>
       )}
 
@@ -94,6 +113,21 @@ function FileRow({ file, projectId }: { file: LinkedFileView; projectId: string 
           <p className="text-sm text-muted">
             {file.kindLabel} · linked by {linkedBy} on {linkedAtFormat.format(new Date(file.linkedAt))}
           </p>
+          <p className={`text-sm ${file.tracking.tone === "problem" ? "font-medium text-red-700 dark:text-red-300" : "text-muted"}`}>
+            {file.tracking.text}
+          </p>
+          {file.pastGaps.length > 0 && (
+            <details className="mt-1 text-sm text-muted">
+              <summary className="cursor-pointer">Not tracked at times ({file.pastGaps.length})</summary>
+              <ul className="mt-1 list-disc pl-5">
+                {file.pastGaps.map((gap) => (
+                  <li key={gap.from}>
+                    {gapFormat.format(new Date(gap.from))} to {gapFormat.format(new Date(gap.to))}: {gap.reason}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
       </div>
 

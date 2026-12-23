@@ -1,7 +1,7 @@
 import "server-only";
 import { googleOAuthConfig } from "./config";
 import { GoogleOAuthError, refreshAccessToken } from "./oauth";
-import { loadGoogleTokens, saveGoogleTokens } from "./tokenStore";
+import { loadGoogleTokens, updateGoogleTokens } from "./tokenStore";
 
 // Refresh a little before Google's expiry so a token handed to the browser
 // doesn't die halfway through a Picker session.
@@ -49,7 +49,7 @@ export async function getFreshAccessToken(userId: string): Promise<FreshAccessTo
     throw error;
   }
 
-  await saveGoogleTokens(userId, {
+  await updateGoogleTokens(userId, {
     accessToken: grant.accessToken,
     refreshToken: grant.refreshToken,
     expiresAt: grant.expiresAt,
