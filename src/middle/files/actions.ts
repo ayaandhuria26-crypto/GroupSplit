@@ -2,40 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import {
-  deleteLinkedFile,
-  findLinkedFile,
-  findProjectAccess,
-  hasTrackedHistory,
-  insertLinkedFile,
-  FilesQueryError,
-} from "@/backend/files/queries";
-import { GoogleNotConnectedError, GoogleReconnectRequiredError, getFreshAccessToken } from "@/backend/google/accessToken";
-import { DriveApiError, getDriveFileInfo } from "@/backend/google/driveFiles";
+import { after } from "next/server";
+import { deleteLinkedFile, findLinkedFile, findProjectAccess, hasTrackedHistory } from "@/backend/files/queries";
 import { pickerConfig } from "@/backend/google/pickerConfig";
 import { createSupabaseAdminClient } from "@/backend/supabase/admin";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { requireUser } from "@/middle/auth/session";
 import { isUuid } from "@/middle/projects/validation";
-import {
-  canUnlink,
-  checkLinkable,
-  isValidDriveFileId,
-  linkFailureMessage,
-  type LinkFailure,
-  type UnlinkFailure,
-} from "./rules";
+import { runSnapshotJob } from "@/middle/snapshots/runner";
+import { failure, googleAccess, linkFiles, makeFile, type Failure, type LinkFilesResult, type NewFileResult } from "./linking";
+import { actionProblemMessage, canUnlink, checkFileName, isFileKind, pickedFileIds, type UnlinkFailure } from "./rules";
 import { filesPath } from "./service";
 
-export type PickerSession =
-  | { ok: true; accessToken: string; apiKey: string; appId: string }
-  | { ok: false; reason: LinkFailure; message: string };
-
-export type LinkResult = { ok: true; title: string } | { ok: false; reason: LinkFailure; message: string };
-
-function failure(reason: LinkFailure): { ok: false; reason: LinkFailure; message: string } {
-  return { ok: false, reason, message: linkFailureMessage(reason) };
-}
+export type PickerSession = { ok: true; accessToken: string; apiKey: string; appId: string } | Failure;
 
 async function requireMember(projectId: string) {
   const user = await requireUser(filesPath(projectId));
@@ -47,69 +26,64 @@ async function requireMember(projectId: string) {
   return { user, access };
 }
 
-function googleFailure(error: unknown): LinkFailure | null {
-  if (error instanceof GoogleNotConnectedError) return "not_connected";
-  if (error instanceof GoogleReconnectRequiredError) return "reconnect";
-  if (error instanceof DriveApiError) {
-    if (error.status === 401) return "reconnect";
-    if (error.status === 404 || error.status === 403) return "not_found";
-  }
-  return null;
-}
-
 // Hands the Picker a short-lived access token. The refresh token never leaves
 // the server, and the token only goes to the signed-in member who owns it.
 export async function startPickerSession(projectId: string): Promise<PickerSession> {
   const member = await requireMember(projectId);
   if (!member) return failure("not_member");
 
+  const access = await googleAccess(member.user.id);
+  if (!access.ok) return access;
   try {
-    const { accessToken } = await getFreshAccessToken(member.user.id);
-    const { apiKey, appId } = pickerConfig();
-    return { ok: true, accessToken, apiKey, appId };
+    return { ...access, ...pickerConfig() };
   } catch (error) {
-    const reason = googleFailure(error);
-    if (reason) return failure(reason);
     console.error("Picker session failed:", error instanceof Error ? error.message : "unknown error");
     return failure("unavailable");
   }
 }
 
-export async function linkPickedFile(projectId: string, fileId: unknown): Promise<LinkResult> {
+export async function linkPickedFiles(projectId: string, fileIds: unknown): Promise<LinkFilesResult> {
   const member = await requireMember(projectId);
   if (!member) return failure("not_member");
-  if (!isValidDriveFileId(fileId)) return failure("invalid_file");
+  const ids = pickedFileIds(fileIds);
+  if (!ids) return failure("invalid_file");
 
-  let file;
-  try {
-    const { accessToken } = await getFreshAccessToken(member.user.id);
-    file = await getDriveFileInfo(accessToken, fileId);
-  } catch (error) {
-    const reason = googleFailure(error);
-    if (reason) return failure(reason);
-    console.error("Drive file check failed:", error instanceof Error ? error.message : "unknown error");
-    return failure("unavailable");
-  }
-
-  const refusal = checkLinkable(file);
-  if (refusal) return failure(refusal);
-
-  try {
-    await insertLinkedFile(createSupabaseAdminClient(), {
-      projectId,
-      externalId: file.id,
-      title: file.name,
-      mimeType: file.mimeType,
-      linkedBy: member.user.id,
-    });
-  } catch (error) {
-    if (error instanceof FilesQueryError && error.code === "23505") return failure("already_linked");
-    console.error(error instanceof Error ? error.message : "Linking failed");
-    return failure("unavailable");
-  }
-
+  const result = await linkFiles(projectId, member.user.id, ids);
+  if (result.ok) saveFirstCopies(result.files.filter((file) => file.problem === null).length);
   revalidatePath(filesPath(projectId));
-  return { ok: true, title: file.name };
+  return result;
+}
+
+export async function makeLinkedFile(
+  projectId: string,
+  kind: unknown,
+  rawName: unknown,
+): Promise<NewFileResult | { outcome: "bad_name"; message: string }> {
+  const member = await requireMember(projectId);
+  if (!member) return { outcome: "not_made", problem: "not_member", message: actionProblemMessage("not_member") };
+  if (!isFileKind(kind)) {
+    return { outcome: "not_made", problem: "unavailable", message: actionProblemMessage("unavailable") };
+  }
+  const checked = checkFileName(rawName);
+  if (!checked.ok) return { outcome: "bad_name", message: checked.error };
+
+  const result = await makeFile(projectId, member.user.id, kind, checked.name);
+  if (result.outcome === "linked") saveFirstCopies(1);
+  revalidatePath(filesPath(projectId));
+  return result;
+}
+
+// Takes the first copies right away, so edits made before the next scheduled
+// check are measured against them.
+function saveFirstCopies(count: number): void {
+  if (count === 0) return;
+  after(async () => {
+    try {
+      await runSnapshotJob(count);
+    } catch (error) {
+      console.error("First snapshot failed:", error instanceof Error ? error.message : error);
+    }
+  });
 }
 
 function field(formData: FormData, name: string): string {

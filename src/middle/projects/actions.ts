@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
-import { createProject, joinProjectByCode, ProjectQueryError } from "@/backend/projects/queries";
+import { createProject, joinProjectByCode, listVisibleProjects, ProjectQueryError } from "@/backend/projects/queries";
 import { requireUser } from "@/middle/auth/session";
 import { friendlyProjectError, GENERIC_ERROR } from "./errors";
-import { normalizeInviteCode } from "./invite";
+import { findInviteCode } from "./invite";
 import { validateNewProject, type NewProjectFieldErrors } from "./validation";
 
 export type CreateProjectState = {
@@ -17,6 +17,7 @@ export type CreateProjectState = {
 export type JoinProjectState = {
   error?: string;
   code?: string;
+  alreadyIn?: { id: string; name: string };
 };
 
 function field(formData: FormData, name: string): string {
@@ -65,21 +66,29 @@ export async function joinProjectAction(
   formData: FormData,
 ): Promise<JoinProjectState> {
   const raw = field(formData, "code");
-  const code = normalizeInviteCode(raw);
+  const code = findInviteCode(raw);
 
   await requireUser(code ? `/join/${code}` : "/join");
 
+  if (!raw.trim()) return { error: "Type the code first. It looks like 7F3A-09BC." };
   if (!code) {
-    return { error: "Invite codes have 8 letters or numbers, like 7F3A-09BC.", code: raw };
+    return { error: "That isn't an invite code. A code has 8 letters and numbers, like 7F3A-09BC.", code: raw };
   }
 
   let projectId: string;
+  let alreadyIn: JoinProjectState["alreadyIn"];
   try {
     const supabase = await createSupabaseServerClient();
+    // Someone typing the code of a project they're in probably meant another
+    // one, so we say so. An invite link just opens the project: people keep it
+    // as a bookmark.
+    const mine = formData.has("fromLink") ? [] : await listVisibleProjects(supabase);
     projectId = await joinProjectByCode(supabase, code);
+    alreadyIn = mine.find((project) => project.id === projectId);
   } catch (error) {
     return { error: messageFor(error), code };
   }
 
+  if (alreadyIn) return { alreadyIn: { id: alreadyIn.id, name: alreadyIn.name }, code };
   redirect(`/projects/${projectId}`);
 }

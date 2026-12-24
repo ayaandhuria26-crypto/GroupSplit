@@ -1,4 +1,4 @@
-import type { TaskOverview } from "@/backend/projects/queries";
+import type { ProjectStatus, TaskOverview } from "@/backend/projects/queries";
 
 // Pure counting helpers for the dashboard and project home. No I/O, so they
 // can be unit tested directly.
@@ -43,15 +43,15 @@ export type UpcomingTask = {
   projectName: string;
 };
 
-// The viewer's unfinished tasks across projects: dated ones first (soonest
+// The viewer's unfinished tasks across active projects: dated ones first (soonest
 // first), then undated ones in their original order.
 export function upcomingTasksFor(
-  projects: readonly { id: string; name: string; tasks: readonly TaskOverview[] }[],
+  projects: readonly { id: string; name: string; status: ProjectStatus; tasks: readonly TaskOverview[] }[],
   viewerId: string,
-  limit: number,
 ): UpcomingTask[] {
   const mine: UpcomingTask[] = [];
   for (const project of projects) {
+    if (project.status !== "active") continue;
     for (const task of project.tasks) {
       if (task.ownerId !== viewerId || task.status === "done") continue;
       mine.push({ id: task.id, title: task.title, dueDate: task.dueDate, projectId: project.id, projectName: project.name });
@@ -66,7 +66,6 @@ export function upcomingTasksFor(
       if (b.task.dueDate) return 1;
       return a.index - b.index;
     })
-    .slice(0, limit)
     .map(({ task }) => task);
 }
 

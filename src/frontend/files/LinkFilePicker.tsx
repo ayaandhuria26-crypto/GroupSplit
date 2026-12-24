@@ -1,137 +1,95 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { linkPickedFile, startPickerSession } from "@/middle/files/actions";
+import { useRef, useState } from "react";
+import { linkPickedFiles, startPickerSession } from "@/middle/files/actions";
+import { summarizeLinks, type ResultLine } from "@/middle/files/linkSummary";
+import { CheckIcon, WarningIcon } from "@/frontend/shared/icons";
 import { primaryButton } from "@/frontend/shared/styles";
+import { pickGoogleFiles, warmUpPicker } from "./googlePicker";
+import { CANT_REACH_US, Problem, type ProblemInfo } from "./Problem";
 
-// Minimal typings for the parts of Google's Picker library we use.
-type PickerDoc = { id: string };
-type PickerResponse = { action: string; docs?: PickerDoc[] };
-type PickerBuilder = {
-  addView(view: unknown): PickerBuilder;
-  setOAuthToken(token: string): PickerBuilder;
-  setDeveloperKey(key: string): PickerBuilder;
-  setAppId(appId: string): PickerBuilder;
-  setTitle(title: string): PickerBuilder;
-  setCallback(callback: (response: PickerResponse) => void): PickerBuilder;
-  build(): { setVisible(visible: boolean): void };
-};
-type GooglePickerNamespace = {
-  PickerBuilder: new () => PickerBuilder;
-  DocsView: new (viewId: string) => { setMode?(mode: string): unknown };
-  ViewId: { DOCUMENTS: string; PRESENTATIONS: string };
-  Action: { PICKED: string; CANCEL: string };
-};
+const LIST_BLOCKED =
+  "Google’s file list didn’t open. An ad blocker or your school’s network may be blocking it. Try again, or try another browser or network.";
+const NOTHING_PICKED =
+  "Nothing was linked. If Google’s list stayed empty, an ad blocker or your school’s network may be blocking it.";
 
-declare global {
-  interface Window {
-    gapi?: { load(name: string, options: { callback: () => void; onerror?: () => void }): void };
-    google?: { picker?: GooglePickerNamespace };
-  }
-}
-
-const GAPI_SRC = "https://apis.google.com/js/api.js";
-let pickerLibrary: Promise<GooglePickerNamespace> | null = null;
-
-function loadPickerLibrary(): Promise<GooglePickerNamespace> {
-  pickerLibrary ??= new Promise<GooglePickerNamespace>((resolve, reject) => {
-    const loadPicker = () => {
-      window.gapi!.load("picker", {
-        callback: () => (window.google?.picker ? resolve(window.google.picker) : reject(new Error("Picker missing"))),
-        onerror: () => reject(new Error("Picker failed to load")),
-      });
-    };
-
-    if (window.gapi) return loadPicker();
-
-    const script = document.createElement("script");
-    script.src = GAPI_SRC;
-    script.async = true;
-    script.onload = loadPicker;
-    script.onerror = () => reject(new Error("Google script failed to load"));
-    document.head.appendChild(script);
-  }).catch((error: unknown) => {
-    pickerLibrary = null;
-    throw error;
-  });
-  return pickerLibrary;
-}
-
-type Status =
-  | { tone: "idle" }
-  | { tone: "working"; text: string }
-  | { tone: "success"; text: string }
-  | { tone: "error"; text: string; reconnect: boolean };
+type State =
+  | { step: "ready"; note?: string }
+  | { step: "busy"; text: string }
+  | { step: "answered"; lines: ResultLine[] }
+  | { step: "failed"; problem: ProblemInfo };
 
 export function LinkFilePicker({ projectId, connectHref }: { projectId: string; connectHref: string }) {
-  const router = useRouter();
-  const [status, setStatus] = useState<Status>({ tone: "idle" });
-  const [pending, startTransition] = useTransition();
+  const button = useRef<HTMLButtonElement>(null);
+  const [state, setState] = useState<State>({ step: "ready" });
+  const busy = state.step === "busy";
 
-  function showError(text: string, reason?: string) {
-    setStatus({ tone: "error", text, reconnect: reason === "reconnect" || reason === "not_connected" });
-  }
+  const fail = (problem: ProblemInfo) => setState({ step: "failed", problem });
 
-  function onPicked(fileId: string) {
-    setStatus({ tone: "working", text: "Checking the file with Google…" });
-    startTransition(async () => {
-      const result = await linkPickedFile(projectId, fileId);
-      if (!result.ok) return showError(result.message, result.reason);
-      setStatus({ tone: "success", text: `Linked \u201c${result.title}\u201d.` });
-      router.refresh();
-    });
-  }
+  async function pickAndLink() {
+    if (busy) return;
+    setState({ step: "busy", text: "Opening Google Drive…" });
+    warmUpPicker();
 
-  function openPicker() {
-    setStatus({ tone: "working", text: "Opening Google Drive…" });
-    startTransition(async () => {
-      const session = await startPickerSession(projectId);
-      if (!session.ok) return showError(session.message, session.reason);
+    const session = await startPickerSession(projectId).catch(() => null);
+    if (!session) return fail({ text: CANT_REACH_US });
+    if (!session.ok) return fail({ text: session.message, code: session.problem });
 
-      let picker: GooglePickerNamespace;
-      try {
-        picker = await loadPickerLibrary();
-      } catch {
-        return showError("Google Drive's file picker didn't load. Check your connection and try again.");
-      }
+    setState({ step: "busy", text: "Pick your files in Google’s window. If it stays empty, press Escape." });
+    const picked = await pickGoogleFiles(session).catch(() => null);
+    button.current?.focus();
+    if (!picked) return fail({ text: LIST_BLOCKED });
+    if (picked.length === 0) return setState({ step: "ready", note: NOTHING_PICKED });
 
-      setStatus({ tone: "idle" });
-      new picker.PickerBuilder()
-        .setTitle("Pick a Google Doc or Slides file")
-        .addView(new picker.DocsView(picker.ViewId.DOCUMENTS))
-        .addView(new picker.DocsView(picker.ViewId.PRESENTATIONS))
-        .setOAuthToken(session.accessToken)
-        .setDeveloperKey(session.apiKey)
-        .setAppId(session.appId)
-        .setCallback((response) => {
-          const fileId = response.action === picker.Action.PICKED ? response.docs?.[0]?.id : undefined;
-          if (fileId) onPicked(fileId);
-        })
-        .build()
-        .setVisible(true);
-    });
+    setState({ step: "busy", text: picked.length === 1 ? "Checking your file…" : `Checking ${picked.length} files…` });
+    const result = await linkPickedFiles(
+      projectId,
+      picked.map((file) => file.id),
+    ).catch(() => null);
+    if (!result) return fail({ text: CANT_REACH_US });
+    if (!result.ok) return fail({ text: result.message, code: result.problem });
+
+    const pickedNames = new Map(picked.map((file) => [file.id, file.name]));
+    const outcomes = result.files.map(({ id, title, problem }) => ({
+      name: title ?? pickedNames.get(id) ?? "Untitled file",
+      problem,
+    }));
+    setState({ step: "answered", lines: summarizeLinks(outcomes) });
   }
 
   return (
     <div>
-      <button type="button" onClick={openPicker} disabled={pending} className={primaryButton}>
+      {/* aria-disabled instead of disabled: a disabled button would lose the keyboard focus. */}
+      <button
+        ref={button}
+        type="button"
+        onClick={pickAndLink}
+        aria-disabled={busy}
+        className={`${primaryButton} w-full aria-disabled:cursor-wait aria-disabled:opacity-60`}
+      >
         Link a Google file
       </button>
 
-      <div aria-live="polite" className="mt-3 min-h-6 text-sm">
-        {status.tone === "working" && <p className="text-muted">{status.text}</p>}
-        {status.tone === "success" && <p className="text-green-700 dark:text-green-400">{status.text}</p>}
-        {status.tone === "error" && (
-          <p className="text-red-700 dark:text-red-300">
-            {status.text}{" "}
-            {status.reconnect && (
-              <a href={connectHref} className="font-medium underline">
-                Reconnect Google Drive
-              </a>
-            )}
-          </p>
-        )}
+      <div aria-live="polite" className="grid gap-3 not-empty:mt-4">
+        {state.step === "ready" && state.note && <p className="text-sm text-muted">{state.note}</p>}
+        {state.step === "busy" && <p className="text-muted">{state.text}</p>}
+        {state.step === "answered" && state.lines.map((line) => <Result key={line.text} {...line} />)}
+        {state.step === "failed" && <Problem {...state.problem} connectHref={connectHref} />}
+      </div>
+    </div>
+  );
+}
+
+const TONES = { good: "text-good", plain: "", problem: "text-bad" };
+
+function Result({ tone, text, fix }: ResultLine) {
+  return (
+    <div className="flex items-start gap-2">
+      {tone === "good" && <CheckIcon className="mt-0.5 h-5 w-5 text-good" />}
+      {tone === "problem" && <WarningIcon className="mt-0.5 h-5 w-5 text-bad" />}
+      <div className="min-w-0 break-words">
+        <p className={`font-semibold ${TONES[tone]}`}>{text}</p>
+        {fix && <p className="text-sm">{fix}</p>}
       </div>
     </div>
   );

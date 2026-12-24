@@ -19,6 +19,7 @@ export default async function SignIn({ searchParams }: Props) {
     <SignInPage
       signInHref={withNext("/auth/google", next)}
       configured={isAuthConfigured()}
+      invited={safeNextPath(next).startsWith("/join/")}
       error={firstParam(params.error)}
     />
   );

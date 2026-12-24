@@ -110,13 +110,13 @@ select throws_ok(
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
 
 select is(
-  public.agree_to_task('d1000000-0000-0000-0000-000000000001'),
+  public.agree_to_task('d1000000-0000-0000-0000-000000000001', (select agreement_version from public.tasks where id = 'd1000000-0000-0000-0000-000000000001')),
   array['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']::uuid[],
   'bob agrees and is added to the list'
 );
 
 select is(
-  public.agree_to_task('d1000000-0000-0000-0000-000000000001'),
+  public.agree_to_task('d1000000-0000-0000-0000-000000000001', (select agreement_version from public.tasks where id = 'd1000000-0000-0000-0000-000000000001')),
   array['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']::uuid[],
   'agreeing twice does not add bob twice'
 );
@@ -128,7 +128,7 @@ select is(
 );
 
 select is(
-  public.agree_to_task('d1000000-0000-0000-0000-000000000001'),
+  public.agree_to_task('d1000000-0000-0000-0000-000000000001', (select agreement_version from public.tasks where id = 'd1000000-0000-0000-0000-000000000001')),
   array['11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222']::uuid[],
   'bob agrees again'
 );
@@ -136,7 +136,7 @@ select is(
 set local request.jwt.claims = '{"sub": "33333333-3333-3333-3333-333333333333", "role": "authenticated"}';
 
 select throws_ok(
-  $$ select public.agree_to_task('d1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.agree_to_task('d1000000-0000-0000-0000-000000000001', (select agreement_version from public.tasks where id = 'd1000000-0000-0000-0000-000000000001')) $$,
   'P0002', null,
   'someone outside the project cannot agree to its tasks'
 );
@@ -145,7 +145,7 @@ set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
 
 select throws_ok(
-  $$ select public.agree_to_task('d1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.agree_to_task('d1000000-0000-0000-0000-000000000001', (select agreement_version from public.tasks where id = 'd1000000-0000-0000-0000-000000000001')) $$,
   '42501', null,
   'signed-out visitors cannot call agree_to_task'
 );
@@ -191,7 +191,7 @@ select is(
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
 select lives_ok(
-  $$ select public.agree_to_task('d1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.agree_to_task('d1000000-0000-0000-0000-000000000001', (select agreement_version from public.tasks where id = 'd1000000-0000-0000-0000-000000000001')) $$,
   'alice re-agrees to the new size'
 );
 

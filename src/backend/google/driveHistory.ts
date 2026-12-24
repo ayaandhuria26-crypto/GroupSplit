@@ -1,14 +1,18 @@
 import "server-only";
+import { DOC_TEXT_FIELDS, docText, type GoogleDoc } from "./docText";
 import { DriveApiError } from "./driveFiles";
 
 // Reads used by the snapshot job: has the file changed, what does it say now,
 // and who edited it.
 
 const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
+const DOCS_URL = "https://docs.googleapis.com/v1/documents";
+const GOOGLE_DOC = "application/vnd.google-apps.document";
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export type TrackedFileInfo = {
   title: string;
+  mimeType: string;
   modifiedAt: string;
   trashed: boolean;
 };
@@ -20,17 +24,29 @@ export type Revision = {
 };
 
 export async function getTrackedFileInfo(accessToken: string, fileId: string): Promise<TrackedFileInfo> {
-  const response = await driveGet(accessToken, fileId, "", {
-    fields: "name,modifiedTime,trashed",
+  const response = await googleGet(accessToken, driveFile(fileId), {
+    fields: "name,mimeType,modifiedTime,trashed",
     supportsAllDrives: "true",
   });
-  const file = (await response.json()) as { name: string; modifiedTime: string; trashed?: boolean };
-  return { title: file.name, modifiedAt: file.modifiedTime, trashed: file.trashed ?? false };
+  const file = (await response.json()) as { name: string; mimeType: string; modifiedTime: string; trashed?: boolean };
+  return { title: file.name, mimeType: file.mimeType, modifiedAt: file.modifiedTime, trashed: file.trashed ?? false };
 }
 
-export async function exportFileText(accessToken: string, fileId: string): Promise<string> {
-  const response = await driveGet(accessToken, fileId, "/export", { mimeType: "text/plain" });
-  return response.text();
+// Drive's text export mixes comments into a Doc and leaves suggestions out until
+// someone accepts them, so their words would count for the wrong person. The Docs
+// API has no comments in it and can read suggestions as if they were accepted.
+export async function readFileText(accessToken: string, fileId: string, mimeType: string): Promise<string> {
+  if (mimeType !== GOOGLE_DOC) {
+    const response = await googleGet(accessToken, `${driveFile(fileId)}/export`, { mimeType: "text/plain" });
+    return response.text();
+  }
+
+  const response = await googleGet(accessToken, `${DOCS_URL}/${encodeURIComponent(fileId)}`, {
+    includeTabsContent: "true",
+    suggestionsViewMode: "PREVIEW_SUGGESTIONS_ACCEPTED",
+    fields: DOC_TEXT_FIELDS,
+  });
+  return docText((await response.json()) as GoogleDoc);
 }
 
 export async function listFileRevisions(accessToken: string, fileId: string): Promise<Revision[]> {
@@ -43,7 +59,7 @@ export async function listFileRevisions(accessToken: string, fileId: string): Pr
   let pageToken: string | undefined;
 
   do {
-    const response = await driveGet(accessToken, fileId, "/revisions", {
+    const response = await googleGet(accessToken, `${driveFile(fileId)}/revisions`, {
       fields: "nextPageToken,revisions(id,modifiedTime,lastModifyingUser(emailAddress))",
       pageSize: "1000",
       ...(pageToken && { pageToken }),
@@ -63,14 +79,12 @@ export async function listFileRevisions(accessToken: string, fileId: string): Pr
   return revisions;
 }
 
-async function driveGet(
-  accessToken: string,
-  fileId: string,
-  path: string,
-  params: Record<string, string>,
-): Promise<Response> {
-  const url = `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}${path}?${new URLSearchParams(params)}`;
-  const response = await fetch(url, {
+function driveFile(fileId: string): string {
+  return `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}`;
+}
+
+async function googleGet(accessToken: string, url: string, params: Record<string, string>): Promise<Response> {
+  const response = await fetch(`${url}?${new URLSearchParams(params)}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -78,7 +92,7 @@ async function driveGet(
 
   if (!response.ok) {
     throw new DriveApiError(
-      `Drive request failed (${response.status})`,
+      `Google request failed (${response.status})`,
       response.status,
       await readErrorReason(response),
     );

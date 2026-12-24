@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { TaskSize } from "@/backend/tasks/queries";
 
 // Every function takes the caller's client, so row-level security decides
 // what each person can read. Nothing here uses the admin client.
@@ -25,7 +26,8 @@ export type ProjectSummary = {
   className: string | null;
   dueDate: string | null;
   status: ProjectStatus;
-  memberCount: number;
+  // Joined members only, oldest first. Their place in this list decides their colour.
+  members: { userId: string; name: string }[];
   tasks: TaskOverview[];
 };
 
@@ -33,9 +35,17 @@ export type ProjectMember = {
   id: string;
   userId: string | null;
   name: string | null;
-  invitedEmail: string | null;
   role: MemberRole;
   joinedAt: string | null;
+};
+
+export type ProjectTask = TaskOverview & { size: TaskSize };
+
+export type ProjectFile = {
+  id: string;
+  externalId: string;
+  title: string | null;
+  mimeType: string | null;
 };
 
 export type ProjectDetail = {
@@ -46,9 +56,10 @@ export type ProjectDetail = {
   status: ProjectStatus;
   inviteCode: string;
   createdBy: string | null;
+  // Members and tasks come oldest first, files newest first.
   members: ProjectMember[];
-  tasks: TaskOverview[];
-  linkedFileCount: number;
+  tasks: ProjectTask[];
+  files: ProjectFile[];
 };
 
 // Carries the Postgres error code so the middle layer can choose a friendly message.
@@ -96,14 +107,17 @@ type SummaryRow = {
   class_name: string | null;
   due_date: string | null;
   status: ProjectStatus;
-  members: { joined_at: string | null }[];
+  members: { user_id: string | null; joined_at: string | null; created_at: string; profile: { name: string } | null }[];
   tasks: TaskRow[];
 };
 
 export async function listVisibleProjects(supabase: SupabaseClient): Promise<ProjectSummary[]> {
   const { data, error } = await supabase
     .from("projects")
-    .select(`id, name, class_name, due_date, status, members(joined_at), ${TASK_COLUMNS}`)
+    .select(
+      "id, name, class_name, due_date, status, " +
+        `members(user_id, joined_at, created_at, profile:profiles(name)), ${TASK_COLUMNS}`,
+    )
     .order("created_at", { ascending: false })
     .returns<SummaryRow[]>();
 
@@ -115,7 +129,10 @@ export async function listVisibleProjects(supabase: SupabaseClient): Promise<Pro
     className: row.class_name,
     dueDate: row.due_date,
     status: row.status,
-    memberCount: row.members.filter((member) => member.joined_at !== null).length,
+    members: row.members
+      .filter((member) => member.user_id !== null && member.joined_at !== null)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((member) => ({ userId: member.user_id as string, name: member.profile?.name ?? "Unknown member" })),
     tasks: row.tasks.map(toTaskOverview),
   }));
 }
@@ -142,14 +159,13 @@ type DetailRow = {
   members: {
     id: string;
     user_id: string | null;
-    invited_email: string | null;
     role: MemberRole;
     joined_at: string | null;
     created_at: string;
     profile: { name: string } | null;
   }[];
-  tasks: TaskRow[];
-  linked_items: { id: string }[];
+  tasks: (TaskRow & { size: TaskSize; created_at: string })[];
+  linked_items: { id: string; external_id: string; title: string | null; mime_type: string | null; linked_at: string }[];
 };
 
 export async function findProject(supabase: SupabaseClient, projectId: string): Promise<ProjectDetail | null> {
@@ -157,8 +173,9 @@ export async function findProject(supabase: SupabaseClient, projectId: string): 
     .from("projects")
     .select(
       "id, name, class_name, due_date, status, invite_code, created_by, " +
-        "members(id, user_id, invited_email, role, joined_at, created_at, profile:profiles(name)), " +
-        `${TASK_COLUMNS}, linked_items(id)`,
+        "members(id, user_id, role, joined_at, created_at, profile:profiles(name)), " +
+        "tasks(id, title, status, size, owner_id, due_date, agreed_by, created_at), " +
+        "linked_items(id, external_id, title, mime_type, linked_at)",
     )
     .eq("id", projectId)
     .maybeSingle<DetailRow>();
@@ -172,7 +189,6 @@ export async function findProject(supabase: SupabaseClient, projectId: string): 
       id: member.id,
       userId: member.user_id,
       name: member.profile?.name ?? null,
-      invitedEmail: member.invited_email,
       role: member.role,
       joinedAt: member.joined_at,
     }));
@@ -186,8 +202,12 @@ export async function findProject(supabase: SupabaseClient, projectId: string): 
     inviteCode: data.invite_code,
     createdBy: data.created_by,
     members,
-    tasks: data.tasks.map(toTaskOverview),
-    linkedFileCount: data.linked_items.length,
+    tasks: [...data.tasks]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((task) => ({ ...toTaskOverview(task), size: task.size })),
+    files: [...data.linked_items]
+      .sort((a, b) => b.linked_at.localeCompare(a.linked_at))
+      .map((file) => ({ id: file.id, externalId: file.external_id, title: file.title, mimeType: file.mime_type })),
   };
 }
 

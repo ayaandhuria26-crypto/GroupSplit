@@ -20,6 +20,8 @@ export type ProjectAccess = {
   projectName: string;
   isMember: boolean;
   isCreator: boolean;
+  // Everyone who is in the project now.
+  memberIds: string[];
 };
 
 export class FilesQueryError extends Error {
@@ -60,12 +62,14 @@ export async function findProjectAccess(
   if (error) fail("findProjectAccess", error);
   if (!data) return null;
 
-  const isMember = data.members.some((member) => member.user_id === userId && member.joined_at !== null);
+  const memberIds = data.members.flatMap((member) => (member.user_id && member.joined_at ? [member.user_id] : []));
+  const isMember = memberIds.includes(userId);
   return {
     projectId: data.id,
     projectName: data.name,
     isMember,
     isCreator: isMember && data.created_by === userId,
+    memberIds,
   };
 }
 
@@ -101,10 +105,35 @@ export async function listLinkedFiles(supabase: SupabaseClient, projectId: strin
   }));
 }
 
+export type FileOnConnection = { id: string; title: string | null; projectId: string; projectName: string };
+
+// The files that stop being tracked when this person disconnects Google Drive.
+export async function listFilesLinkedBy(supabase: SupabaseClient, userId: string): Promise<FileOnConnection[]> {
+  const { data, error } = await supabase
+    .from("linked_items")
+    .select("id, title, project:projects!linked_items_project_id_fkey(id, name)")
+    .eq("linked_by", userId)
+    .eq("provider", "google")
+    .order("linked_at", { ascending: false })
+    .returns<{ id: string; title: string | null; project: { id: string; name: string } }[]>();
+
+  if (error) fail("listFilesLinkedBy", error);
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    title: row.title,
+    projectId: row.project.id,
+    projectName: row.project.name,
+  }));
+}
+
+const UNIQUE_VIOLATION = "23505";
+
+// Returns false when the project already has this file.
 export async function insertLinkedFile(
   admin: SupabaseClient,
   input: { projectId: string; externalId: string; title: string; mimeType: string; linkedBy: string },
-): Promise<void> {
+): Promise<boolean> {
   const { error } = await admin.from("linked_items").insert({
     project_id: input.projectId,
     provider: "google",
@@ -114,7 +143,54 @@ export async function insertLinkedFile(
     linked_by: input.linkedBy,
   });
 
+  if (error?.code === UNIQUE_VIOLATION) return false;
   if (error) fail("insertLinkedFile", error);
+  return true;
+}
+
+// Lets another member keep a file tracked when the person who linked it left or
+// lost access. Returns false when the file is being tracked fine.
+export async function takeOverLinkedFile(
+  admin: SupabaseClient,
+  input: { projectId: string; externalId: string; newLinker: string },
+): Promise<boolean> {
+  const { data: link, error } = await admin
+    .from("linked_items")
+    .select("id, linked_by, tracking_gaps(id)")
+    .eq("project_id", input.projectId)
+    .eq("provider", "google")
+    .eq("external_id", input.externalId)
+    .is("tracking_gaps.gap_to", null)
+    .maybeSingle<{ id: string; linked_by: string | null; tracking_gaps: { id: string }[] }>();
+
+  if (error) fail("takeOverLinkedFile", error);
+  if (!link || link.linked_by === input.newLinker) return false;
+
+  if (link.linked_by !== null && link.tracking_gaps.length === 0) {
+    const { data: member, error: memberError } = await admin
+      .from("members")
+      .select("id")
+      .eq("project_id", input.projectId)
+      .eq("user_id", link.linked_by)
+      .not("joined_at", "is", null)
+      .maybeSingle<{ id: string }>();
+    if (memberError) fail("takeOverLinkedFile", memberError);
+    if (member) return false;
+  }
+
+  const { error: updateError } = await admin
+    .from("linked_items")
+    .update({ linked_by: input.newLinker })
+    .eq("id", link.id);
+  if (updateError) fail("takeOverLinkedFile", updateError);
+
+  // Puts the file first in line for its next check, now that someone can open it.
+  const { error: stateError } = await admin
+    .from("tracking_state")
+    .update({ last_attempt_at: null })
+    .eq("linked_item_id", link.id);
+  if (stateError) fail("takeOverLinkedFile", stateError);
+  return true;
 }
 
 export async function findLinkedFile(
@@ -148,11 +224,26 @@ export async function hasTrackedHistory(admin: SupabaseClient, linkId: string): 
   return (count ?? 0) > 0;
 }
 
+// The same question for every file in a project, in one request.
+export async function listFilesWithHistory(admin: SupabaseClient, projectId: string): Promise<Set<string>> {
+  const { data, error } = await admin
+    .from("linked_items")
+    .select("id, activity_events!inner(id)")
+    .eq("project_id", projectId)
+    .neq("activity_events.type", "before_tracking")
+    .limit(1, { referencedTable: "activity_events" })
+    .returns<{ id: string }[]>();
+
+  if (error) fail("listFilesWithHistory", error);
+  return new Set((data ?? []).map((row) => row.id));
+}
+
 export type FileTracking = {
   lastCheckedAt: string | null;
   // The gap still open right now, if any.
   openGapReason: string | null;
-  gaps: { from: string; to: string | null; reason: string }[];
+  // userId is the person whose Google connection was in use.
+  gaps: { from: string; to: string | null; reason: string; userId: string | null }[];
 };
 
 export async function listFileTracking(
@@ -167,10 +258,12 @@ export async function listFileTracking(
       .returns<{ linked_item_id: string; last_success_at: string | null }[]>(),
     supabase
       .from("tracking_gaps")
-      .select("linked_item_id, gap_from, gap_to, reason")
+      .select("linked_item_id, user_id, gap_from, gap_to, reason")
       .eq("project_id", projectId)
       .order("gap_from", { ascending: false })
-      .returns<{ linked_item_id: string; gap_from: string; gap_to: string | null; reason: string }[]>(),
+      .returns<
+        { linked_item_id: string; user_id: string | null; gap_from: string; gap_to: string | null; reason: string }[]
+      >(),
   ]);
 
   if (states.error) fail("listFileTracking", states.error);
@@ -188,7 +281,7 @@ export async function listFileTracking(
   for (const state of states.data ?? []) entry(state.linked_item_id).lastCheckedAt = state.last_success_at;
   for (const gap of gaps.data ?? []) {
     const file = entry(gap.linked_item_id);
-    file.gaps.push({ from: gap.gap_from, to: gap.gap_to, reason: gap.reason });
+    file.gaps.push({ from: gap.gap_from, to: gap.gap_to, reason: gap.reason, userId: gap.user_id });
     if (gap.gap_to === null) file.openGapReason = gap.reason;
   }
   return tracking;

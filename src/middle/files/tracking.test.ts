@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectionHealth } from "@/middle/google/connectionAge";
-import { trackingStatus } from "./tracking";
+import { fileStatus, pastGapText, trackingStatus, trackingSummary, type FileStatus, type Linker } from "./tracking";
 
 const now = new Date("2027-01-10T12:00:00Z");
 
@@ -19,10 +18,95 @@ describe("trackingStatus", () => {
   });
 });
 
-describe("connectionHealth", () => {
-  it("reminds two days before the 7-day limit", () => {
-    expect(connectionHealth(new Date("2027-01-08T12:00:00Z"), now)).toBe("ok");
-    expect(connectionHealth(new Date("2027-01-05T12:00:00Z"), now)).toBe("expiring");
-    expect(connectionHealth(new Date("2027-01-03T12:00:00Z"), now)).toBe("expired");
+describe("fileStatus", () => {
+  const maya: Linker = { who: "teammate", name: "Maya" };
+  const file = {
+    linkedAt: "2027-01-02T12:00:00Z",
+    linkedBy: "maya-id",
+    linker: maya,
+    lastCheckedAt: "2027-01-10T11:58:00Z",
+    openGap: null,
+  };
+  const gap = (reason: string) => ({ from: "2027-01-09T20:15:00Z", reason, userId: "maya-id" });
+
+  it("says a file is tracked and when it was checked", () => {
+    expect(fileStatus(file, now)).toEqual({
+      tone: "ok",
+      text: "Tracked. Last checked 2 minutes ago.",
+      advice: null,
+      reconnect: false,
+    });
+  });
+
+  it("follows a new file from its first copy to a delay", () => {
+    const linked = (linkedAt: string) => fileStatus({ ...file, linkedAt, lastCheckedAt: null }, now);
+    expect(linked("2027-01-10T11:59:50Z")).toMatchObject({ tone: "waiting", text: "Saving the first copy…", advice: null });
+    expect(linked("2027-01-10T11:59:00Z")).toMatchObject({ tone: "waiting", text: "The first copy isn’t saved yet." });
+  });
+
+  it("owns up when checks are late, instead of calling the file tracked", () => {
+    const status = fileStatus({ ...file, lastCheckedAt: "2027-01-10T11:30:00Z" }, now);
+    expect(status).toMatchObject({ tone: "late", text: "Last checked 30 minutes ago.", reconnect: false });
+    expect(status.advice).toContain("on our side");
+  });
+
+  it("says who has to reconnect", () => {
+    const broken = { ...file, openGap: gap("google_disconnected") };
+    expect(fileStatus(broken, now)).toMatchObject({
+      tone: "problem",
+      text: "Not tracked since Jan 9, 3:15 PM.",
+      advice: "Maya needs to reconnect Google Drive. Or, if you can edit this file, link it again yourself.",
+      reconnect: false,
+    });
+    expect(fileStatus({ ...broken, linker: { who: "viewer" } }, now)).toMatchObject({
+      advice: "Your Google Drive connection ended.",
+      reconnect: true,
+    });
+    expect(fileStatus({ ...broken, linker: { who: "former member" } }, now).advice).toContain("Anyone who can edit it");
+  });
+
+  it("offers no reconnect when that wouldn't help", () => {
+    const mine = (reason: string) => fileStatus({ ...file, linker: { who: "viewer" }, openGap: gap(reason) }, now);
+    expect(mine("file_unavailable")).toMatchObject({ tone: "problem", reconnect: false });
+    expect(mine("file_too_large")).toMatchObject({ tone: "problem", reconnect: false });
+    expect(mine("something_new").advice).toBe("GroupSplit keeps trying.");
+  });
+
+  it("waits, rather than showing a problem, once someone else links the file again", () => {
+    const takenOver = { ...file, linkedBy: "sam-id", linker: { who: "viewer" } as const, openGap: gap("google_disconnected") };
+    expect(fileStatus(takenOver, now)).toMatchObject({ tone: "waiting", text: "Linked again. Waiting for the next check." });
+  });
+});
+
+describe("pastGapText", () => {
+  it("gives the times and the reason", () => {
+    const past = { from: "2027-01-09T20:15:00Z", to: "2027-01-09T22:00:00Z", reason: "checks_paused" };
+    expect(pastGapText(past)).toBe("Jan 9, 3:15 PM to Jan 9, 5:00 PM: GroupSplit wasn’t running");
+  });
+});
+
+describe("trackingSummary", () => {
+  const withTones = (...tones: FileStatus["tone"][]) =>
+    trackingSummary(tones.map((tone) => ({ tone, text: "", advice: null, reconnect: false })));
+
+  it("says when everything is tracked", () => {
+    expect(withTones("ok", "ok")).toBe("All of them are tracked.");
+  });
+
+  it("talks about a single file without counting", () => {
+    expect(withTones("ok")).toBe("It’s tracked.");
+    expect(withTones("problem")).toBe("It isn’t tracked right now.");
+    expect(withTones("waiting")).toBe("It’s waiting to be checked.");
+  });
+
+  it("counts the files that aren’t", () => {
+    expect(withTones("problem", "ok")).toBe("1 isn’t tracked right now.");
+    expect(withTones("problem", "waiting", "problem", "ok")).toBe(
+      "2 aren’t tracked right now. 1 is waiting to be checked.",
+    );
+  });
+
+  it("doesn’t claim files are tracked while checks are late", () => {
+    expect(withTones("late", "ok")).toBe("Checks are running late.");
   });
 });

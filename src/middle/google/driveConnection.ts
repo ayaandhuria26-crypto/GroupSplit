@@ -11,6 +11,7 @@ import {
 import { deleteGoogleTokens, getGoogleConnection, loadGoogleTokens, saveGoogleTokens } from "@/backend/google/tokenStore";
 import type { SessionUser } from "@/middle/auth/session";
 import { safeNextPath } from "@/middle/auth/redirects";
+import { connectionEndInWords, connectionHealth, type ConnectionHealth } from "./connectionAge";
 
 // Scopes Google may report alongside drive.file. Anything else (full Drive,
 // read-only Drive, metadata...) is broader than we ask for and is refused.
@@ -98,6 +99,24 @@ export async function getDriveStatus(userId: string): Promise<DriveStatus> {
   const connection = await getGoogleConnection(userId);
   if (!connection) return { connected: false };
   return { connected: true, connectedAt: connection.connectedAt, tokenExpiresAt: connection.tokenExpiresAt };
+}
+
+// `end` fits after "Works until", for example "Wednesday, Dec 30".
+export type DriveView =
+  | { connected: false }
+  | { connected: true; connectedAt: Date; health: ConnectionHealth; end: string };
+
+export async function loadDriveView(userId: string): Promise<DriveView> {
+  const status = await getDriveStatus(userId);
+  if (!status.connected) return { connected: false };
+
+  const { connectedAt } = status;
+  return {
+    connected: true,
+    connectedAt,
+    health: connectionHealth(connectedAt),
+    end: connectionEndInWords(connectedAt),
+  };
 }
 
 export async function hasDriveConnection(userId: string): Promise<boolean> {

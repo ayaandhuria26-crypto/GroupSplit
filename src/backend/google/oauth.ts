@@ -9,6 +9,7 @@ import type { GoogleOAuthConfig } from "./config";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
+const REQUEST_TIMEOUT_MS = 10_000;
 
 export const SIGN_IN_SCOPES = "openid email profile";
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
@@ -134,6 +135,7 @@ export async function revokeToken(token: string): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
   // 400 invalid_token means it was already revoked or expired: nothing left to do.
@@ -157,6 +159,7 @@ async function postToTokenEndpoint(params: Record<string, string>): Promise<Toke
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params),
     cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {

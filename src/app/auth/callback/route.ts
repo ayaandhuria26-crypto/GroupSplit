@@ -12,9 +12,9 @@ export async function GET(request: NextRequest) {
       state: searchParams.get("state"),
       googleError: searchParams.get("error"),
       cookieValue: request.cookies.get(SIGN_IN_STATE_COOKIE)?.value,
-      driveSkipped: request.cookies.get(DRIVE_SKIPPED_COOKIE)?.value === "1",
+      driveSkippedBy: request.cookies.get(DRIVE_SKIPPED_COOKIE)?.value,
     });
-    target = outcome.ok ? outcome.redirectTo : `/signin?error=${outcome.reason}`;
+    target = outcome.ok ? outcome.redirectTo : `/signin?error=${outcome.reason}&next=${encodeURIComponent(outcome.next)}`;
   } catch (error) {
     console.error("Google sign-in failed:", error instanceof Error ? error.message : error);
     target = "/signin?error=exchange_failed";

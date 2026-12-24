@@ -53,13 +53,31 @@ export function validateNewProject(raw: {
 
   const dueDate = optionalText(raw.dueDate);
   if (dueDate && !isValidIsoDate(dueDate)) {
-    errors.dueDate = "Pick a valid due date.";
+    errors.dueDate = "That date doesn't exist. Check the day, month and year.";
   }
 
   if (Object.keys(errors).length > 0 || !name) {
     return { ok: false, errors };
   }
   return { ok: true, value: { name, className, dueDate } };
+}
+
+// Quick choices for a due date, counted from `today` ("2027-01-31").
+export function dueDateShortcuts(today: string): { label: string; date: string }[] {
+  const [year, month, day] = today.split("-").map(Number);
+  // A month after January 31 is the last day of February, not March 3.
+  const lastDayOfNextMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+
+  return [
+    { label: "In 1 week", date: isoDate(year, month, day + 7) },
+    { label: "In 2 weeks", date: isoDate(year, month, day + 14) },
+    { label: "In a month", date: isoDate(year, month + 1, Math.min(day, lastDayOfNextMonth)) },
+  ];
+}
+
+// Days and months may run over (January 38, month 13): Date.UTC moves them on.
+function isoDate(year: number, month: number, day: number): string {
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 }
 
 export function isUuid(value: string): boolean {

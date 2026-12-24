@@ -6,4 +6,7 @@ export type {
   TaskStatus,
 } from "@/backend/projects/queries";
 export type { TaskCounts, UpcomingTask } from "./progress";
-export type { Dashboard, DashboardProject, ProjectHome, ShellViewer } from "./service";
+export type { CalendarDay } from "./calendar";
+export type { Dashboard, DashboardProject } from "./dashboard";
+export type { ProjectHome } from "./home";
+export type { ShellViewer } from "./viewer";

@@ -1,23 +1,30 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TasksPage } from "@/frontend/tasks/TasksPage";
-import { messageForErrorKey } from "@/middle/tasks/errors";
+import { parseFilter, type BoardFilter } from "@/middle/tasks/board";
 import { loadTaskBoard } from "@/middle/tasks/service";
 
-export const metadata: Metadata = { title: "Tasks · GroupSplit" };
-
-export default async function Page({
-  params,
-  searchParams,
-}: {
+type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string | string[] }>;
-}) {
-  const { id } = await params;
-  const { error } = await searchParams;
+  searchParams: Promise<{ show?: string | string[] }>;
+};
 
-  const board = await loadTaskBoard(id);
+const TITLES: Record<BoardFilter, string> = {
+  everyone: "Tasks",
+  mine: "Your tasks",
+  agree: "Tasks that need your OK",
+};
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { show } = await searchParams;
+  return { title: `${TITLES[parseFilter(show)]} · GroupSplit` };
+}
+
+export default async function Page({ params, searchParams }: Props) {
+  const [{ id }, { show }] = await Promise.all([params, searchParams]);
+  const filter = parseFilter(show);
+  const board = await loadTaskBoard(id, filter);
   if (!board) notFound();
 
-  return <TasksPage board={board} error={messageForErrorKey(typeof error === "string" ? error : undefined)} />;
+  return <TasksPage board={board} filter={filter} />;
 }

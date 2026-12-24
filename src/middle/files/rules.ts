@@ -2,9 +2,9 @@
 
 export type FileKind = "document" | "presentation";
 
-const KIND_BY_MIME_TYPE: Record<string, FileKind> = {
-  "application/vnd.google-apps.document": "document",
-  "application/vnd.google-apps.presentation": "presentation",
+const MIME_TYPES: Record<FileKind, string> = {
+  document: "application/vnd.google-apps.document",
+  presentation: "application/vnd.google-apps.presentation",
 };
 
 const KIND_LABELS: Record<FileKind, string> = {
@@ -12,8 +12,20 @@ const KIND_LABELS: Record<FileKind, string> = {
   presentation: "Google Slides",
 };
 
+export const LINKABLE_MIME_TYPES = Object.values(MIME_TYPES);
+
+export function mimeTypeFor(kind: FileKind): string {
+  return MIME_TYPES[kind];
+}
+
+export function isFileKind(value: unknown): value is FileKind {
+  return value === "document" || value === "presentation";
+}
+
 export function fileKind(mimeType: string | null | undefined): FileKind | null {
-  return (mimeType && KIND_BY_MIME_TYPE[mimeType]) || null;
+  if (mimeType === MIME_TYPES.document) return "document";
+  if (mimeType === MIME_TYPES.presentation) return "presentation";
+  return null;
 }
 
 export function fileKindLabel(kind: FileKind | null): string {
@@ -32,6 +44,23 @@ const DRIVE_ID_PATTERN = /^[A-Za-z0-9_-]{10,200}$/;
 
 export function isValidDriveFileId(value: unknown): value is string {
   return typeof value === "string" && DRIVE_ID_PATTERN.test(value);
+}
+
+export const MAX_PICKED_FILES = 10;
+
+// The picked ids without repeats, or null when it isn't a list of Drive ids.
+export function pickedFileIds(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_PICKED_FILES) return null;
+  return value.every(isValidDriveFileId) ? [...new Set(value)] : null;
+}
+
+export const FILE_NAME_MAX = 200;
+
+export function checkFileName(raw: unknown): { ok: true; name: string } | { ok: false; error: string } {
+  const name = typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "";
+  if (!name) return { ok: false, error: "Give the file a name first." };
+  if (name.length > FILE_NAME_MAX) return { ok: false, error: `Keep the name under ${FILE_NAME_MAX} characters.` };
+  return { ok: true, name };
 }
 
 export type LinkRefusal = "unsupported_type" | "trashed" | "cannot_edit" | "cannot_read_history";
@@ -55,43 +84,44 @@ export function canUnlink(options: { viewerId: string; linkedBy: string | null; 
   return options.isCreator || (options.linkedBy !== null && options.linkedBy === options.viewerId);
 }
 
-export type LinkFailure =
-  | LinkRefusal
+// Why one file wasn't linked. The words for these are in linkSummary.ts.
+export type FileProblem = LinkRefusal | "not_found" | "already_linked" | "unavailable";
+
+// Why nothing could be linked or made at all.
+export type ActionProblem =
   | "not_member"
   | "not_connected"
   | "reconnect"
-  | "not_found"
-  | "already_linked"
   | "invalid_file"
+  | "storage_full"
+  | "refused"
+  | "no_answer"
   | "unavailable";
 
-const FAILURE_MESSAGES: Record<LinkFailure, string> = {
-  unsupported_type: "Only Google Docs and Google Slides can be linked for now.",
-  trashed: "That file is in the trash. Restore it in Google Drive first.",
-  cannot_edit:
-    "You can only view that file. Ask its owner to give you edit access, then link it again. GroupSplit needs edit access to read the file's history.",
-  cannot_read_history:
-    "Google won't share that file's version history with your account. Ask the owner to give you edit access.",
+const ACTION_MESSAGES: Record<ActionProblem, string> = {
   not_member: "Only members of this project can link files to it.",
-  not_connected: "Connect Google Drive first, then link your file.",
-  reconnect: "Your Google Drive connection has expired. Reconnect Google Drive and try again.",
-  not_found: "GroupSplit couldn't open that file. Pick it again from the list.",
-  already_linked: "That file is already linked to this project.",
-  invalid_file: "That didn't look like a Google file. Please pick it again.",
+  not_connected: "Connect Google Drive first, then try again.",
+  reconnect: "Your Google Drive connection has ended. Reconnect it, then try again.",
+  invalid_file: `That didn’t work. Pick up to ${MAX_PICKED_FILES} Google Docs or Slides, then try again.`,
+  storage_full:
+    "Your Google storage is full, so Google can’t make a new file. Free up some space in Google Drive, then try again.",
+  refused: "Google didn’t make the file. Make it in Google Drive yourself, then link it with “Link a Google file”.",
+  no_answer:
+    "Google didn’t answer, so we can’t tell if the file was made. Look in your Google Drive before you try again. If it’s there, link it with “Link a Google file”.",
   unavailable: "Something went wrong on our side. Please try again in a moment.",
 };
 
-export function linkFailureMessage(reason: LinkFailure): string {
-  return FAILURE_MESSAGES[reason];
+export function actionProblemMessage(problem: ActionProblem): string {
+  return ACTION_MESSAGES[problem];
 }
 
 export type UnlinkFailure = "not_allowed" | "has_history" | "not_found" | "unavailable";
 
 const UNLINK_MESSAGES: Record<UnlinkFailure, string> = {
-  not_allowed: "Only the person who linked a file, or the project creator, can unlink it.",
+  not_allowed: "Only the person who linked a file, or the person who started the project, can unlink it.",
   has_history:
-    "This file already has tracked history, so it stays linked. Removing it would erase the record of everyone's work.",
-  not_found: "That file isn't linked to this project anymore.",
+    "This file already has a record of who wrote what, so it stays linked. Unlinking it would erase that for everyone.",
+  not_found: "That file isn’t linked to this project anymore.",
   unavailable: "Something went wrong on our side. Please try again in a moment.",
 };
 
@@ -100,5 +130,5 @@ export function unlinkFailureMessage(reason: UnlinkFailure): string {
 }
 
 export function isUnlinkFailure(value: unknown): value is UnlinkFailure {
-  return typeof value === "string" && value in UNLINK_MESSAGES;
+  return typeof value === "string" && Object.hasOwn(UNLINK_MESSAGES, value);
 }

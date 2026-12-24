@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { secondaryButton } from "@/frontend/shared/styles";
+import { CheckIcon, CopyIcon } from "@/frontend/shared/icons";
+import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
 
 type CopyState = "idle" | "copied" | "failed";
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label, main = false }: { value: string; label: string; main?: boolean }) {
   const [state, setState] = useState<CopyState>("idle");
 
   useEffect(() => {
     if (state === "idle") return;
-    const timer = setTimeout(() => setState("idle"), 2000);
+    const timer = setTimeout(() => setState("idle"), state === "copied" ? 2000 : 8000);
     return () => clearTimeout(timer);
   }, [state]);
 
@@ -25,7 +26,8 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
   }
 
   return (
-    <button type="button" onClick={copy} className={`${secondaryButton} shrink-0 px-4 py-2 text-sm`}>
+    <button type="button" onClick={copy} className={`${main ? primaryButton : secondaryButton} text-sm`}>
+      {state === "copied" ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
       <span aria-live="polite">
         {state === "copied" ? "Copied" : state === "failed" ? "Select and copy it" : label}
       </span>

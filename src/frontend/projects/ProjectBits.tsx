@@ -9,32 +9,38 @@ const STATUS_LABEL: Record<ProjectStatus, string> = {
 
 export function StatusBadge({ status }: { status: ProjectStatus }) {
   return (
-    <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium">
+    <span className="inline-block shrink-0 rounded-md bg-foreground/10 px-2 py-1 text-xs font-semibold">
       {STATUS_LABEL[status]}
     </span>
   );
 }
 
-export function ProgressBar({ done, total, className = "" }: { done: number; total: number; className?: string }) {
+// Past this many tasks the blocks get too thin to count, so it becomes a plain bar.
+const MAX_BLOCKS = 24;
+
+// One block per task, filled in as tasks get done.
+export function TaskProgress({ done, total, className = "" }: { done: number; total: number; className?: string }) {
   const percent = percentDone({ done, total });
-  const label = total === 0 ? "No tasks yet" : `${done} of ${total} tasks done`;
 
   return (
-    <div className={className}>
-      <div className="flex justify-between text-xs text-muted">
-        <span>{label}</span>
-        {total > 0 && <span>{percent}%</span>}
-      </div>
-      <div
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-accent-soft"
-        role="progressbar"
-        aria-label="Tasks done"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-      >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
-      </div>
+    <div
+      className={`flex h-3 gap-0.5 overflow-hidden rounded ${className}`}
+      role="progressbar"
+      aria-label="Tasks done"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      aria-valuetext={total === 0 ? "No tasks yet" : `${done} of ${total} tasks done`}
+    >
+      {total > 0 && total <= MAX_BLOCKS ? (
+        Array.from({ length: total }, (_, index) => (
+          <span key={index} className={`flex-1 ${index < done ? "bg-foreground" : "bg-foreground/15"}`} />
+        ))
+      ) : (
+        <span className="flex-1 bg-foreground/15">
+          <span className="block h-full bg-foreground" style={{ width: `${percent}%` }} />
+        </span>
+      )}
     </div>
   );
 }

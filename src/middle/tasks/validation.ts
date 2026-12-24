@@ -1,4 +1,4 @@
-import { isValidIsoDate } from "@/middle/projects/validation";
+import { isUuid, isValidIsoDate } from "@/middle/projects/validation";
 
 export const TASK_TITLE_MAX = 200;
 export const TASK_DESCRIPTION_MAX = 2000;
@@ -40,6 +40,16 @@ export function isTaskSize(value: unknown): value is TaskSizeValue {
 
 export function isTaskStatus(value: unknown): value is TaskStatusValue {
   return typeof value === "string" && (TASK_STATUSES as readonly string[]).includes(value);
+}
+
+// "Agree to all" sends "<task id>:<version on the screen>" once per task.
+export function parseSeenTasks(values: readonly unknown[]): { taskId: string; version: number }[] {
+  const seen = new Map<string, number>();
+  for (const value of values) {
+    const [taskId, version] = typeof value === "string" ? value.split(":") : [];
+    if (taskId && isUuid(taskId) && /^\d{1,9}$/.test(version ?? "")) seen.set(taskId, Number(version));
+  }
+  return [...seen].map(([taskId, version]) => ({ taskId, version }));
 }
 
 // `memberIds` are the joined members' user ids; an owner must be one of them.

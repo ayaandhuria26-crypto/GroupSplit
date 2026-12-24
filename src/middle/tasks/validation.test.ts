@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTaskSize, isTaskStatus, TASK_TITLE_MAX, validateTask } from "./validation";
+import { isTaskSize, isTaskStatus, parseSeenTasks, TASK_TITLE_MAX, validateTask } from "./validation";
 
 const ALICE = "11111111-1111-1111-1111-111111111111";
 const BOB = "22222222-2222-2222-2222-222222222222";
@@ -60,6 +60,24 @@ describe("validateTask", () => {
     const result = validateTask({ title: "", description: "", size: "Z", ownerId: "nobody", dueDate: "soon" }, MEMBERS);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(Object.keys(result.errors).sort()).toEqual(["dueDate", "ownerId", "size", "title"]);
+  });
+});
+
+describe("parseSeenTasks", () => {
+  it("reads each task's id and the version that was on the screen", () => {
+    expect(parseSeenTasks([`${ALICE}:1`, `${BOB}:12`])).toEqual([
+      { taskId: ALICE, version: 1 },
+      { taskId: BOB, version: 12 },
+    ]);
+  });
+
+  it("skips anything that isn't a task id and a whole number", () => {
+    const junk = ["", ALICE, `${ALICE}:`, `${ALICE}:-1`, `${ALICE}:1.5`, `${ALICE}:abc`, "not-an-id:1", null, 7];
+    expect(parseSeenTasks(junk)).toEqual([]);
+  });
+
+  it("keeps a repeated task once", () => {
+    expect(parseSeenTasks([`${ALICE}:1`, `${ALICE}:1`])).toEqual([{ taskId: ALICE, version: 1 }]);
   });
 });
 

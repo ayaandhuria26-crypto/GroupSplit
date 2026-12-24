@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { errorKeyFor, friendlyTaskError, GENERIC_TASK_ERROR, messageForErrorKey } from "./errors";
+import { closedProjectMessage, friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
 
 describe("task error messages", () => {
   it("maps the codes the task rules raise", () => {
     expect(friendlyTaskError("P0002")).toMatch(/no longer exists/);
     expect(friendlyTaskError("23514")).toMatch(/joined the project/);
-    expect(friendlyTaskError("42501")).toMatch(/can't make that change/);
+    expect(friendlyTaskError("42501")).toMatch(/can’t make that change/);
+    expect(friendlyTaskError("GS405")).toMatch(/teacher set this task’s size/);
+    expect(friendlyTaskError("GS409")).toMatch(/changed after you opened the page/);
+    expect(friendlyTaskError("GS423")).toMatch(/finished/);
   });
 
   it("falls back to a generic message for anything else", () => {
@@ -13,14 +16,8 @@ describe("task error messages", () => {
     expect(friendlyTaskError(undefined)).toBe(GENERIC_TASK_ERROR);
   });
 
-  it("round-trips quick-action error keys", () => {
-    for (const code of ["P0002", "42501", "23514", "XX000", undefined]) {
-      expect(messageForErrorKey(errorKeyFor(code))).toBe(friendlyTaskError(code));
-    }
-  });
-
-  it("ignores unknown or missing keys from the URL", () => {
-    expect(messageForErrorKey(undefined)).toBeNull();
-    expect(messageForErrorKey("<script>")).toBeNull();
+  it("says why a closed project can't change", () => {
+    expect(closedProjectMessage("submitted")).toMatch(/is submitted/);
+    expect(closedProjectMessage("archived")).toMatch(/is archived/);
   });
 });

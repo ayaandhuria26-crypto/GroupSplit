@@ -7,6 +7,9 @@ import type { Revision } from "@/backend/google/driveHistory";
 // say who did what in between, so that stretch is reported as "not tracked".
 const PAUSED_AFTER_MS = 15 * 60 * 1000;
 
+// If new words have no listed editor yet, look again for this long.
+const WAIT_FOR_EDITOR_MS = 10 * 60 * 1000;
+
 export type GapReason = "google_disconnected" | "file_unavailable" | "file_too_large";
 
 // Length of the stretch that differs once the matching start and end are
@@ -34,20 +37,18 @@ export function editEvents(options: {
   textChanged: boolean;
 }): ActivityEvent[] {
   const type = options.textChanged ? "edit" : "format_edit";
-  const sinceMs = Date.parse(options.since);
   const latestByEditor = new Map<string | null, string>();
 
-  for (const revision of options.revisions) {
-    if (Date.parse(revision.modifiedAt) <= sinceMs) continue;
+  for (const revision of newerRevisions(options.revisions, options.since)) {
     const latest = latestByEditor.get(revision.editorEmail);
     if (!latest || Date.parse(revision.modifiedAt) > Date.parse(latest)) {
       latestByEditor.set(revision.editorEmail, revision.modifiedAt);
     }
   }
 
-  // Google can report a change before its revision is listed. Record it as an
-  // unknown editor instead of dropping it.
-  if (latestByEditor.size === 0) latestByEditor.set(null, options.fileModifiedAt);
+  // Still nobody listed after waiting: record an unknown editor instead of
+  // dropping the new words. Without new words it was only a new file name.
+  if (latestByEditor.size === 0 && options.textChanged) latestByEditor.set(null, options.fileModifiedAt);
 
   const editors = [...latestByEditor];
   const share = Math.floor(options.size / editors.length);
@@ -59,6 +60,19 @@ export function editEvents(options: {
     occurredAt,
     size: share + (index < remainder ? 1 : 0),
   }));
+}
+
+// Google lists an edit within a second, but can be over a minute late with the
+// file's own changed time. So everyone listed since the last check counts, also
+// when their edit is newer than that time.
+function newerRevisions(revisions: Revision[], since: string): Revision[] {
+  return revisions.filter((revision) => Date.parse(revision.modifiedAt) > Date.parse(since));
+}
+
+// True when it's worth waiting for the next check so the editor gets credited.
+export function editorsNotListedYet(revisions: Revision[], since: string, fileModifiedAt: string, now: Date): boolean {
+  if (newerRevisions(revisions, since).length > 0) return false;
+  return now.getTime() - Date.parse(fileModifiedAt) < WAIT_FOR_EDITOR_MS;
 }
 
 // Edits made before the file was linked: we know who and when, not how much.

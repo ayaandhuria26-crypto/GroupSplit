@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 import { MissingEnvError } from "@/backend/env";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 
@@ -13,7 +14,8 @@ export type SessionUser = {
 // which trusts whatever is in the cookie.
 // Before Supabase is configured nobody can be signed in, so a missing key
 // means "signed out"; the sign-in page then explains what's missing.
-export async function getSessionUser(): Promise<SessionUser | null> {
+// cache() lets every part of one page share the same answer.
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   // Marks the page as per-request even when env is missing at build time;
   // otherwise Next would prerender the signed-out redirect as a static page.
   await connection();
@@ -30,7 +32,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   if (error || !data.user) return null;
   return { id: data.user.id, email: data.user.email ?? "" };
-}
+});
 
 // For pages that only make sense when signed in. `next` brings the user back
 // to where they were after signing in.

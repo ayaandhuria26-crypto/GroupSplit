@@ -48,8 +48,13 @@ export async function saveGoogleTokens(userId: string, tokens: StoredGoogleToken
 }
 
 // Stores a renewed access token. Leaves connected_at alone (the reconnect
-// reminder counts from it) and never recreates a connection the user removed.
-export async function updateGoogleTokens(userId: string, tokens: StoredGoogleTokens): Promise<void> {
+// reminder counts from it), never recreates a connection the user removed, and
+// does nothing if the user reconnected since the tokens were read.
+export async function updateGoogleTokens(
+  userId: string,
+  previousExpiresAt: Date,
+  tokens: StoredGoogleTokens,
+): Promise<void> {
   const payload: EncryptedPayload = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
   const { error } = await createSupabaseAdminClient()
     .from("connector_accounts")
@@ -59,7 +64,8 @@ export async function updateGoogleTokens(userId: string, tokens: StoredGoogleTok
       token_expires_at: tokens.expiresAt.toISOString(),
     })
     .eq("user_id", userId)
-    .eq("provider", PROVIDER);
+    .eq("provider", PROVIDER)
+    .eq("token_expires_at", previousExpiresAt.toISOString());
 
   if (error) throw new Error(`Could not update Google connection: ${error.message}`);
 }

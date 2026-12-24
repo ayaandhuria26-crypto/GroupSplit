@@ -1,7 +1,7 @@
 # GroupSplit — Project Spec
 
 > Single source of truth for the GroupSplit project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
-> Owner: Ayaan Dhuria · Last updated: Dec 22, 2026 (tasks, files, snapshots built) · Status: building starts Dec 19, 2026
+> Owner: Ayaan Dhuria · Last updated: Dec 23, 2026 (redesign, new pages, live Google test) · Status: building starts Dec 19, 2026
 
 ---
 
@@ -116,6 +116,12 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 - ✅ Refresh token renews access.
 - ✅ Only openid, email, profile and drive.file were granted.
 - Creating files: use the **Drive API** (`files.create`). The Docs API's own create is refused under drive.file.
+- **Live test through the finished site (Dec 23, one account, test Doc):**
+  - ✅ The site made a Doc, linked it and saved its first copy. After typing, the saved text matched exactly.
+  - ❌ **Drive's text export can't be used for Docs.** It puts comments into the text (`[a]` markers, and the comments at the end), so a 54-letter comment was counted as writing. It also leaves suggestions out until someone accepts them, which would credit the person who pressed "accept".
+  - ✅ The **Docs API** has neither problem and reads tables, footnotes and every tab.
+  - ⚠️ **A file's changed time (`modifiedTime`) came about 80 seconds late.** The revision list was at most half a second behind the text.
+  - ✅ The Docs API can also **write** under drive.file (text, table, footnote, new tab), so the script for Experiment 1 can type into Docs this way.
 - **Still to confirm:**
   - A second account edits the doc → does *their* email show? (Needs a test account.)
   - The saved refresh token after 7 days (re-test on or after Dec 27 with "Test saved refresh token").
@@ -125,6 +131,8 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 - The app takes **its own snapshots** of each linked file every ~2 minutes while it's being edited (Google merges older revisions over time, so we can't rely on Google's history alone).
 - The **"who"** comes from the Drive API **revision history** of the picked file (each revision lists its last editor), which should work under drive.file alone.
 - If two people edited inside one snapshot window, that change is marked **shared** and split evenly, never guessed. The report shows each person's "co-written" share separately.
+- **Which words are read:** Docs are read with the Docs API, as if every suggestion was accepted. Suggested words count for the person who suggested them, and pressing "accept" earns nothing. Comments never count. All tabs, tables and footnotes are included; headers, footers and Google's own table of contents aren't. Slides use Drive's text export.
+- **Who counts as an editor:** everyone in the revision list since the last check, read one second after the words. The file's own changed time only tells the job that something changed, because it can be over a minute late.
 - The **Drive Activity API** is only a bonus, used if the Day 1 spike shows it works under drive.file without a restricted scope.
 - For Experiment 1, test accounts type separately, so attribution by account works either way.
 
@@ -263,19 +271,28 @@ Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on
 
 ## 8. Screens
 
-1. **Landing:** what the app is + "Sign in with Google"
-2. **Dashboard:** your projects, what's due soon, alerts
-3. **New project:** name, class, due date, rubric upload (optional), scoring mode
+**Built (Dec 23):**
+1. **Landing:** what the app is, a finished essay from a made-up group with everyone's share, and **"Try to take the credit"**, where visitors change a sentence and see who still gets the credit. Its rules copy `scoring/`: if 0.8, 6 words or half credit change there, change `src/frontend/landing/credit.ts` and the text on the page too.
+2. **Dashboard:** your projects as folders (the one due first comes first), the next thing due, and the next two weeks as a calendar
+3. **New project:** name, class, due date, and the honest limit from section 3. Later: rubric upload, scoring mode
 4. **Project home**, tabs:
-   - **Tasks** (board, assign, agree to split)
-   - **Files** (linked docs, slides, repos, uploads)
-   - **Chat** (main + task threads, 🚨 urgent ping when unlocked)
-   - **Progress** (live contribution bars, flags). Detailed activity timelines (such as late-night work times) are visible only to the student themself and the teacher; teammates see progress bars only.
-   - **Submit** (checklist, freeze, submit)
-5. **Report:** final contribution report (wrote / edited / co-written), peer confirmation, 100-point split, disagreement comments
-6. **Connectors:** cards for Google, GitHub, Microsoft, Upload
-7. **Teacher view:** class → groups, flags, reports, scoring settings, one-click deductions
-8. **Settings:** profile, notifications, excused days, privacy, delete my data
+   - **Overview** (first steps, what needs attention, points per person, latest changes)
+   - **Tasks** (board, filters, assign, agree to split)
+   - **Files** (linked Docs and Slides, whether each one is being tracked, make a new empty Doc or Slides). Later: repos, uploads
+   - **Settings** (details, people, invite code, leave or delete the project)
+   - Plus an **invite page** with a big QR code and code to show on a screen
+5. **Connectors:** Google Drive. Later: GitHub, Microsoft, Upload
+6. **Your account:** name, Drive connection, download my data, delete my account. Later: notifications, excused days
+7. **Help** (with a search box) and **Privacy** (written for students, with a part for school IT offices), plus the feedback form
+
+**Still to build:**
+- **Chat** tab (main + task threads, 🚨 urgent ping when unlocked)
+- **Progress** tab (live contribution bars, flags). Detailed activity timelines (such as late-night work times) are visible only to the student themself and the teacher; teammates see progress bars only.
+- **Submit** tab (checklist, freeze, submit)
+- **Report:** final contribution report (wrote / edited / co-written), peer confirmation, 100-point split, disagreement comments
+- **Teacher view:** class → groups, flags, reports, scoring settings, one-click deductions
+
+**Look:** yellow (`#ffd61f`) and near-black, plain white pages, big wide headings. Each group member keeps one colour everywhere (cards, bars, essay highlights), and their name is always written next to it. Colours and shared classes live in `src/app/globals.css` and `src/frontend/shared/styles.ts`. Works in light and dark mode.
 
 ---
 
@@ -527,7 +544,19 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [x] Create the Supabase project and load the schema into it (Dec 22)
 - [x] Privacy follow-ups fixed in `20261222000000_privacy_followups.sql` (10 tests pass locally)
 - [x] Load `20261222000000_privacy_followups.sql` into Supabase (Dec 22)
-- [ ] Load the three newer migrations into Supabase: task agreement, snapshot tracking, file storage
+- [x] Load the three newer migrations into Supabase: task agreement, snapshot tracking, file storage (Dec 22)
+- [x] Load `20261223000000_review_fixes.sql` into Supabase (Dec 23)
+- [ ] Slides: before Task 35, check with a real file whether Drive's text export mixes comments into the text, as it did for Docs
+- [ ] Decide exactly when scoring settings lock ("when the project starts"), when the scoring settings screen is built
+- [ ] Submission feature: stop changes to submitted projects in the database too, and set `delete_after` on the saved copies (until then saved text is never deleted by itself, and the privacy page says so). Before freezing, take one last copy of every file even if Google says nothing changed (its changed time can be over a minute late), and ask the group to accept or turn down open suggestions
+- [ ] Uploads feature: send files straight to storage (Vercel limits request size). Deleting a project already removes its stored files
+- [ ] Hide the separate peer-rating number from teammates in small groups (in a group of 3 it reveals who gave what)
+- [ ] Decide whether excused days count before a teacher confirms them
+- [ ] Backup scheduler for snapshots (GitHub Actions), once the site is online
+- [ ] Before the site goes online: only let chosen testers sign in. Google lets anyone sign in with just a name and email, and section 10 says not to open it to the public yet
+- [ ] Before Google or a school checks the app: put a contact address on `/privacy` (the feedback form needs sign-in)
+- [ ] Ayaan confirms two promises on `/privacy`: work is only used for research with written consent (and a parent's, under 18), and things people can't delete themselves are deleted when they ask
+- [ ] Exact times of tasks can be read by teammates through the database directly; the site only shows days. Hide them there too
 - [ ] When the site is online: set `CRON_SECRET` in Vercel and run `supabase/cron/snapshots.sql`. Locally, `npm run snapshots` does this job
 - [ ] Google Cloud: add redirect URIs `http://localhost:3000/auth/callback` and `http://localhost:3000/api/google/callback`; add the school account as a test user
 - [ ] Create the 4 test Google accounts and add them as test users
@@ -642,6 +671,17 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 22: Snapshot rules: text is saved only when it changed; each window's change is split evenly among its editors; edits before linking are recorded as `before_tracking` with size 0. If checks stop for over 15 minutes and the file changed meanwhile, that stretch is "not tracked".
 - Dec 22: A linked file can be unlinked only while it has no tracked edits. Reconnect reminder shows 2 days before the 7-day Google limit.
 - Dec 22: Storage module built (Supabase first). Limit is 50 MB per person and 20 MB per file until R2/B2 are connected, because the free Supabase plan holds 1 GB in total; the 2 GB goal stays.
+- Dec 23: Docs are read with the Docs API instead of Drive's text export, and editors come from the revision list instead of the file's changed time. A live test showed that the old way counted comments as writing and could credit one person with a teammate's words (section 4). No real data had been collected yet.
+- Dec 23: Up to 10 files can be linked at once, and members can make an empty Google Doc or Slides from the Files page. It goes in their own Drive, still with only the drive.file scope.
+- Dec 23: Fixed a hole where a crafted sign-in link could send someone to another website after signing in. An invite link now also survives a sign-in that failed. "Sign out" only signs out the device it's pressed on, not every device.
+- Dec 23: The site can be installed as an app. Without internet it shows its own offline page and stores nothing else on the computer (`public/sw.js`; raise the number in it when the offline page changes).
+- Dec 23: New pages: project settings, your account, help, privacy, an invite page with a QR code, and a calendar on the dashboard. `uqr` (free, MIT) makes the QR codes.
+- Dec 23: Only the person who started a project, while they are in it, can change its details, remove people, let them back in, replace the invite code or delete the project for everyone. Anyone can leave. The last person in a project can only delete it. Deleting a project or an account needs the word DELETE typed out.
+- Dec 23: Deleting an account goes in this order: Google access, stored files, projects nobody else is in, the email in the edit record, then the account. If a step fails it stops, and trying again is safe. Finished tasks, saved copies and the edit record of group projects stay, without the name.
+- Dec 23: Website redesigned. The idea: every person in a group is a highlighter colour (checked for colour blindness), and a project is a yellow folder with tabs. Logo: a G made from a ring with one slice cut away, one person's share. Font: Archivo, served from our own site. Google Docs, Slides and Drive logos mark linked files.
+- Dec 23: Attribution fixed after a review, at Ayaan's request: Claude rewrote most of `scoring/Contributions.py` from Ayaan's typed version, so Ayaan needs to go through it before the paper. A line break now ends a sentence (bullets, headings); each sentence in a big change is checked on its own; 6 or more words in a row that were moved, or deleted and put back, return to their writer; words already reworded don't count as "the same", so slow rewrites add up; text with no known editor counts as "unknown". Known limits for the paper: moving fewer than 6 words, abbreviations like "Dr." ending a sentence, one shared window split evenly whatever each person typed, Google naming only the last editor of a merged revision.
+- Dec 23: Tasks 17 and 18 done by Claude (`scoring/content.py`, `scoring/signals.py`). Unlinked editors are outside the group's 100% and shown separately. Files add up by words. Late tasks earn half. Peer rating averages what each rater gave, and needs at least 2 raters and 3 members. Activity = days active / days available. Communication = check-in days + comment days + share of nudges answered.
+- Dec 23: Review fixes: "I agree" only counts for the version on screen; a finished task can only be changed by its owner or the project creator, and reassigning, reopening and deleting tasks is logged; leaving frees unfinished tasks; projects and accounts can be deleted; students can't read emails; scoring weights must total 100; each snapshot records its editors; a teammate can link a file again when the person who linked it left or lost access. Site: error, not-found and loading pages, app icons, feedback form, a warning before disconnecting Drive. GitHub now runs the site and scoring tests.
 - Dec 23: Task 16 (attribution) done in `scoring/Contributions.py`, 9 tests pass. Ayaan typed the logic; Claude fixed typos, added the co-written count, and wrote the tests. `count_words` takes the saved copies in order as (text, list of editors) and returns words wrote / edited / shared per person. A swap counts as small rewording when the sentence is at least 0.8 alike (starting value, tune in Experiment 1); added words always go to whoever added them. Counts are in words, not characters, so the `attributions` columns need to match when Task 22 connects it.
 - Dec 22: Ayaan's hand-typed Python narrowed to the key pieces: Auto-split (done), attribution (16), combining (19), statistics (29) and Slides comparison (35). Claude writes and explains the rest. The paper's AI paragraph must say so.
 - Dec 22: Ayaan's Auto-split (`scoring/autosplit.py`, function `AutoSplit`) names sizes Simple / Moderate / Complex (1 / 2 / 3 points). The app and database keep S / M / L; the bridge to Python translates (S = Simple, M = Moderate, L = Complex). Each task is passed as `task_id` + `complexity`; the answer maps task_id to member. Task 9 done, 2 tests pass; still to connect to the Auto-split button (Task 22).

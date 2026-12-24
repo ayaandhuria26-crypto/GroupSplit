@@ -49,7 +49,7 @@ export async function getFreshAccessToken(userId: string): Promise<FreshAccessTo
     throw error;
   }
 
-  await updateGoogleTokens(userId, {
+  await updateGoogleTokens(userId, stored.expiresAt, {
     accessToken: grant.accessToken,
     refreshToken: grant.refreshToken,
     expiresAt: grant.expiresAt,

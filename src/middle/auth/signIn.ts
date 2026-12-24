@@ -5,7 +5,7 @@ import { googleOAuthConfig, signInRedirectUri } from "@/backend/google/config";
 import { buildSignInConsentUrl, exchangeCodeForIdToken, GoogleOAuthError } from "@/backend/google/oauth";
 import { getGoogleConnection } from "@/backend/google/tokenStore";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
-import { safeNextPath, withNext } from "./redirects";
+import { DEFAULT_AFTER_SIGN_IN, safeNextPath, withNext } from "./redirects";
 
 // Sign-in asks Google for name and email only. Drive access is a separate,
 // optional step (see middle/google/driveConnection.ts).
@@ -49,7 +49,8 @@ export function startGoogleSignIn(origin: string, next: string | null) {
   return { url, cookieValue: Buffer.from(JSON.stringify(pending)).toString("base64url") };
 }
 
-export type SignInOutcome = { ok: true; redirectTo: string } | { ok: false; reason: string };
+// `next` survives a failed try, so an invite link isn't lost.
+export type SignInOutcome = { ok: true; redirectTo: string } | { ok: false; reason: string; next: string };
 
 // Finishes sign-in, then decides where to go: first-time users who haven't
 // connected Drive (and haven't skipped it) see the onboarding step.
@@ -59,14 +60,15 @@ export async function completeGoogleSignIn(options: {
   state: string | null;
   googleError: string | null;
   cookieValue: string | undefined;
-  driveSkipped: boolean;
+  // Whose choice the skip cookie remembers; school computers are shared.
+  driveSkippedBy: string | undefined;
 }): Promise<SignInOutcome> {
   const pending = readPending(options.cookieValue);
   if (!pending || !options.state || !sameSecret(pending.state, options.state)) {
-    return { ok: false, reason: "bad_state" };
+    return { ok: false, reason: "bad_state", next: pending?.next ?? DEFAULT_AFTER_SIGN_IN };
   }
-  if (options.googleError) return { ok: false, reason: "denied" };
-  if (!options.code) return { ok: false, reason: "missing_code" };
+  if (options.googleError) return { ok: false, reason: "denied", next: pending.next };
+  if (!options.code) return { ok: false, reason: "missing_code", next: pending.next };
 
   let idToken: string;
   try {
@@ -76,7 +78,7 @@ export async function completeGoogleSignIn(options: {
       code: options.code,
     });
   } catch (error) {
-    if (error instanceof GoogleOAuthError) return { ok: false, reason: "exchange_failed" };
+    if (error instanceof GoogleOAuthError) return { ok: false, reason: "exchange_failed", next: pending.next };
     throw error;
   }
 
@@ -86,17 +88,25 @@ export async function completeGoogleSignIn(options: {
     token: idToken,
     nonce: pending.nonce,
   });
-  if (error || !data.user) return { ok: false, reason: "exchange_failed" };
+  if (error || !data.user) return { ok: false, reason: "exchange_failed", next: pending.next };
 
-  if (options.driveSkipped) return { ok: true, redirectTo: pending.next };
+  if (options.driveSkippedBy === data.user.id) return { ok: true, redirectTo: pending.next };
 
   const connection = await getGoogleConnection(data.user.id);
   return { ok: true, redirectTo: connection ? pending.next : withNext("/onboarding", pending.next) };
 }
 
+// Supabase's session cookies: "sb-<project>-auth-token", sometimes in parts.
+export function isSessionCookie(name: string): boolean {
+  return name.startsWith("sb-");
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  // "local" ends the login on this device only. The default signs out every device.
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  // The route clears the cookies either way, so this browser is signed out.
+  if (error) console.error("Supabase sign-out failed:", error.message);
 }
 
 function readPending(cookieValue: string | undefined): PendingSignIn | null {

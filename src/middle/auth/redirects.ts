@@ -15,7 +15,8 @@ export function safeNextPath(raw: string | null | undefined, fallback: string = 
   // Final check: resolving against a dummy origin must not change the host.
   try {
     const url = new URL(value, "https://groupsplit.invalid");
-    if (url.origin !== "https://groupsplit.invalid") return fallback;
+    // "/.//evil.com" only turns into "//evil.com" once it's resolved.
+    if (url.origin !== "https://groupsplit.invalid" || url.pathname.startsWith("//")) return fallback;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return fallback;

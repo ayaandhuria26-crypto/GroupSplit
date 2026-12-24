@@ -49,6 +49,7 @@ describe("encryptToken / decryptToken", () => {
   });
 
   it("does not leak token text in error messages", () => {
+    expect.assertions(1);
     const payload = encryptToken(secret, key);
     try {
       decryptToken(payload, randomBytes(32));

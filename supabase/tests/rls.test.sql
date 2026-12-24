@@ -118,8 +118,8 @@ set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
 
 select is((select count(*)::int from public.projects), 0, 'anon sees no projects');
-select is((select count(*)::int from public.profiles), 0, 'anon sees no profiles');
-select is((select count(*)::int from public.members),  0, 'anon sees no members');
+select throws_ok($$ select count(*) from public.profiles $$, '42501', null, 'anon cannot read profiles');
+select throws_ok($$ select count(*) from public.members $$, '42501', null, 'anon cannot read members');
 select is((select count(*)::int from public.messages), 0, 'anon sees no messages');
 
 select throws_ok(

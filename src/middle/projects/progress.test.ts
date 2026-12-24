@@ -53,6 +53,7 @@ describe("upcomingTasksFor", () => {
     {
       id: "p1",
       name: "Poster",
+      status: "active" as const,
       tasks: [
         task({ id: "a", ownerId: ME, dueDate: "2027-01-20" }),
         task({ id: "b", ownerId: ME }),
@@ -60,17 +61,21 @@ describe("upcomingTasksFor", () => {
         task({ id: "d", ownerId: ME, status: "done", dueDate: "2027-01-02" }),
       ],
     },
-    { id: "p2", name: "Essay", tasks: [task({ id: "e", ownerId: ME, dueDate: "2027-01-05" })] },
+    { id: "p2", name: "Essay", status: "active" as const, tasks: [task({ id: "e", ownerId: ME, dueDate: "2027-01-05" })] },
   ];
 
   it("keeps only my unfinished tasks, soonest first, undated last", () => {
-    expect(upcomingTasksFor(projects, ME, 10).map((t) => t.id)).toEqual(["e", "a", "b"]);
+    expect(upcomingTasksFor(projects, ME).map((t) => t.id)).toEqual(["e", "a", "b"]);
   });
 
-  it("carries the project name and respects the limit", () => {
-    const [first] = upcomingTasksFor(projects, ME, 1);
+  it("skips projects that are already handed in", () => {
+    const submitted = projects.map((project) => ({ ...project, status: "submitted" as const }));
+    expect(upcomingTasksFor(submitted, ME)).toEqual([]);
+  });
+
+  it("carries the project name", () => {
+    const [first] = upcomingTasksFor(projects, ME);
     expect(first).toEqual({ id: "e", title: "Task", dueDate: "2027-01-05", projectId: "p2", projectName: "Essay" });
-    expect(upcomingTasksFor(projects, ME, 1)).toHaveLength(1);
   });
 });
 

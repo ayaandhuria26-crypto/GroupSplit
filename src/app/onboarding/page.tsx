@@ -19,6 +19,7 @@ export default async function Onboarding({ searchParams }: Props) {
     <OnboardingPage
       connectHref={`/api/google/connect?next=${encodeURIComponent(next)}`}
       skipAction={withNext("/onboarding/skip", next)}
+      invited={next.startsWith("/join/")}
     />
   );
 }

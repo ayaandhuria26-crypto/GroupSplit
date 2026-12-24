@@ -1,4 +1,8 @@
 // Types the frontend may use, so it never imports from the backend layer.
 export type { JoinedMember, SizeSource, Task, TaskProject, TaskSize, TaskStatus } from "@/backend/tasks/queries";
 export type { AgreementSummary } from "./agreement";
-export type { BoardTask, TaskBoard, TaskEditor } from "./service";
+export type { BoardColumn, BoardFilter, BoardTask } from "./board";
+export type { BoardViewer } from "./permissions";
+export type { TaskResult } from "./results";
+export type { PersonLoad } from "./workload";
+export type { TaskBoard, TaskEditor } from "./service";

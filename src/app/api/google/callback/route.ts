@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       cookieValue: request.cookies.get(DRIVE_STATE_COOKIE)?.value,
     });
 
-    if (!result.ok) target = `/connectors?drive=${result.reason}`;
+    if (!result.ok) target = `/connectors?drive=${result.reason}&next=${encodeURIComponent(result.next)}`;
     else target = result.next === "/connectors" ? "/connectors?drive=connected" : result.next;
   } catch (error) {
     console.error("Drive connection failed:", error instanceof Error ? error.message : error);

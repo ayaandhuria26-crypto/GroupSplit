@@ -44,7 +44,7 @@ select is(
 );
 
 select public.record_snapshot_check(
-  'b1000000-0000-0000-0000-000000000001', '2027-01-10T10:00:00Z', '2027-01-10T09:59:00Z', 'Final', 'hash1', '\x1f8b',
+  'b1000000-0000-0000-0000-000000000001', null, '2027-01-10T10:00:00Z', '2027-01-10T09:59:00Z', 'Final', 'hash1', '\x1f8b',
   '7', '[{"user_id": "11111111-1111-1111-1111-111111111111", "email": null, "type": "edit", "occurred_at": "2027-01-10T09:59:00Z", "size": 12}]',
   '2027-01-10T09:00:00Z'
 );
@@ -58,7 +58,7 @@ select is(
 );
 
 select public.record_snapshot_check(
-  'b1000000-0000-0000-0000-000000000001', '2027-01-10T13:00:00Z', '2027-01-10T12:00:00Z', 'Final', 'hash1',
+  'b1000000-0000-0000-0000-000000000001', '2027-01-10T09:59:00Z', '2027-01-10T13:00:00Z', '2027-01-10T12:00:00Z', 'Final', 'hash1',
   p_paused_from => '2027-01-10T10:00:00Z'
 );
 select is((select count(*)::int from public.snapshots), 1, 'unchanged text saves no second snapshot');

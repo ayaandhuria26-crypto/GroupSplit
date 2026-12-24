@@ -29,4 +29,4 @@ jobs:
             --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
             --output /dev/null \
             --write-out "Supabase responded with HTTP %{http_code}\n" \
-            "${SUPABASE_URL%/}/rest/v1/"
+            "${SUPABASE_URL%/}/rest/v1/projects?select=id&limit=1"

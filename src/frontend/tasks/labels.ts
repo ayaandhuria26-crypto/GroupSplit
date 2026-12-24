@@ -6,10 +6,10 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
   done: "Done",
 };
 
-export const SIZE_LABELS: Record<TaskSize, string> = {
-  S: "Small · 1 point",
-  M: "Medium · 2 points",
-  L: "Large · 3 points",
+export const SIZE_LABELS: Record<TaskSize, { name: string; points: string }> = {
+  S: { name: "Small", points: "1 point" },
+  M: { name: "Medium", points: "2 points" },
+  L: { name: "Large", points: "3 points" },
 };
 
 export const SIZE_SOURCE_LABELS: Record<SizeSource, string> = {

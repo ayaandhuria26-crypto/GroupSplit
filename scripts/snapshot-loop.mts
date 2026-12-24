@@ -28,5 +28,3 @@ if (process.argv.includes("--once")) {
     await new Promise((resolve) => setTimeout(resolve, INTERVAL_MS));
   }
 }
-
-export {};

@@ -1,35 +1,21 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Logo, LogoMark } from "@/frontend/shared/Logo";
 
-// Narrow centered layout shared by sign-in, onboarding and connectors.
-export function AuthShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
+// For pages outside the app itself (sign-in, first setup, not found): a
+// coloured panel with the logo beside the content.
+export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh flex-col px-4 py-10 sm:px-8">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
-          GroupSplit
+    <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[2fr_3fr]">
+      <header className="relative overflow-hidden bg-band px-4 py-5 text-band-foreground sm:px-8 lg:py-8">
+        <Link href="/" aria-label="GroupSplit home" className="relative z-10 inline-block rounded-md">
+          <Logo />
         </Link>
+        <LogoMark className="absolute -bottom-24 -left-24 hidden h-[42rem] w-[42rem] lg:block" />
       </header>
-      <div className={`mx-auto mt-12 w-full ${wide ? "max-w-2xl" : "max-w-md"} sm:mt-20`}>{children}</div>
-    </main>
+      <main className="flex flex-1 flex-col justify-center px-4 py-12 sm:px-8 lg:px-20">
+        <div className="mx-auto w-full max-w-xl lg:mx-0">{children}</div>
+      </main>
+    </div>
   );
 }
-
-export function Notice({ tone, children }: { tone: "error" | "success" | "info"; children: React.ReactNode }) {
-  const styles = {
-    error: "border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100",
-    success: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
-    info: "border-border bg-accent-soft text-foreground",
-  }[tone];
-
-  return (
-    <p role={tone === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${styles}`}>
-      {children}
-    </p>
-  );
-}
-
-export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 font-medium text-accent-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-
-export const secondaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-border px-5 py-3 font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";

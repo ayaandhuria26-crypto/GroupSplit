@@ -1,5 +1,6 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
@@ -7,30 +8,38 @@ import {
   agreeToTask,
   createTask,
   deleteTask,
+  findTask,
   findTaskProject,
+  listProjectTasks,
   setTaskStatus,
+  takeTask,
   TaskQueryError,
   updateTask,
   withdrawTaskAgreement,
+  type TaskProject,
 } from "@/backend/tasks/queries";
 import { requireUser } from "@/middle/auth/session";
 import { isUuid } from "@/middle/projects/validation";
-import { errorKeyFor, friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
-import { isTaskStatus, validateTask, type TaskFieldErrors } from "./validation";
+import { boardHref, parseFilter } from "./board";
+import { friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
+import { boardViewer, changeProblem, type BoardViewer } from "./permissions";
+import { agreedToAllMessage, movedMessage, quoted, takenMessage, type AgreeToAllOutcome, type TaskResult } from "./results";
+import { leaveSavedNote } from "./savedNote";
+import { isTaskStatus, parseSeenTasks, validateTask, type TaskFieldErrors } from "./validation";
 
 export type TaskFormState = {
   error?: string;
   fieldErrors?: TaskFieldErrors;
   values?: { title: string; description: string; size: string; ownerId: string; dueDate: string };
+  // The name of the task "Add and start another" just saved.
+  added?: string;
+  // Goes up with every answer, so the form starts again with fresh fields.
+  round?: number;
 };
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
-}
-
-function boardPath(projectId: string): string {
-  return `/projects/${projectId}/tasks`;
 }
 
 function codeOf(error: unknown): string | undefined {
@@ -43,13 +52,14 @@ function codeOf(error: unknown): string | undefined {
 }
 
 // Used by both the new-task and edit-task forms. A missing taskId means "create".
-export async function saveTaskAction(_previous: TaskFormState, formData: FormData): Promise<TaskFormState> {
+export async function saveTaskAction(previous: TaskFormState, formData: FormData): Promise<TaskFormState> {
   const projectId = field(formData, "projectId");
   const taskId = field(formData, "taskId") || null;
+  const round = (previous.round ?? 0) + 1;
 
-  await requireUser(taskId ? `${boardPath(projectId)}/${taskId}/edit` : `${boardPath(projectId)}/new`);
+  const user = await requireUser(taskId ? `${boardHref(projectId)}/${taskId}/edit` : `${boardHref(projectId)}/new`);
   if (!isUuid(projectId) || (taskId !== null && !isUuid(taskId))) {
-    return { error: friendlyTaskError("P0002") };
+    return { error: friendlyTaskError("P0002"), round };
   }
 
   const values = {
@@ -60,71 +70,149 @@ export async function saveTaskAction(_previous: TaskFormState, formData: FormDat
     dueDate: field(formData, "dueDate"),
   };
 
+  let savedId: string;
   try {
     const supabase = await createSupabaseServerClient();
-    const project = await findTaskProject(supabase, projectId);
-    if (!project) return { error: friendlyTaskError("P0002"), values };
+    const [project, task] = await Promise.all([
+      findTaskProject(supabase, projectId),
+      taskId ? findTask(supabase, projectId, taskId) : null,
+    ]);
+    if (!project || (taskId && !task)) return { error: friendlyTaskError("P0002"), values, round };
 
-    const result = validateTask(
-      values,
-      project.members.map((member) => member.userId),
-    );
-    if (!result.ok) return { fieldErrors: result.errors, values };
+    const problem = changeProblem(project, task, boardViewer(project, user.id));
+    if (problem) return { error: problem, values, round };
 
-    if (taskId) await updateTask(supabase, projectId, taskId, result.value);
-    else await createTask(supabase, projectId, result.value);
+    // Someone who left the group stays on the work they finished.
+    const possibleOwners = [...project.members.map((member) => member.userId), ...(task?.ownerId ? [task.ownerId] : [])];
+    const result = validateTask(values, possibleOwners);
+    if (!result.ok) return { fieldErrors: result.errors, values, round };
+
+    if (task) await updateTask(supabase, projectId, task.id, result.value);
+    savedId = task ? task.id : await createTask(supabase, projectId, result.value);
+    values.title = result.value.title;
   } catch (error) {
     const code = codeOf(error);
-    return { error: code ? friendlyTaskError(code) : GENERIC_TASK_ERROR, values };
+    return { error: code ? friendlyTaskError(code) : GENERIC_TASK_ERROR, values, round };
   }
 
-  revalidatePath(boardPath(projectId));
-  redirect(boardPath(projectId));
+  revalidatePath(boardHref(projectId));
+
+  // The next task is often for the same person or day, so those two stay.
+  if (!taskId && field(formData, "then") === "another") {
+    return { added: quoted(values.title), values: { ...values, title: "", description: "", size: "M" }, round };
+  }
+
+  await leaveSavedNote(projectId, savedId, taskId ? "saved" : "added");
+  // A new task might not fit the list they came from, so show everyone's.
+  redirect(boardHref(projectId, taskId ? parseFilter(field(formData, "show")) : "everyone", savedId));
 }
 
-// The quick actions below are plain form posts, so they work without
-// JavaScript. On failure they come back to the board with ?error=<key>.
+type Outcome = Omit<TaskResult, "at">;
 
-async function runQuickAction(formData: FormData, action: (projectId: string, taskId: string) => Promise<void>) {
+// Every button on the board comes through here. The answer goes back to the
+// page they are on, so the filter and their place on the page stay the same.
+export async function taskAction(_previous: TaskResult | null, formData: FormData): Promise<TaskResult> {
   const projectId = field(formData, "projectId");
-  const taskId = field(formData, "taskId");
+  const user = await requireUser(boardHref(projectId));
+  if (!isUuid(projectId)) return { ok: false, message: friendlyTaskError("P0002"), at: Date.now() };
 
-  await requireUser(boardPath(projectId));
-  if (!isUuid(projectId) || !isUuid(taskId)) redirect("/projects");
-
-  let errorKey: string | null = null;
+  let outcome: Outcome;
   try {
-    await action(projectId, taskId);
+    outcome = await runTaskAction(user.id, projectId, formData);
   } catch (error) {
-    errorKey = errorKeyFor(codeOf(error));
+    outcome = { ok: false, message: friendlyTaskError(codeOf(error)) };
   }
 
-  revalidatePath(boardPath(projectId));
-  redirect(errorKey ? `${boardPath(projectId)}?error=${errorKey}` : `${boardPath(projectId)}#task-${taskId}`);
+  revalidatePath(boardHref(projectId));
+  return { ...outcome, at: Date.now() };
 }
 
-export async function agreeToTaskAction(formData: FormData): Promise<void> {
-  await runQuickAction(formData, async (_projectId, taskId) => {
-    await agreeToTask(await createSupabaseServerClient(), taskId);
-  });
+async function runTaskAction(userId: string, projectId: string, formData: FormData): Promise<Outcome> {
+  const supabase = await createSupabaseServerClient();
+  const project = await findTaskProject(supabase, projectId);
+  if (!project) throw new TaskQueryError("taskAction: project not found", "P0002");
+
+  const viewer = boardViewer(project, userId);
+  const problem = changeProblem(project, null, viewer);
+  if (problem) return { ok: false, message: problem };
+
+  if (field(formData, "do") === "agree-all") return agreeToAll(supabase, projectId, formData);
+  return changeOneTask(supabase, project, viewer, formData);
 }
 
-export async function withdrawAgreementAction(formData: FormData): Promise<void> {
-  await runQuickAction(formData, async (_projectId, taskId) => {
-    await withdrawTaskAgreement(await createSupabaseServerClient(), taskId);
-  });
+async function changeOneTask(
+  supabase: SupabaseClient,
+  project: TaskProject,
+  viewer: BoardViewer,
+  formData: FormData,
+): Promise<Outcome> {
+  const taskId = field(formData, "taskId");
+  const task = isUuid(taskId) ? await findTask(supabase, project.id, taskId) : null;
+  if (!task) throw new TaskQueryError("taskAction: task not found", "P0002");
+
+  switch (field(formData, "do")) {
+    case "agree": {
+      const seenVersion = Number(field(formData, "seenVersion") || NaN);
+      if (!Number.isInteger(seenVersion)) throw new TaskQueryError("taskAction: bad version", "GS409");
+      await agreeToTask(supabase, task.id, seenVersion);
+      return { ok: true, message: `You agreed to ${quoted(task.title)}.` };
+    }
+
+    case "withdraw":
+      await withdrawTaskAgreement(supabase, task.id);
+      return { ok: true, message: `You withdrew your agreement to ${quoted(task.title)}.` };
+
+    case "take": {
+      const taken = await takeTask(supabase, project.id, task.id, viewer.id);
+      if (!taken) return { ok: false, message: `Someone else just took ${quoted(task.title)}.` };
+      return { ok: true, message: takenMessage(task.title, project.members.length) };
+    }
+
+    case "status": {
+      const status = field(formData, "status");
+      if (!isTaskStatus(status)) throw new TaskQueryError("taskAction: bad status");
+      const problem = changeProblem(project, task, viewer);
+      if (problem) return { ok: false, message: problem };
+      await setTaskStatus(supabase, project.id, task.id, status);
+      return { ok: true, message: movedMessage(task.title, task.status, status), movedTaskId: task.id };
+    }
+
+    case "delete": {
+      const problem = changeProblem(project, task, viewer);
+      if (problem) return { ok: false, message: problem };
+      await deleteTask(supabase, project.id, task.id);
+      return { ok: true, message: `${quoted(task.title)} was deleted.` };
+    }
+
+    default:
+      throw new TaskQueryError("taskAction: unknown action");
+  }
 }
 
-export async function setTaskStatusAction(formData: FormData): Promise<void> {
-  const status = field(formData, "status");
-  await runQuickAction(formData, async (projectId, taskId) => {
-    if (!isTaskStatus(status)) throw new TaskQueryError("setTaskStatusAction: bad status", "unknown");
-    await setTaskStatus(await createSupabaseServerClient(), projectId, taskId, status);
-  });
-}
+// Each task is agreed to on its own, with the version that was on the screen, so
+// one that changed in the meantime doesn't stop the others.
+async function agreeToAll(supabase: SupabaseClient, projectId: string, formData: FormData): Promise<Outcome> {
+  const tasks = new Map((await listProjectTasks(supabase, projectId)).map((task) => [task.id, task]));
+  const outcome: AgreeToAllOutcome = { agreed: 0, changed: [], failed: [], deleted: 0 };
 
-export async function deleteTaskAction(formData: FormData): Promise<void> {
-  await runQuickAction(formData, async (projectId, taskId) => {
-    await deleteTask(await createSupabaseServerClient(), projectId, taskId);
-  });
+  await Promise.all(
+    parseSeenTasks(formData.getAll("seen")).map(async ({ taskId, version }) => {
+      const task = tasks.get(taskId);
+      if (!task) {
+        outcome.deleted += 1;
+        return;
+      }
+      try {
+        await agreeToTask(supabase, taskId, version);
+        outcome.agreed += 1;
+      } catch (error) {
+        const code = codeOf(error);
+        if (code === "GS409") outcome.changed.push(task.title);
+        else if (code === "P0002") outcome.deleted += 1;
+        else outcome.failed.push(task.title);
+      }
+    }),
+  );
+
+  return { ok: outcome.changed.length + outcome.failed.length === 0, message: agreedToAllMessage(outcome) };
 }

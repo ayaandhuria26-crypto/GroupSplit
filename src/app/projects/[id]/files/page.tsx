@@ -21,7 +21,7 @@ export default async function Page({
   const notice = isUnlinkFailure(unlinkError)
     ? { tone: "error" as const, text: unlinkFailureMessage(unlinkError) }
     : query.unlinked === "1"
-      ? { tone: "info" as const, text: "File unlinked." }
+      ? { tone: "info" as const, text: "File unlinked. It’s still in Google Drive." }
       : undefined;
 
   return <FilesPage data={data} notice={notice} />;

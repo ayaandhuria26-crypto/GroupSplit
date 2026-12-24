@@ -1,26 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --surface: #ffffff;
-  --foreground: #0f172a;
-  --muted: #475569;
-  --border: #e2e8f0;
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
-  --accent-soft: #eef2ff;
+  color-scheme: light dark;
+
+  --background: #ffffff;
+  --surface: #f4f4f2;
+  --foreground: #17171a;
+  --muted: #5a5a61;
+  --border: #dededa;
+  --input: #85858c;
+
+  /* The coloured strip at the top of every page. */
+  --band: #ffd61f;
+  --band-foreground: #17171a;
+  --band-muted: #4b4210;
+
+  /* Main buttons, and the soft yellow behind selected things. */
+  --primary: #17171a;
+  --primary-foreground: #ffffff;
+  --highlight: #fff1a8;
+  --ring: #17171a;
+
+  --good: #0a7043;
+  --bad: #ba241b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b1120;
-    --surface: #111a2e;
-    --foreground: #e2e8f0;
-    --muted: #94a3b8;
-    --border: #1e293b;
-    --accent: #818cf8;
-    --accent-foreground: #0b1120;
-    --accent-soft: #1e1b4b;
+    --background: #161618;
+    --surface: #212125;
+    --foreground: #f3f3f0;
+    --muted: #ababb3;
+    --border: #37373d;
+    --input: #80808a;
+
+    --band: #26262b;
+    --band-foreground: #f3f3f0;
+    --band-muted: #b9b9c1;
+
+    --primary: #ffd61f;
+    --primary-foreground: #17171a;
+    --highlight: #39352a;
+    --ring: #ffd61f;
+
+    --good: #5fd39b;
+    --bad: #ff8f85;
   }
 }
 
@@ -30,13 +54,112 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent-soft: var(--accent-soft);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-input: var(--input);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-highlight: var(--highlight);
+  --color-ring: var(--ring);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-brand: #ffd61f;
+  --color-ink: #17171a;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+/* Everyone in a group gets one highlighter colour, in the order they joined.
+   Neighbouring colours were checked for the common kinds of colour blindness,
+   in light and dark. */
+.person-1 { --person: #3d86ff; }
+.person-2 { --person: #f0609e; }
+.person-3 { --person: #8a6cf0; }
+.person-4 { --person: #10a565; }
+.person-5 { --person: #e8720f; }
+.person-6 { --person: #13a3b8; }
+.person-none { --person: #8b8b93; }
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #ffd61f;
+    color: #17171a;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* Wide, heavy letters for headings and the logo. */
+@utility display {
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* Text marked with someone's highlighter. */
+@utility marked {
+  background-color: color-mix(in oklab, var(--person) 36%, var(--background));
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 3px;
+  padding: 0.12em 0.18em;
+}
+
+/* The highlighter drawing across the sample essay on the front page. */
+@media (prefers-reduced-motion: no-preference) {
+  .sweep {
+    background-color: transparent;
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--person) 36%, var(--background)),
+      color-mix(in oklab, var(--person) 36%, var(--background))
+    );
+    background-repeat: no-repeat;
+    animation: sweep 0.7s ease-out both;
+  }
+
+  @keyframes sweep {
+    from {
+      background-size: 0% 100%;
+    }
+    to {
+      background-size: 100% 100%;
+    }
+  }
+}
+
+/* The highlighter behind the front page's text box. Unlike "marked" it takes up
+   no room, so every word stays exactly under the one being typed. */
+@utility marked-behind {
+  --mark: color-mix(in oklab, var(--person) 36%, var(--background));
+  background-color: var(--mark);
+  box-shadow: 0.09em 0 var(--mark), -0.09em 0 var(--mark);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-block: 0.06em;
+}
+
+/* A sentence two people share: one colour on top, the other below. */
+@utility marked-half {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--other-person) 36%, var(--background)) 50%,
+    color-mix(in oklab, var(--person) 36%, var(--background)) 50%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 3px;
+  padding: 0.12em 0.18em;
 }

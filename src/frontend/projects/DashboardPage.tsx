@@ -1,160 +1,144 @@
 import Link from "next/link";
-import type { Dashboard, DashboardProject, UpcomingTask } from "@/middle/projects/types";
-import { AppShell } from "@/frontend/shared/AppShell";
-import { DueBadge } from "@/frontend/shared/DueBadge";
-import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
-import { ProgressBar, StatusBadge } from "./ProjectBits";
+import type { ReactNode } from "react";
+import type { Dashboard } from "@/middle/projects/types";
+import { AppShell, PageTitle } from "@/frontend/shared/AppShell";
+import { GoogleDriveIcon } from "@/frontend/shared/brandIcons";
+import { dueCountdown } from "@/frontend/shared/dueCountdown";
+import { PlusIcon } from "@/frontend/shared/icons";
+import { Notice } from "@/frontend/shared/Notice";
+import { primaryButton, secondaryButton, sectionHeading, textLink } from "@/frontend/shared/styles";
+import { ComingUp } from "./dashboard/ComingUp";
+import { FirstProject } from "./dashboard/FirstProject";
+import { ProjectFolder } from "./dashboard/ProjectFolder";
 
-export function DashboardPage({ dashboard }: { dashboard: Dashboard }) {
-  const greeting = dashboard.firstName ? `Hi, ${dashboard.firstName}` : "Your projects";
+export function DashboardPage({ dashboard, done }: { dashboard: Dashboard; done: string | null }) {
+  const { projects, drive } = dashboard;
+  const isNew = projects.length === 0;
 
   return (
-    <AppShell>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{greeting}</h1>
-          <p className="mt-1 text-muted">{summaryLine(dashboard)}</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Link href="/projects/new" className={primaryButton}>
-            New project
-          </Link>
-          <Link href="/join" className={secondaryButton}>
-            Join with a code
-          </Link>
-        </div>
+    <AppShell
+      band={
+        <PageTitle
+          title={dashboard.firstName ? `Hi, ${dashboard.firstName}` : "Your projects"}
+          lead={<span className="line-clamp-3">{whatsNext(dashboard)}</span>}
+          actions={
+            !isNew && (
+              <>
+                <Link href="/projects/new" className={primaryButton}>
+                  <PlusIcon />
+                  New project
+                </Link>
+                <Link href="/join" className={secondaryButton}>
+                  Join with a code
+                </Link>
+              </>
+            )
+          }
+        />
+      }
+    >
+      <div className="grid gap-3 not-empty:mb-10">
+        {done && <Notice tone="success">{done}</Notice>}
+        {!isNew && drive !== null && drive !== "ok" && <DriveBanner state={drive} />}
+        {dashboard.awaitingMyAgreement > 0 && <AgreementBanner dashboard={dashboard} />}
       </div>
 
-      <div className="mt-6 grid gap-3">
-        {dashboard.driveConnected === false && <DriveBanner />}
-        {dashboard.awaitingMyAgreement > 0 && <AgreementBanner count={dashboard.awaitingMyAgreement} />}
-      </div>
-
-      {dashboard.projects.length === 0 ? (
-        <EmptyState />
+      {isNew ? (
+        <FirstProject />
       ) : (
-        <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_18rem] lg:items-start">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <section aria-labelledby="projects-heading">
-            <h2 id="projects-heading" className="text-lg font-semibold">
+            <h2 id="projects-heading" className={sectionHeading}>
               Projects
             </h2>
-            <ul className="mt-3 grid gap-3">
-              {dashboard.projects.map((project) => (
+            <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+              {projects.map((project) => (
                 <li key={project.id}>
-                  <ProjectCard project={project} />
+                  <ProjectFolder project={project} />
                 </li>
               ))}
             </ul>
           </section>
 
-          <UpcomingSection tasks={dashboard.upcoming} />
+          <ComingUp tasks={dashboard.upcoming} calendar={dashboard.calendar} />
         </div>
       )}
     </AppShell>
   );
 }
 
-function summaryLine(dashboard: Dashboard): string {
-  const active = dashboard.projects.filter((project) => project.status === "active").length;
-  const open = dashboard.projects.reduce((sum, project) => sum + project.counts.myOpen, 0);
-  if (dashboard.projects.length === 0) return "Start a project or join your group's.";
+// The one thing worth knowing first.
+function whatsNext({ projects, upcoming }: Dashboard): string {
+  if (projects.length === 0) return "Everything here starts with a project.";
 
-  const projects = `${active} active ${active === 1 ? "project" : "projects"}`;
-  const tasks = open === 0 ? "no open tasks" : `${open} open ${open === 1 ? "task" : "tasks"} for you`;
-  return `${projects} · ${tasks}`;
+  const [next] = upcoming;
+  if (next?.dueDate) return `“${next.title}” is ${dueCountdown(next.dueDate).text.toLowerCase()}.`;
+  if (upcoming.length === 0) return "You have no open tasks.";
+  return upcoming.length === 1 ? "You have 1 open task." : `You have ${upcoming.length} open tasks.`;
 }
 
-function DriveBanner() {
+const DRIVE_BANNERS = {
+  not_connected: {
+    title: "Google Drive isn’t connected.",
+    body: "Connect it so the docs you link can count toward your work.",
+    action: "Connect Drive",
+  },
+  expiring: {
+    title: "Your Google Drive connection runs out soon.",
+    body: "Reconnect so the files you linked stay tracked.",
+    action: "Reconnect Drive",
+  },
+  expired: {
+    title: "Your Google Drive connection has probably run out.",
+    body: "Files you linked may not be tracked until you reconnect.",
+    action: "Reconnect Drive",
+  },
+};
+
+function DriveBanner({ state }: { state: keyof typeof DRIVE_BANNERS }) {
+  const { title, body, action } = DRIVE_BANNERS[state];
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+    <Banner icon={<GoogleDriveIcon className="h-8 w-8 shrink-0" />}>
       <p>
-        <span className="font-medium">Google Drive isn&apos;t connected.</span> Connect it so the docs you link can count
-        toward your work.
+        <span className="font-bold">{title}</span> {body}
       </p>
-      <Link href="/connectors" className="shrink-0 font-medium underline underline-offset-4">
-        Connect Drive
+      <Link href="/connectors" className={bannerLink}>
+        {action}
       </Link>
-    </div>
+    </Banner>
   );
 }
 
-function AgreementBanner({ count }: { count: number }) {
-  return (
-    <p className="rounded-xl border border-border bg-accent-soft px-4 py-3 text-sm">
-      <span className="font-medium">
-        {count} {count === 1 ? "task needs" : "tasks need"} your agreement.
-      </span>{" "}
-      Open a project&apos;s tasks to agree to the split.
-    </p>
-  );
-}
-
-function ProjectCard({ project }: { project: DashboardProject }) {
-  const { counts } = project;
-  const details = [
-    project.className,
-    `${project.memberCount} ${project.memberCount === 1 ? "member" : "members"}`,
-    counts.myOpen > 0 ? `${counts.myOpen} open for you` : null,
-  ].filter(Boolean);
+function AgreementBanner({ dashboard }: { dashboard: Dashboard }) {
+  const count = dashboard.awaitingMyAgreement;
+  const waiting = dashboard.projects.filter((project) => project.status === "active" && project.counts.awaitingMyAgreement > 0);
 
   return (
-    <Link
-      href={`/projects/${project.id}`}
-      className="block rounded-xl border border-border bg-surface p-5 transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 font-semibold break-words">{project.name}</h3>
-        {project.status === "active" ? (
-          project.dueDate && <DueBadge dueDate={project.dueDate} />
-        ) : (
-          <StatusBadge status={project.status} />
-        )}
-      </div>
-      <p className="mt-1 text-sm text-muted">{details.join(" · ")}</p>
-      <ProgressBar done={counts.done} total={counts.total} className="mt-4" />
-    </Link>
-  );
-}
-
-function UpcomingSection({ tasks }: { tasks: UpcomingTask[] }) {
-  return (
-    <section aria-labelledby="upcoming-heading">
-      <h2 id="upcoming-heading" className="text-lg font-semibold">
-        Your next tasks
-      </h2>
-      {tasks.length === 0 ? (
-        <p className="mt-3 rounded-xl border border-dashed border-border bg-surface p-4 text-sm text-muted">
-          Nothing assigned to you right now.
-        </p>
-      ) : (
-        <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-surface">
-          {tasks.map((task) => (
-            <li key={task.id}>
-              <Link
-                href={`/projects/${task.projectId}/tasks`}
-                className="block px-4 py-3 transition-colors hover:bg-accent-soft"
-              >
-                <p className="truncate font-medium">{task.title}</p>
-                <div className="mt-1 flex items-center justify-between gap-2 text-sm text-muted">
-                  <span className="truncate">{task.projectName}</span>
-                  {task.dueDate && <DueBadge dueDate={task.dueDate} compact />}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function EmptyState() {
-  return (
-    <section className="mt-10 rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-      <h2 className="text-lg font-semibold">No projects yet</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-        Start a project and share the invite link with your group, or join one with the code a teammate sent you.
+    <Banner>
+      <p>
+        <span className="font-bold">
+          {count} {count === 1 ? "task needs" : "tasks need"} your agreement.
+        </span>{" "}
+        The split counts once the whole group agrees.
       </p>
-    </section>
+      <span className="flex min-w-0 flex-wrap gap-x-5">
+        {waiting.map((project) => (
+          <Link key={project.id} href={`/projects/${project.id}/tasks?show=agree`} className={bannerLink}>
+            <span className="truncate">{project.name}</span>
+          </Link>
+        ))}
+      </span>
+    </Banner>
+  );
+}
+
+const bannerLink = `${textLink} inline-flex min-h-11 max-w-full shrink-0 items-center`;
+
+function Banner({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-4 rounded-xl bg-highlight px-5 py-3">
+      {icon}
+      <div className="flex min-w-0 flex-1 flex-col gap-x-6 sm:flex-row sm:items-center sm:justify-between">{children}</div>
+    </div>
   );
 }

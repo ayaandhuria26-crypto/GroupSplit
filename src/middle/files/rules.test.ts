@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   canUnlink,
+  checkFileName,
   checkLinkable,
   fileKind,
+  isFileKind,
   isUnlinkFailure,
   isValidDriveFileId,
-  linkFailureMessage,
+  mimeTypeFor,
   openInGoogleUrl,
+  pickedFileIds,
 } from "./rules";
 
 const DOC = "application/vnd.google-apps.document";
@@ -23,6 +26,13 @@ describe("fileKind", () => {
     expect(fileKind("application/pdf")).toBeNull();
     expect(fileKind(null)).toBeNull();
     expect(fileKind("")).toBeNull();
+    expect(fileKind("constructor")).toBeNull();
+  });
+
+  it("matches the type a new file is made with", () => {
+    expect(fileKind(mimeTypeFor("document"))).toBe("document");
+    expect(fileKind(mimeTypeFor("presentation"))).toBe("presentation");
+    expect(isFileKind("spreadsheet")).toBe(false);
   });
 });
 
@@ -50,6 +60,35 @@ describe("isValidDriveFileId", () => {
     expect(isValidDriveFileId("abc def ghi jkl")).toBe(false);
     expect(isValidDriveFileId(42)).toBe(false);
     expect(isValidDriveFileId(undefined)).toBe(false);
+  });
+});
+
+describe("pickedFileIds", () => {
+  const id = (n: number) => `drive-file-id-${n}`;
+
+  it("accepts up to 10 ids and drops repeats", () => {
+    expect(pickedFileIds([id(1), id(2), id(1)])).toEqual([id(1), id(2)]);
+    expect(pickedFileIds(Array.from({ length: 10 }, (_, n) => id(n)))).toHaveLength(10);
+  });
+
+  it("refuses the whole list when anything is off", () => {
+    expect(pickedFileIds([])).toBeNull();
+    expect(pickedFileIds("drive-file-id-1")).toBeNull();
+    expect(pickedFileIds([id(1), "../../etc/passwd"])).toBeNull();
+    expect(pickedFileIds(Array.from({ length: 11 }, (_, n) => id(n)))).toBeNull();
+  });
+});
+
+describe("checkFileName", () => {
+  it("tidies up spaces", () => {
+    expect(checkFileName("  Volcano \n poster ")).toEqual({ ok: true, name: "Volcano poster" });
+  });
+
+  it("asks for a name, and for a shorter one", () => {
+    expect(checkFileName("   ")).toMatchObject({ ok: false, error: expect.stringContaining("name") });
+    expect(checkFileName(null)).toMatchObject({ ok: false });
+    expect(checkFileName("x".repeat(200))).toMatchObject({ ok: true });
+    expect(checkFileName("x".repeat(201))).toMatchObject({ ok: false, error: expect.stringContaining("200") });
   });
 });
 
@@ -94,15 +133,11 @@ describe("canUnlink", () => {
   });
 });
 
-describe("messages", () => {
-  it("has a plain-language message for every failure", () => {
-    expect(linkFailureMessage("cannot_edit")).toMatch(/edit access/);
-    expect(linkFailureMessage("reconnect")).toMatch(/Reconnect/);
-  });
-
-  it("recognises unlink failure codes from the URL", () => {
+describe("isUnlinkFailure", () => {
+  it("recognises only our own codes in the URL", () => {
     expect(isUnlinkFailure("has_history")).toBe(true);
     expect(isUnlinkFailure("<script>")).toBe(false);
+    expect(isUnlinkFailure("constructor")).toBe(false);
     expect(isUnlinkFailure(undefined)).toBe(false);
   });
 });

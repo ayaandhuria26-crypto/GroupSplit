@@ -67,6 +67,9 @@ export async function loadLatestSnapshotText(itemId: string): Promise<string | n
 
 export async function recordSnapshotCheck(input: {
   itemId: string;
+  // The file time this check started from. If another run has saved since, the
+  // database ignores this one.
+  expectedModifiedAt: string | null;
   checkedAt: string;
   fileModifiedAt: string;
   title: string;
@@ -79,6 +82,7 @@ export async function recordSnapshotCheck(input: {
 }): Promise<void> {
   const { error } = await createSupabaseAdminClient().rpc("record_snapshot_check", {
     p_linked_item_id: input.itemId,
+    p_expected_modified_at: input.expectedModifiedAt,
     p_checked_at: input.checkedAt,
     p_file_modified_at: input.fileModifiedAt,
     p_title: input.title,

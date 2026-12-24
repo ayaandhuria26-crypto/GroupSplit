@@ -1,22 +1,34 @@
 // Shared class lists so buttons and inputs look the same on every screen.
 
-export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 font-medium text-accent-foreground " +
-  "transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
+const button =
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,opacity] " +
   "disabled:cursor-not-allowed disabled:opacity-60";
 
-export const secondaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 font-medium " +
-  "transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-  "disabled:cursor-not-allowed disabled:opacity-60";
+const large = "min-h-12 px-5 py-2.5";
+const small = "min-h-11 px-4 py-2 text-sm";
+
+const filled = "bg-primary text-primary-foreground hover:opacity-85";
+const outlined = "border-2 border-current bg-transparent hover:bg-current/10";
+const danger = "bg-[#c0261c] text-white hover:opacity-85";
+
+export const primaryButton = `${button} ${large} ${filled}`;
+export const secondaryButton = `${button} ${large} ${outlined}`;
+export const smallPrimaryButton = `${button} ${small} ${filled}`;
+export const smallButton = `${button} ${small} bg-surface hover:bg-border`;
+// Only for the last step of something that can't be undone.
+export const dangerButton = `${button} ${small} ${danger}`;
+
+// One line in a Menu.
+export const menuItem =
+  "flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-surface";
+
+export const textLink = "font-semibold underline decoration-2 underline-offset-4 hover:decoration-4";
 
 export const textInput =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-base " +
-  "focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent/30 " +
-  "aria-invalid:border-red-500";
+  "min-h-12 w-full rounded-lg border-2 border-input bg-background px-3.5 py-2.5 text-base placeholder:text-muted " +
+  "focus:border-foreground focus:outline-3 focus:outline-offset-0 focus:outline-brand aria-invalid:border-bad";
 
-export const fieldError = "mt-1.5 text-sm text-red-600 dark:text-red-400";
+export const fieldLabel = "block font-semibold";
+export const fieldError = "mt-1.5 text-sm font-medium text-bad";
 
-export const errorBanner =
-  "rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 " +
-  "dark:border-red-900 dark:bg-red-950/50 dark:text-red-200";
+export const sectionHeading = "display text-2xl";

@@ -19,6 +19,8 @@ export type Task = {
   dueDate: string | null;
   status: TaskStatus;
   agreedBy: string[];
+  // Goes up when something people agree to changes.
+  agreementVersion: number;
   completedAt: string | null;
   createdAt: string;
 };
@@ -32,6 +34,7 @@ export type TaskProject = {
   id: string;
   name: string;
   status: "active" | "submitted" | "archived";
+  creatorId: string | null;
   members: JoinedMember[];
 };
 
@@ -63,6 +66,7 @@ type ProjectRow = {
   id: string;
   name: string;
   status: TaskProject["status"];
+  created_by: string | null;
   members: { user_id: string | null; joined_at: string | null; created_at: string; profile: { name: string } | null }[];
 };
 
@@ -70,7 +74,7 @@ type ProjectRow = {
 export async function findTaskProject(supabase: SupabaseClient, projectId: string): Promise<TaskProject | null> {
   const { data, error } = await supabase
     .from("projects")
-    .select("id, name, status, members(user_id, joined_at, created_at, profile:profiles(name))")
+    .select("id, name, status, created_by, members(user_id, joined_at, created_at, profile:profiles(name))")
     .eq("id", projectId)
     .maybeSingle<ProjectRow>();
 
@@ -85,7 +89,7 @@ export async function findTaskProject(supabase: SupabaseClient, projectId: strin
       name: member.profile?.name ?? "Unknown member",
     }));
 
-  return { id: data.id, name: data.name, status: data.status, members };
+  return { id: data.id, name: data.name, status: data.status, creatorId: data.created_by, members };
 }
 
 type TaskRow = {
@@ -98,13 +102,14 @@ type TaskRow = {
   due_date: string | null;
   status: TaskStatus;
   agreed_by: string[];
+  agreement_version: number;
   completed_at: string | null;
   created_at: string;
   owner: { name: string } | null;
 };
 
 const TASK_COLUMNS =
-  "id, title, description, size, size_source, owner_id, due_date, status, agreed_by, completed_at, created_at, " +
+  "id, title, description, size, size_source, owner_id, due_date, status, agreed_by, agreement_version, completed_at, created_at, " +
   "owner:profiles!tasks_owner_id_fkey(name)";
 
 function toTask(row: TaskRow): Task {
@@ -119,6 +124,7 @@ function toTask(row: TaskRow): Task {
     dueDate: row.due_date,
     status: row.status,
     agreedBy: row.agreed_by ?? [],
+    agreementVersion: row.agreement_version,
     completedAt: row.completed_at,
     createdAt: row.created_at,
   };
@@ -148,19 +154,25 @@ export async function findTask(supabase: SupabaseClient, projectId: string, task
   return data ? toTask(data) : null;
 }
 
-// Students can only propose group-agreed sizes; the database enforces this too.
-export async function createTask(supabase: SupabaseClient, projectId: string, input: TaskWrite): Promise<void> {
-  const { error } = await supabase.from("tasks").insert({
-    project_id: projectId,
-    title: input.title,
-    description: input.description,
-    size: input.size,
-    size_source: "group_agreed",
-    owner_id: input.ownerId,
-    due_date: input.dueDate,
-  });
+// Returns the new task's id. Students can only propose group-agreed sizes; the
+// database enforces this too.
+export async function createTask(supabase: SupabaseClient, projectId: string, input: TaskWrite): Promise<string> {
+  const { data, error } = await supabase
+    .from("tasks")
+    .insert({
+      project_id: projectId,
+      title: input.title,
+      description: input.description,
+      size: input.size,
+      size_source: "group_agreed",
+      owner_id: input.ownerId,
+      due_date: input.dueDate,
+    })
+    .select("id")
+    .single<{ id: string }>();
 
   if (error) fail("createTask", error);
+  return data.id;
 }
 
 export async function updateTask(
@@ -184,6 +196,26 @@ export async function updateTask(
 
   if (error) fail("updateTask", error);
   if (!data || data.length === 0) throw new TaskQueryError("updateTask: task not found", "P0002");
+}
+
+// Only works while nobody has the task, so two people tapping at the same moment
+// can't both get it. False means someone else was first.
+export async function takeTask(
+  supabase: SupabaseClient,
+  projectId: string,
+  taskId: string,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("tasks")
+    .update({ owner_id: userId })
+    .eq("project_id", projectId)
+    .eq("id", taskId)
+    .is("owner_id", null)
+    .select("id");
+
+  if (error) fail("takeTask", error);
+  return (data ?? []).length > 0;
 }
 
 export async function setTaskStatus(
@@ -215,8 +247,10 @@ export async function deleteTask(supabase: SupabaseClient, projectId: string, ta
   if (!data || data.length === 0) throw new TaskQueryError("deleteTask: task not found", "P0002");
 }
 
-export async function agreeToTask(supabase: SupabaseClient, taskId: string): Promise<void> {
-  const { error } = await supabase.rpc("agree_to_task", { p_task_id: taskId });
+// seenVersion is the version on the person's screen; the database refuses if the
+// task has changed since.
+export async function agreeToTask(supabase: SupabaseClient, taskId: string, seenVersion: number): Promise<void> {
+  const { error } = await supabase.rpc("agree_to_task", { p_task_id: taskId, p_seen_version: seenVersion });
   if (error) fail("agreeToTask", error);
 }
 
