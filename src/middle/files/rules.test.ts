@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { demoFileId } from "@/middle/demo/fileIds";
 import {
   canUnlink,
   checkFileName,
   checkLinkable,
+  closedProblem,
   fileKind,
   isFileKind,
   isUnlinkFailure,
   isValidDriveFileId,
+  linkedFileUrl,
   mimeTypeFor,
   openInGoogleUrl,
   pickedFileIds,
@@ -46,6 +49,13 @@ describe("openInGoogleUrl", () => {
 
   it("falls back to the Drive viewer and escapes the id", () => {
     expect(openInGoogleUrl(null, "a/b")).toBe("https://drive.google.com/file/d/a%2Fb/view");
+  });
+});
+
+describe("linkedFileUrl", () => {
+  it("opens a real file in Google, and has nothing to open for a file of a demo", () => {
+    expect(linkedFileUrl("document", "abc123XYZ_-")).toBe("https://docs.google.com/document/d/abc123XYZ_-/edit");
+    expect(linkedFileUrl("document", demoFileId("286fdbec-4f90-4160-97ff-58e13907319c"))).toBeNull();
   });
 });
 
@@ -133,9 +143,24 @@ describe("canUnlink", () => {
   });
 });
 
+describe("closedProblem", () => {
+  it("lets a real, open project change its files", () => {
+    expect(closedProblem({ status: "active", isDemo: false })).toBeNull();
+    expect(closedProblem({ status: "submitted", isDemo: false })).toBe("turned_in");
+    expect(closedProblem({ status: "archived", isDemo: false })).toBe("archived");
+  });
+
+  it("never lets a made-up project do that", () => {
+    expect(closedProblem({ status: "active", isDemo: true })).toBe("demo");
+    // Taking it back wouldn't help, so "turned in" isn't the reason to give.
+    expect(closedProblem({ status: "submitted", isDemo: true })).toBe("demo");
+  });
+});
+
 describe("isUnlinkFailure", () => {
   it("recognises only our own codes in the URL", () => {
     expect(isUnlinkFailure("has_history")).toBe(true);
+    expect(isUnlinkFailure("demo")).toBe(true);
     expect(isUnlinkFailure("<script>")).toBe(false);
     expect(isUnlinkFailure("constructor")).toBe(false);
     expect(isUnlinkFailure(undefined)).toBe(false);

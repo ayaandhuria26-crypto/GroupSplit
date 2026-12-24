@@ -22,7 +22,7 @@ export default async function Page({
   return (
     <ProjectSettingsPage
       settings={settings}
-      done={doneMessage(typeof done === "string" ? done : undefined)}
+      done={doneMessage(typeof done === "string" ? done : undefined, settings.status)}
       error={failedMessage(typeof error === "string" ? error : undefined)}
     />
   );

@@ -9,23 +9,23 @@ export function CountingRules() {
       </h2>
       <div className="mt-12 grid gap-12 sm:mt-16">
         <Rule title="Move a paragraph" result="Cut and paste changes nothing. Sam wrote it, so it stays Sam&rsquo;s.">
-          <span className="rounded-[3px] px-[0.18em] py-[0.12em] text-muted outline-2 outline-border outline-dashed">
+          <span className="rule-leaves person-3 rounded-[3px] px-[0.18em] py-[0.12em] text-muted outline-2 outline-border outline-dashed">
             By noon you couldn&rsquo;t see your own hand.
           </span>{" "}
           <Arrow />{" "}
-          <span className="person-3 marked">By noon you couldn&rsquo;t see your own hand.</span>
+          <Arrives color="person-3">By noon you couldn&rsquo;t see your own hand.</Arrives>
         </Rule>
         <Rule title="Type at the same time" result="Leo and Sam both typed here in the same two minutes, so each gets half. It never guesses.">
           <span className="person-2 [--other-person:var(--person)]">
-            <span className="person-3 marked-half">
-              Schools closed, and dust piled up until the trains couldn&rsquo;t run.
+            <span className="rule-shared person-3 marked-half">
+              <span className="pen">Schools closed, and dust piled up until the trains couldn&rsquo;t run.</span>
             </span>
           </span>
         </Rule>
         <Rule title="Delete a sentence" result="It stops counting. Put it back, and it&rsquo;s Maya&rsquo;s again.">
-          <del className="text-muted">Families hung wet sheets over their windows.</del>{" "}
+          <del className="rule-deleted person-1 text-muted">Families hung wet sheets over their windows.</del>{" "}
           <Arrow />{" "}
-          <span className="person-1 marked">Families hung wet sheets over their windows.</span>
+          <Arrives color="person-1">Families hung wet sheets over their windows.</Arrives>
         </Rule>
       </div>
     </section>
@@ -39,15 +39,24 @@ function Rule({ title, result, children }: { title: string; result: string; chil
         <h3 className="display text-2xl">{title}</h3>
         <p className="mt-2 text-lg text-muted">{result}</p>
       </div>
-      <p className="text-xl leading-loose sm:text-2xl sm:leading-loose">{children}</p>
+      <p className="rule-example text-xl leading-loose sm:text-2xl sm:leading-loose">{children}</p>
     </div>
   );
 }
 
 function Arrow() {
   return (
-    <span aria-hidden="true" className="text-muted">
+    <span aria-hidden="true" className="rule-arrow text-muted">
       &rarr;
+    </span>
+  );
+}
+
+// The sentence in its new place. The pen brings the words with it.
+function Arrives({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <span className={`rule-arrives marked ${color}`}>
+      <span className="pen">{children}</span>
     </span>
   );
 }

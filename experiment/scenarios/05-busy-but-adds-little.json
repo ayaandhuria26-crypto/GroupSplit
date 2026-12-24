@@ -1,0 +1,53 @@
+{
+  "id": "05-busy-but-adds-little",
+  "title": "Very active, but adds little",
+  "about": "D is in the Doc every day, makes words bold, swaps a word here and there and talks more than anyone, but adds two short sentences. Being busy should not look like work.",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Writes about yeast.",
+    "B": "Explains gluten. Doesn't talk much.",
+    "C": "Explains what the oven does.",
+    "D": "Always there, always talking. Changes the looks of the text and single words, sometimes while somebody else is typing."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 20, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain what yeast does", "owner": "A", "size": "Moderate", "writing": true, "minutes": 40, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain gluten", "owner": "B", "size": "Complex", "writing": true, "minutes": 56, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Explain what happens in the oven", "owner": "C", "size": "Complex", "writing": true, "minutes": 52, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Write about breads without yeast", "owner": "D", "size": "Moderate", "writing": true, "minutes": 12, "due_day": 4, "done_day": null }
+  ],
+  "ratings": { "A": "goes by talk", "B": "fair", "C": "kind", "D": "friend of A" },
+  "communication": { "A": "active", "B": "quiet", "C": "active", "D": "talkative" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@bread/title", "@bread/intro"] }],
+      [{ "who": "D", "bold": "Why Bread Rises" }],
+      [{ "who": "D", "change": "twice as big", "to": "two times as big" }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@bread/yeast" },
+       { "who": "D", "italic": "Add a tiny amount of yeast" }],
+      [{ "who": "A", "write": "@bread/warm" }],
+      [{ "who": "D", "change": "a relative of mushrooms", "to": "related to mushrooms" }],
+      [{ "who": "D", "underline": "Why Bread Rises" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@bread/gluten1" }],
+      [{ "who": "B", "write": "@bread/gluten2" },
+       { "who": "D", "change": "It looks like magic", "to": "It seems like magic" }],
+      [{ "who": "D", "bold": "What holds them is gluten" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@bread/oven1" }],
+      [{ "who": "C", "write": "@bread/oven2" },
+       { "who": "D", "change": "a bit like chewing gum", "to": "just like chewing gum" }],
+      [{ "who": "D", "write": "@bread/flat" }]
+    ],
+    "5": [
+      [{ "who": "D", "italic": "oven spring" }],
+      [{ "who": "D", "change": "a firm sponge", "to": "a solid sponge" }],
+      [{ "who": "A", "change": "Bakers use this on purpose", "to": "Bakers make use of this" }]
+    ]
+  }
+}

@@ -1,12 +1,14 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { makeLinkedFile } from "@/middle/files/actions";
 import type { NewFileResult } from "@/middle/files/linking";
 import { FILE_NAME_MAX, type FileKind } from "@/middle/files/rules";
 import { GoogleDocsIcon, GoogleSlidesIcon } from "@/frontend/shared/brandIcons";
 import { ChevronDownIcon } from "@/frontend/shared/icons";
 import { fieldLabel, primaryButton, textInput } from "@/frontend/shared/styles";
+import { animate } from "./animate";
 import { MadeFile } from "./MadeFile";
 import { Problem, type ProblemInfo } from "./Problem";
 
@@ -23,22 +25,36 @@ type Props = { projectId: string; suggestedName: string; connectHref: string };
 
 export function NewGoogleFile(props: Props) {
   const [openKind, setOpenKind] = useState<FileKind | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // The row below the form would jump to its new place. It slides there instead,
+  // at the same speed as the form rolls out (transitions.css, "Files").
+  function toggle(kind: FileKind) {
+    const lastRow = list.current!.lastElementChild as HTMLElement;
+    const before = lastRow.offsetTop;
+    flushSync(() => setOpenKind(openKind === kind ? null : kind));
+    const moved = before - lastRow.offsetTop;
+    animate(lastRow, [{ transform: `translateY(${moved}px)` }, { transform: "none" }], {
+      duration: 160,
+      easing: "ease-out",
+    });
+  }
 
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <ul ref={list} className="border-b border-border">
       {OPTIONS.map(({ kind, label, Icon }) => {
         const open = openKind === kind;
         return (
-          <li key={kind}>
+          <li key={kind} className="border-t border-border">
             <button
               type="button"
               aria-expanded={open}
-              onClick={() => setOpenKind(open ? null : kind)}
+              onClick={() => toggle(kind)}
               className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left font-semibold hover:underline"
             >
               <Icon className="h-8" />
               <span className="flex-1">{label}</span>
-              <ChevronDownIcon className={`h-5 w-5 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+              <ChevronDownIcon className={`h-5 w-5 text-muted motion-safe:transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
             {open && <NewFileForm kind={kind} {...props} />}
           </li>
@@ -80,7 +96,7 @@ function NewFileForm({ kind, projectId, suggestedName, connectHref }: Props & { 
   }
 
   return (
-    <form onSubmit={make} className="pb-5" noValidate>
+    <form onSubmit={make} className="rolls-out pb-5" noValidate>
       <label htmlFor={`${id}-name`} className={fieldLabel}>
         Name
       </label>

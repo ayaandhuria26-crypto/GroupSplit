@@ -1,0 +1,20 @@
+/* The title you jump to on the help and privacy pages gets marked. A question
+   stays marked, like without movement. A section is only marked for a moment. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .info-question:target > h3 > a,
+  .info-section:target > h2 > span {
+    background: linear-gradient(var(--highlight), var(--highlight)) no-repeat;
+    animation: stroke 0.6s ease-out;
+  }
+  .info-section:target > h2 > span {
+    background-size: 0% 100%;
+    animation: mark-for-a-moment 1.8s ease-in-out;
+  }
+}
+
+@keyframes mark-for-a-moment {
+  33%,
+  67% {
+    background-size: 100% 100%;
+  }
+}

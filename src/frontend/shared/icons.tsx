@@ -21,7 +21,7 @@ function Icon({ children, className = "h-5 w-5" }: { children: ReactNode; classN
 type IconProps = { className?: string };
 
 export const PlusIcon = (props: IconProps) => <Icon {...props}><path d="M12 5v14M5 12h14" /></Icon>;
-export const CheckIcon = (props: IconProps) => <Icon {...props}><path d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
+export const CheckIcon = (props: IconProps) => <Icon {...props}><path className="tick" d="m5 12.5 4.5 4.5L19 7.5" /></Icon>;
 export const ArrowLeftIcon = (props: IconProps) => <Icon {...props}><path d="M19 12H5m6-6-6 6 6 6" /></Icon>;
 export const ArrowRightIcon = (props: IconProps) => <Icon {...props}><path d="M5 12h14m-6-6 6 6-6 6" /></Icon>;
 export const ChevronDownIcon = (props: IconProps) => <Icon {...props}><path d="m6 9 6 6 6-6" /></Icon>;

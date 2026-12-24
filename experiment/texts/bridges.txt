@@ -1,0 +1,44 @@
+[title]
+How Bridges Carry Weight
+
+[intro]
+Every bridge has the same job. It has to hold its own weight, the weight of everything that
+crosses it, and sometimes the push of the wind. What changes is the way it sends all that weight
+into the ground. In this report we compare three kinds of bridges and test two of them with
+nothing but paper.
+
+[forces]
+Two forces are at work in every bridge. Compression pushes a material together, like when you
+sit on a cushion. Tension pulls it apart, like a rope in a tug of war. Stone and concrete are
+very good at being pushed, but they crack when they are pulled. Steel can take a strong pull.
+Engineers choose the material by asking which force will act on each part of the bridge.
+
+[beam]
+The simplest bridge is a beam, for example a log across a stream. When someone stands in the
+middle, the top of the log gets pushed together and the bottom gets pulled apart. The longer
+the log, the more it bends, and at some point it breaks. That is why long beam bridges stand on
+many pillars, like the ones you can see on almost every highway.
+
+[arch]
+An arch works in a different way. The stones in the curve lean on each other, so the weight
+travels along the curve and into the ground on both sides. Nothing is pulled, everything is
+pushed, which is perfect for stone. The Romans understood this very well. Some of their arch
+bridges are 2,000 years old, and people still walk across them today.
+
+[test]
+We tested the shapes with a sheet of paper and two piles of books. A flat sheet held only two
+coins before it fell. When we folded the same sheet back and forth like a fan, it held 31 coins.
+When we bent it into an arch between the books and laid a second sheet on top, it held 14. The
+paper was always the same. Only the shape was different.
+
+[famous]
+The Golden Gate Bridge in San Francisco is a suspension bridge. Its road hangs from two thick
+cables, and the cables hang over two towers. The towers are pushed down and the cables are
+pulled tight. Each big cable is made of more than 27,000 thin wires. When the bridge opened in
+1937, its middle part was the longest in the world, at 1,280 meters.
+
+[end]
+Our test and our research say the same thing. A bridge is not strong because it is heavy, but
+because its shape sends the weight to the right place. A beam bends, an arch pushes, and a
+suspension bridge pulls. Whoever plans a bridge has to know the ground, the distance and the
+load first, and only then can they pick the shape.

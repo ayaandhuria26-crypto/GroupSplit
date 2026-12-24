@@ -14,14 +14,14 @@ export function TypoExample() {
   return (
     <WritingExample result="Maya still has all 12 words. Leo gets 1 edited word, the underlined one.">
       <Turn name="Maya" color={MAYA} did="writes">
-        <span className="marked">By 1935 the dust had reached Washinton and nobody could ignore it.</span>
+        <Marked>By 1935 the dust had reached Washinton and nobody could ignore it.</Marked>
       </Turn>
       <Turn name="Leo" color={LEO} did="fixes a word">
-        <span className={`${MAYA} marked`}>
+        <Marked by={MAYA}>
           By 1935 the dust had reached{" "}
           <span className={`${LEO} underline decoration-(--person) decoration-4 underline-offset-4`}>Washington</span> and
           nobody could ignore it.
-        </span>
+        </Marked>
       </Turn>
     </WritingExample>
   );
@@ -31,11 +31,11 @@ export function RewriteExample() {
   return (
     <WritingExample result="Leo wrote 8 of the words. &ldquo;The dust&rdquo; is still Maya&rsquo;s.">
       <Turn name="Maya" color={MAYA} did="writes">
-        <span className="marked">The dust was really bad for farms.</span>
+        <Marked>The dust was really bad for farms.</Marked>
       </Turn>
       <Turn name="Leo" color={LEO} did="rewrites most of it">
-        <span className={`${MAYA} marked`}>The dust</span>{" "}
-        <span className="marked">choked cattle, killed crops and made people sick.</span>
+        <Marked by={MAYA}>The dust</Marked>{" "}
+        <Marked>choked cattle, killed crops and made people sick.</Marked>
       </Turn>
     </WritingExample>
   );
@@ -50,7 +50,7 @@ function WritingExample({ result, children }: { result: ReactNode; children: Rea
   );
 }
 
-// `color` also reaches the sentence, so a plain "marked" is in this person's colour.
+// `color` also reaches the sentence, so a plain <Marked> is in this person's colour.
 function Turn({ name, color, did, children }: { name: string; color: string; did: string; children: ReactNode }) {
   return (
     <div className={color}>
@@ -60,6 +60,15 @@ function Turn({ name, color, did, children }: { name: string; color: string; did
       </p>
       <p className="mt-1.5 text-lg leading-loose">{children}</p>
     </div>
+  );
+}
+
+// A pen marks the words while you scroll, like in the report.
+function Marked({ by = "", children }: { by?: string; children: ReactNode }) {
+  return (
+    <span className={`marked sweep-view ${by}`}>
+      <span className="pen">{children}</span>
+    </span>
   );
 }
 

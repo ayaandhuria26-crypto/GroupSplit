@@ -91,6 +91,8 @@ export async function completeGoogleSignIn(options: {
   if (error || !data.user) return { ok: false, reason: "exchange_failed", next: pending.next };
 
   if (options.driveSkippedBy === data.user.id) return { ok: true, redirectTo: pending.next };
+  // A teacher who opens a group's link has no files to connect.
+  if (pending.next.startsWith("/t/")) return { ok: true, redirectTo: pending.next };
 
   const connection = await getGoogleConnection(data.user.id);
   return { ok: true, redirectTo: connection ? pending.next : withNext("/onboarding", pending.next) };

@@ -9,10 +9,10 @@ export function InfoSection({ id, title, children }: { id: string; title: string
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="mb-16 scroll-mt-8 border-t-4 border-foreground pt-6 text-[1.0625rem] leading-7 text-pretty"
+      className="info-section mb-16 scroll-mt-8 border-t-4 border-foreground pt-6 text-[1.0625rem] leading-7 text-pretty"
     >
       <h2 id={`${id}-heading`} className="display text-3xl sm:text-4xl">
-        {title}
+        <span>{title}</span>
       </h2>
       {children}
       <a

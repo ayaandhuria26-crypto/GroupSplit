@@ -1,0 +1,49 @@
+{
+  "id": "23-text-deleted-later",
+  "title": "Text that gets deleted later",
+  "about": "B writes two paragraphs about animals. On day 4 the group decides to write only about plants, and A takes them out. B did the work, but it isn't in the Doc any more. Nobody should be placed below the fair range.",
+  "half": "second",
+  "days": 6,
+  "members": {
+    "A": "Writes the beginning, the ending and the part about cactuses.",
+    "B": "Writes about animals, and after that about deep roots.",
+    "C": "Writes about seeds. Doesn't talk much.",
+    "D": "Writes about how plants save water. Says nothing in the group."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 22, "due_day": 6, "done_day": 6 },
+    { "id": "T2", "title": "Write about cactuses", "owner": "A", "size": "Moderate", "writing": true, "minutes": 35, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Write about the animals of the desert", "owner": "B", "size": "Moderate", "writing": true, "minutes": 34, "due_day": 2, "done_day": 2 },
+    { "id": "T4", "title": "Write about trees with deep roots", "owner": "B", "size": "Moderate", "writing": true, "minutes": 18, "due_day": 5, "done_day": 5 },
+    { "id": "T5", "title": "Write about seeds that wait for rain", "owner": "C", "size": "Complex", "writing": true, "minutes": 49, "due_day": 4, "done_day": 3 },
+    { "id": "T6", "title": "Explain how plants save water", "owner": "D", "size": "Complex", "writing": true, "minutes": 47, "due_day": 6, "done_day": 6 }
+  ],
+  "ratings": { "A": "fair", "B": "fair", "C": "kind", "D": "fair" },
+  "communication": { "A": "active", "B": "active", "C": "quiet", "D": "silent" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@deserts/title", "@deserts/intro"] }],
+      [{ "who": "B", "write": "@deserts/animals1" }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@deserts/cactus" }],
+      [{ "who": "B", "write": "@deserts/animals2" }]
+    ],
+    "3": [
+      [{ "who": "C", "write": "@deserts/seeds1" }],
+      [{ "who": "C", "write": "@deserts/seeds2" }]
+    ],
+    "4": [
+      [{ "who": "A", "delete": "Animals need tricks too" }],
+      [{ "who": "A", "delete": "The desert tortoise" }]
+    ],
+    "5": [
+      [{ "who": "B", "write": "@deserts/mesquite", "after": "A cactus is a water tank" }],
+      [{ "who": "D", "write": "@deserts/night" }]
+    ],
+    "6": [
+      [{ "who": "D", "write": "@deserts/wax" }],
+      [{ "who": "A", "write": "@deserts/end" }]
+    ]
+  }
+}

@@ -135,7 +135,7 @@ export function TaskActionForm({
   className,
   children,
 }: {
-  run: "agree" | "agree-all" | "withdraw" | "take" | "status" | "delete";
+  run: "agree" | "agree-all" | "auto-split" | "withdraw" | "take" | "status" | "delete";
   projectId: string;
   taskId?: string;
   className?: string;

@@ -24,11 +24,8 @@ def task_shares(tasks, members, late_credit=0.5):
     return to_shares(earned, members)
 
 
-def peer_shares(ratings, members):
-    # With 2 people, each could only give the other all 100 points.
-    if len(members) < 3:
-        return None
-
+def split_points(ratings, members):
+    """What each person gave their teammates, scaled so everyone gives out 100 points in total."""
     given = {member: {} for member in members}
     for rating in ratings:
         rater = rating["rater"]
@@ -36,19 +33,27 @@ def peer_shares(ratings, members):
         if rater in members and ratee in members and rater != ratee:
             given[rater][ratee] = rating["points"]
 
-    submitted = [member for member in members if sum(given[member].values()) > 0]
+    points = {}
+    for rater in members:
+        shares = to_shares(given[rater], [member for member in members if member != rater])
+        if shares is not None:
+            points[rater] = shares
+    return points
+
+
+def peer_shares(ratings, members):
+    # With 2 people, each could only give the other all 100 points.
+    if len(members) < 3:
+        return None
 
     # A lone rater would have no score of their own, since nobody rated them.
-    if len(submitted) < 2:
+    points = split_points(ratings, members)
+    if len(points) < 2:
         return None
 
     averages = {}
     for member in members:
-        received = []
-        for rater in submitted:
-            if rater != member:
-                total = sum(given[rater].values())
-                received.append(given[rater].get(member, 0) / total * 100)
+        received = [given[member] for rater, given in points.items() if rater != member]
         averages[member] = sum(received) / len(received)
 
     return to_shares(averages, members)

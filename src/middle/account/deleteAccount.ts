@@ -3,6 +3,7 @@ import { deleteAuthUser, deleteProjects, forgetEditorEmail, listStoredFileIds } 
 import { TokenDecryptError } from "@/backend/crypto/tokenCipher";
 import { revokeToken } from "@/backend/google/oauth";
 import { deleteGoogleTokens, loadGoogleTokens } from "@/backend/google/tokenStore";
+import { listProjectFileIds } from "@/backend/projects/settings";
 import { removeStoredFile } from "@/backend/storage/files";
 import type { SessionUser } from "@/middle/auth/session";
 import type { DeletionStep } from "./deletion";
@@ -53,5 +54,8 @@ async function removeStoredFiles(user: SessionUser): Promise<void> {
 
 async function removeSoloProjects(user: SessionUser): Promise<void> {
   const projects = await loadSoloProjects(user);
+  // The PDFs of a project that was turned in belong to the project, not to a person.
+  const files = await Promise.all(projects.map((project) => listProjectFileIds(project.id)));
+  for (const fileId of files.flat()) await removeStoredFile(fileId);
   await deleteProjects(projects.map((project) => project.id));
 }

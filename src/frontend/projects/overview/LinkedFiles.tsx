@@ -20,16 +20,21 @@ export function LinkedFiles({ href, project }: { href: string; project: ProjectH
           <ul className="mt-3 divide-y divide-border">
             {files.slice(0, SHOWN).map((file) => (
               <li key={file.id}>
-                <a
-                  href={file.openUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="relative flex min-h-14 items-center gap-3 rounded-md py-2 font-semibold hover:underline"
-                >
-                  {file.kind === "presentation" ? <GoogleSlidesIcon className="h-8" /> : <GoogleDocsIcon className="h-8" />}
-                  <span className="min-w-0 truncate">{file.title}</span>
-                  <span className="sr-only"> (opens in Google)</span>
-                </a>
+                {file.openUrl ? (
+                  <a
+                    href={file.openUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="relative flex min-h-14 items-center gap-3 rounded-md py-2 font-semibold hover:underline"
+                  >
+                    <IconAndTitle file={file} />
+                    <span className="sr-only"> (opens in Google)</span>
+                  </a>
+                ) : (
+                  <p className="flex min-h-14 items-center gap-3 py-2 font-semibold">
+                    <IconAndTitle file={file} />
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -46,5 +51,14 @@ export function LinkedFiles({ href, project }: { href: string; project: ProjectH
         </>
       )}
     </section>
+  );
+}
+
+function IconAndTitle({ file: { kind, title } }: { file: ProjectHome["files"][number] }) {
+  return (
+    <>
+      {kind === "presentation" ? <GoogleSlidesIcon className="h-8" /> : <GoogleDocsIcon className="h-8" />}
+      <span className="min-w-0 truncate">{title}</span>
+    </>
   );
 }

@@ -1,0 +1,64 @@
+[title]
+How Owls Hunt at Night
+
+[intro]
+An owl can catch a mouse in almost complete darkness. It does not need a trap or a long chase.
+It sits still, listens, and then drops down without a sound. Three things make this possible:
+ears that work like a measuring instrument, eyes that collect every bit of light, and feathers
+that keep quiet. This report looks at them one by one.
+
+[ears1]
+An owl's ears are hidden under its feathers, and in many kinds of owls one ear sits a little
+higher than the other. A sound from below is slightly louder in one ear than in the other. The
+owl's brain compares the two and knows how high or low the mouse is. The flat, round face helps
+too. It works like a dish that collects sound and sends it to the ears.
+
+[ears2]
+In a famous experiment, barn owls caught mice in a completely dark room. They only missed when
+the mouse did not make any noise. A great gray owl can even hear a small animal that is moving
+half a meter under the snow.
+
+[eyes1]
+Owls have huge eyes for their size. If our eyes were that big compared to our heads, they would
+be as large as oranges. Big eyes let in a lot of light. The back of the eye is packed with rods,
+the cells that work when it is almost dark. The price for this is color. An owl sees the night
+mostly in shades of gray, but with many more details than we do.
+
+[eyes2]
+These eyes are so big that they cannot move. They sit in the skull like the headlights of a car.
+To look to the side, an owl has to turn its whole head. It has 14 bones in its neck, twice as
+many as we have, and it can turn its head about 270 degrees. Wide blood vessels make sure that
+the brain still gets enough blood while the neck is twisted.
+
+[quiet1]
+Most birds make noise when they fly, because air rushes over their wings and starts to swirl. An
+owl's wing breaks this noise up. The front edge of the first feathers has a row of tiny teeth,
+like a comb. They cut the air into small streams that make hardly any sound. The soft, ragged
+edge at the back of the wing calms the air even more.
+
+[quiet2]
+The wings are also very large for such a light bird. That lets the owl fly slowly and glide most
+of the way. Being silent helps twice. The mouse does not hear the owl coming, and the owl can
+still hear the mouse while it is flying. Engineers study these feathers to build quieter fans
+and wind turbines.
+
+[quiet1-reworded]
+Most birds make noise when they fly, because air rushes over their wings and begins to swirl. An
+owl's wing breaks this sound up. The front edge of the first feathers has a line of tiny teeth,
+like a comb. They cut the air into small streams that make almost no sound. The soft, ragged
+edge at the end of the wing calms the air even more.
+
+[quiet2-reworded]
+Its wings are really big for a bird that weighs so little. Because of that, an owl can move
+slowly and glide nearly the whole way. Silence is useful in two ways. A mouse cannot notice the
+owl coming, and the owl is able to listen to the mouse during the flight. Engineers look at
+these feathers to make fans and wind turbines more quiet.
+
+[food]
+Owls eat mice, voles, birds and insects. They swallow small animals whole. Later they spit out a
+pellet with the bones and fur inside.
+
+[end]
+An owl is not stronger or faster than other hunters. It simply wastes nothing: no sound, no
+light and no movement. That is why a bird that weighs less than a loaf of bread can rule the
+night.

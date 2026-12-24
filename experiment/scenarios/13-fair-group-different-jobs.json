@@ -1,0 +1,49 @@
+{
+  "id": "13-fair-group-different-jobs",
+  "title": "A fair group with different jobs",
+  "about": "Everybody writes one part, and next to that one edits, one collects facts and one takes photos. Nobody should be placed below the fair range.",
+  "half": "second",
+  "days": 6,
+  "members": {
+    "A": "Writes about the paper mill. Talks a lot.",
+    "B": "Writes one part and makes the whole text clearer. Doesn't talk much.",
+    "C": "Collects the facts and writes one part.",
+    "D": "Visits the recycling center, takes photos and writes about it."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 16, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain what happens at the paper mill", "owner": "A", "size": "Complex", "writing": true, "minutes": 46, "due_day": 3, "done_day": 3 },
+    { "id": "T3", "title": "Explain why recycling is worth it", "owner": "B", "size": "Moderate", "writing": true, "minutes": 32, "due_day": 3, "done_day": 2 },
+    { "id": "T4", "title": "Write the ending and make the whole text clearer", "owner": "B", "size": "Moderate", "writing": true, "minutes": 28, "due_day": 6, "done_day": 6 },
+    { "id": "T5", "title": "Collect the facts and note where they come from", "owner": "C", "size": "Moderate", "writing": false, "minutes": 32, "due_day": 2, "done_day": 2, "made": "Two pages of notes with 14 facts, each with its book or website." },
+    { "id": "T6", "title": "Write about what can't be recycled", "owner": "C", "size": "Moderate", "writing": true, "minutes": 26, "due_day": 4, "done_day": 4 },
+    { "id": "T7", "title": "Visit the recycling center and take photos", "owner": "D", "size": "Moderate", "writing": false, "minutes": 40, "due_day": 4, "done_day": 4, "made": "Eight photos of the recycling center, with one line under each." },
+    { "id": "T8", "title": "Write about the visit", "owner": "D", "size": "Moderate", "writing": true, "minutes": 22, "due_day": 5, "done_day": 5 }
+  ],
+  "ratings": { "A": "kind", "B": "fair", "C": "friend of D", "D": "fair" },
+  "communication": { "A": "talkative", "B": "quiet", "C": "active", "D": "quiet" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@paper/title", "@paper/intro"] }]
+    ],
+    "2": [
+      [{ "who": "B", "write": "@paper/why" }]
+    ],
+    "3": [
+      [{ "who": "A", "write": "@paper/pulp", "before": "Recycling paper saves more than trees" }],
+      [{ "who": "A", "write": "@paper/ink", "before": "Recycling paper saves more than trees" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@paper/limits" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@paper/visit" }]
+    ],
+    "6": [
+      [{ "who": "B", "write": "@paper/end" }],
+      [{ "who": "B", "change": "turns it into a gray soup called pulp", "to": "turns it into pulp, a gray soup" },
+       { "who": "B", "change": "Then the ink has to go.", "to": "The next step is to get the ink out." }],
+      [{ "who": "B", "change": "Some paper should never go into the bin: greasy pizza boxes, paper towels and receipts can spoil a whole load.", "to": "Greasy pizza boxes, paper towels and receipts should never go into the bin, because a few of them can spoil a whole load." }]
+    ]
+  }
+}

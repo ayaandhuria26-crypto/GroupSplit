@@ -1,0 +1,44 @@
+{
+  "id": "20-last-minute-full-share",
+  "title": "Everything on the last day, but a full share",
+  "about": "D does nothing for four days and then writes a full share on the last evening, one part of it a day late. D should not be placed below the fair range, even if the late start gets a flag.",
+  "half": "second",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning. Is annoyed that D starts so late.",
+    "B": "Explains what the brain does. Doesn't talk much.",
+    "C": "Explains what the body does. Talks a lot.",
+    "D": "Has a tournament all week and does everything on the last evening."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 16, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain what a night looks like", "owner": "A", "size": "Moderate", "writing": true, "minutes": 38, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain what the brain does", "owner": "B", "size": "Complex", "writing": true, "minutes": 53, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Explain what the body does", "owner": "C", "size": "Complex", "writing": true, "minutes": 49, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Explain why teenagers sleep too little", "owner": "D", "size": "Moderate", "writing": true, "minutes": 36, "due_day": 4, "done_day": 5 },
+    { "id": "T6", "title": "Write the tips and the ending", "owner": "D", "size": "Simple", "writing": true, "minutes": 13, "due_day": 5, "done_day": 5 }
+  ],
+  "ratings": { "A": "grudge against D", "B": "fair", "C": "fair", "D": "fair" },
+  "communication": { "A": "active", "B": "quiet", "C": "talkative", "D": "quiet" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@sleep/title", "@sleep/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@sleep/stages" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@sleep/memory1" }],
+      [{ "who": "B", "write": "@sleep/memory2" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@sleep/body" }],
+      [{ "who": "C", "write": "@sleep/clock" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@sleep/teens1" }],
+      [{ "who": "D", "write": "@sleep/teens2" }],
+      [{ "who": "D", "write": ["@sleep/tips", "@sleep/end"] }]
+    ]
+  }
+}

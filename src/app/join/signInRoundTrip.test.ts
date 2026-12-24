@@ -63,6 +63,8 @@ vi.mock("@/backend/supabase/server", () => {
           return { data: { user }, error: null };
         },
       },
+      // Whether this person is a demo visitor.
+      from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { is_demo: false }, error: null }) }) }) }),
     }),
   };
 });

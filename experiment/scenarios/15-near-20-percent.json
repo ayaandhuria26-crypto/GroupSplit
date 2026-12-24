@@ -1,0 +1,45 @@
+{
+  "id": "15-near-20-percent",
+  "title": "One person near 20 percent",
+  "about": "D does about 20%, less than the others but still inside the fair range, and C gives D too few points. D should not be placed below it.",
+  "half": "second",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning, the ending and the part about the huddle.",
+    "B": "Writes about feathers and the long walk.",
+    "C": "Writes about the egg and the chick. Is angry with D.",
+    "D": "Writes about food and danger. Doesn't talk much."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 22, "due_day": 5, "done_day": 5 },
+    { "id": "T2", "title": "Explain the huddle", "owner": "A", "size": "Moderate", "writing": true, "minutes": 36, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain what keeps a penguin warm", "owner": "B", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 3, "done_day": 2 },
+    { "id": "T4", "title": "Write about the long walk", "owner": "B", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 3, "done_day": 3 },
+    { "id": "T5", "title": "Write about the egg and the chick", "owner": "C", "size": "Complex", "writing": true, "minutes": 48, "due_day": 4, "done_day": 4 },
+    { "id": "T6", "title": "Write about food and danger", "owner": "D", "size": "Moderate", "writing": true, "minutes": 40, "due_day": 5, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "kind", "C": "grudge against D", "D": "fair" },
+  "communication": { "A": "active", "B": "talkative", "C": "active", "D": "quiet" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@penguins/title", "@penguins/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@penguins/huddle" }],
+      [{ "who": "B", "write": "@penguins/feathers" }],
+      [{ "who": "A", "write": "@penguins/numbers", "after": "Nobody is the boss" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@penguins/walk", "before": "The most important trick" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@penguins/egg" }],
+      [{ "who": "C", "write": "@penguins/chick" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@penguins/food" }],
+      [{ "who": "D", "write": "@penguins/danger" }],
+      [{ "who": "A", "write": "@penguins/end" }]
+    ]
+  }
+}

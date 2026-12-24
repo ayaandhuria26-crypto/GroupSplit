@@ -1,0 +1,44 @@
+{
+  "id": "03-one-big-paste",
+  "title": "One big paste at the end",
+  "about": "D does nothing until the last day and then pastes a long text that sounds like an encyclopedia. Does the paste look like a lot of work?",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Writes the start, a bit every day.",
+    "B": "Writes about waterfalls and canyons.",
+    "C": "Writes about the flat land and the sea.",
+    "D": "Says nothing for four days, then pastes three paragraphs at once."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 20, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain how a river starts", "owner": "A", "size": "Moderate", "writing": true, "minutes": 40, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain waterfalls and canyons", "owner": "B", "size": "Complex", "writing": true, "minutes": 52, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Explain floodplains and deltas", "owner": "C", "size": "Complex", "writing": true, "minutes": 50, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Write about how people use rivers", "owner": "D", "size": "Moderate", "writing": true, "minutes": 12, "due_day": 4, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "friend of D", "C": "fair", "D": "same for everyone" },
+  "communication": { "A": "active", "B": "active", "C": "quiet", "D": "silent" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@rivers/title", "@rivers/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@rivers/start" }],
+      [{ "who": "A", "write": "@rivers/more-start" }],
+      [{ "who": "B", "write": "@rivers/falls" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@rivers/canyon" }],
+      [{ "who": "C", "write": "@rivers/plain" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@rivers/delta" }],
+      [{ "who": "B", "change": "the lowest layers are much older than the dinosaurs", "to": "the lowest layers are more than a billion years old" }]
+    ],
+    "5": [
+      [{ "who": "D", "paste": ["@rivers/paste1", "@rivers/paste2", "@rivers/paste3"] }],
+      [{ "who": "A", "change": "explains what it does to the land on the way", "to": "shows what it does to the land on the way" }]
+    ]
+  }
+}

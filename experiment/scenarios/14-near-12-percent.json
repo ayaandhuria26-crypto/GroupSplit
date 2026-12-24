@@ -1,0 +1,44 @@
+{
+  "id": "14-near-12-percent",
+  "title": "Two do most of the work",
+  "about": "C does about 15% and D about 12%, and the other two carry the project. C talks the most of all.",
+  "half": "second",
+  "days": 5,
+  "members": {
+    "A": "Explains what glass is.",
+    "B": "Explains windows and bottles. Doesn't talk much.",
+    "C": "Writes one paragraph and talks a lot.",
+    "D": "Writes one short paragraph a day late."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 16, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain what glass is made of", "owner": "A", "size": "Complex", "writing": true, "minutes": 60, "due_day": 3, "done_day": 2 },
+    { "id": "T3", "title": "Explain how window glass is made", "owner": "B", "size": "Moderate", "writing": true, "minutes": 26, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Write about blown glass and bottles, and the ending", "owner": "B", "size": "Complex", "writing": true, "minutes": 44, "due_day": 5, "done_day": 5 },
+    { "id": "T5", "title": "Write about colored glass", "owner": "C", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 4, "done_day": 4 },
+    { "id": "T6", "title": "Write about recycling glass", "owner": "D", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 4, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "fair", "C": "friend of D", "D": "kind" },
+  "communication": { "A": "active", "B": "quiet", "C": "talkative", "D": "silent" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@glass/title", "@glass/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@glass/sand" }],
+      [{ "who": "A", "write": "@glass/cooling" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@glass/float" }]
+    ],
+    "4": [
+      [{ "who": "B", "write": "@glass/blowing" }],
+      [{ "who": "B", "write": "@glass/bottles" }],
+      [{ "who": "C", "write": "@glass/colors" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@glass/recycle" }],
+      [{ "who": "B", "write": "@glass/end" }]
+    ]
+  }
+}

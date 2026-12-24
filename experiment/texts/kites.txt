@@ -1,0 +1,47 @@
+[title]
+What Kites Are Good For
+
+[intro]
+Most people think of a kite as a toy for a windy day. For more than 2,000 years, though, people
+have used kites to measure, to fish, to send messages and to learn how to fly. A kite is really
+a small wing on a string. In this report we explain how it stays up and look at some of the
+jobs it has done.
+
+[history]
+Kites were probably invented in China. The first ones were made of wood and silk, and later of
+paper. Soldiers used them to judge distances and to send signals. In parts of Asia people still
+catch fish with a kite. The kite carries the hook far away from the boat, so the shadow of the
+boat does not scare the fish.
+
+[wind]
+A kite flies because it is tilted. The wind hits the front and is pushed down, and so the kite
+is pushed up. This push is called lift. At the same time the wind tries to blow the kite away,
+which is called drag. The string holds it back. When lift, drag, weight and the pull of the
+string are in balance, the kite stands still in the sky.
+
+[tail]
+The tail is not just for decoration. A flat kite without a tail starts to spin, because every
+small gust turns it to one side. The tail adds drag at the bottom and keeps the nose pointing
+up, like the feathers on an arrow. We tried it with our own kite. Without the tail it crashed
+after four seconds, and with a two-meter tail it stayed up.
+
+[science]
+Scientists have used kites as tools. In 1752 Benjamin Franklin wrote about flying a kite near a
+thunderstorm to show that lightning is electricity. That is very dangerous, and nobody should
+try it. Later, weather stations sent up kites with thermometers. Some of them climbed several
+kilometers high, long before there were weather balloons everywhere.
+
+[wright]
+The Wright brothers built kites before they built their airplane. In 1899 they used one to test
+how a wing can be twisted to steer. The kite could not hurt anybody when it crashed, so they
+could make mistakes and learn from them.
+
+[today]
+Kites still have jobs today. Large ones can help pull ships across the ocean and save fuel.
+Others fly in circles and make electricity from the strong wind high above the ground. And of
+course people still fly them for fun, at festivals and on beaches all over the world.
+
+[end]
+A kite looks simple, but it shows all the forces that keep an airplane in the air. It is cheap,
+it is quiet, and it teaches you something every time it falls down. That is a lot for some paper
+and string.

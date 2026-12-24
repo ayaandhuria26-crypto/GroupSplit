@@ -10,11 +10,12 @@ export async function GET(request: NextRequest) {
 
   let started;
   try {
-    started = beginDriveConnect(user, request.nextUrl.origin, next);
+    started = await beginDriveConnect(user, request.nextUrl.origin, next);
   } catch (error) {
     console.error("Drive connection could not start:", error instanceof Error ? error.message : error);
     return NextResponse.redirect(new URL("/connectors?drive=unavailable", request.url));
   }
+  if (!started) return NextResponse.redirect(new URL("/connectors?drive=demo", request.url));
 
   const response = NextResponse.redirect(started.url);
   // The callback compares this with the state Google sends back, so a forged

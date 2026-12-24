@@ -1,5 +1,6 @@
 import type { Task, TaskProject } from "@/backend/tasks/queries";
-import { closedProjectMessage, friendlyTaskError } from "./errors";
+import { closedProjectMessage } from "@/middle/projects/closed";
+import { friendlyTaskError } from "./errors";
 
 // The same rules the database enforces (guard_task_write, guard_task_delete and
 // can_change_finished_task), so the page never offers a button that would fail.
@@ -36,7 +37,7 @@ export function changeProblem(
   task: Pick<Task, "status" | "ownerId"> | null,
   viewer: BoardViewer,
 ): string | null {
-  if (project.status !== "active") return closedProjectMessage(project.status);
+  if (project.status !== "active") return closedProjectMessage(project.status, "tasks");
   if (!viewer.canEdit) return friendlyTaskError("P0002");
   if (task && !canChangeTask(task, viewer)) return friendlyTaskError("GS423");
   return null;

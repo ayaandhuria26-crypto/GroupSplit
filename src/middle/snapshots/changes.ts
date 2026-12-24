@@ -71,8 +71,11 @@ function newerRevisions(revisions: Revision[], since: string): Revision[] {
 
 // True when it's worth waiting for the next check so the editor gets credited.
 export function editorsNotListedYet(revisions: Revision[], since: string, fileModifiedAt: string, now: Date): boolean {
-  if (newerRevisions(revisions, since).length > 0) return false;
-  return now.getTime() - Date.parse(fileModifiedAt) < WAIT_FOR_EDITOR_MS;
+  return nobodyListedSince(revisions, since) && now.getTime() - Date.parse(fileModifiedAt) < WAIT_FOR_EDITOR_MS;
+}
+
+export function nobodyListedSince(revisions: Revision[], since: string): boolean {
+  return newerRevisions(revisions, since).length === 0;
 }
 
 // Edits made before the file was linked: we know who and when, not how much.

@@ -7,6 +7,7 @@ import { primaryButton } from "@/frontend/shared/styles";
 import { CountingRules } from "./CountingRules";
 import { CreditDemo } from "./CreditDemo";
 import { SampleReport } from "./SampleReport";
+import "./landing.css";
 
 const container = "mx-auto max-w-6xl px-4 sm:px-8";
 
@@ -140,15 +141,18 @@ function Status() {
                 <GoogleSlidesIcon className="h-6" />
               </span>
             </li>
+            <li>
+              A report of who did what, like the essay at the top. Anyone in the group can say if it looks wrong
+            </li>
+            <li>Turning in the finished project with one link for your teacher</li>
             <li>Invite links and codes, so nobody has to share a phone number</li>
           </ul>
         </div>
         <div>
           <h3 className="display text-2xl">Being built</h3>
           <ul className="mt-4 grid gap-4 text-muted">
-            <li>The contribution report for your group and teacher, like the essay at the top</li>
             <li>Group chat and check-ins</li>
-            <li>Turning in the finished project with one link</li>
+            <li>A page where teachers see all their groups</li>
           </ul>
         </div>
         <div>
@@ -164,7 +168,7 @@ function Status() {
 
 function Closing() {
   return (
-    <section aria-labelledby="start-heading" className="bg-band text-band-foreground">
+    <section aria-labelledby="start-heading" className="closing-band bg-band text-band-foreground">
       <div className={`${container} py-20 sm:py-28`}>
         <h2 id="start-heading" className="display mb-10 max-w-4xl text-5xl sm:text-7xl">
           Use it for your next group project.

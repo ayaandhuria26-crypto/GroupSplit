@@ -1,0 +1,362 @@
+/* How one page turns into the next, and how things on a page change places.
+
+   For a page change the browser takes a picture of the things that have a name
+   in moves.tsx, on the old page and on the new one, and moves the first picture
+   to the place of the second. Everything else is the real new page, underneath.
+
+   Nothing here takes longer than a quarter of a second, and nothing moves for
+   people who turned movement off. */
+
+:root {
+  /* Quick at the start and soft at the end, like something you slide by hand. */
+  --glide: cubic-bezier(0.2, 0.75, 0.2, 1);
+  /* How much larger a project's name is in the band than on its folder. */
+  --name-growth: 1.25;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --name-growth: 1.5;
+  }
+}
+
+/* A folder is open when you point at it, reach it with the keyboard or press it. */
+@custom-variant folder-open {
+  &:is(.folder:is(:focus-visible, :active) *) {
+    @slot;
+  }
+  @media (hover: hover) {
+    &:is(.folder:hover *) {
+      @slot;
+    }
+  }
+}
+
+/* The inside of a folder is a little darker than its front. */
+@theme inline {
+  --color-brand-shade: #e3ba00;
+}
+
+/* No picture of the whole window: only the things with a name take part. */
+:root {
+  view-transition-name: none;
+}
+
+/* Clicks go through the moving pictures to the page underneath. */
+::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- Opening a project, and going back to all of them ---- */
+
+  ::view-transition-group(.folder-opens),
+  ::view-transition-group(.folder-closes) {
+    z-index: 1;
+    animation-duration: 240ms;
+    animation-timing-function: ease;
+  }
+
+  /* The band is one plain colour, so it can be stretched over the whole shape.
+     The folder's own picture lies on top and keeps its size. */
+  ::view-transition-old(.folder-opens),
+  ::view-transition-new(.folder-closes) {
+    width: auto;
+    height: auto;
+  }
+  ::view-transition-new(.folder-opens),
+  ::view-transition-old(.folder-closes) {
+    width: 100%;
+    height: 100%;
+    border-radius: 0 0.75rem 0.75rem;
+    overflow: clip;
+  }
+  ::view-transition-old(.folder-opens) {
+    z-index: 1;
+    animation: fade-out 110ms ease-out both;
+  }
+  ::view-transition-new(.folder-opens) {
+    animation: fade-out 90ms linear 150ms both;
+  }
+  ::view-transition-old(.folder-closes) {
+    z-index: 1;
+    animation: fade-out 110ms linear 130ms both;
+  }
+  ::view-transition-new(.folder-closes) {
+    animation: none;
+  }
+
+  ::view-transition-group(.name-grows),
+  ::view-transition-group(.name-shrinks) {
+    z-index: 2;
+    animation-duration: 240ms;
+    animation-timing-function: ease;
+  }
+  ::view-transition-old(.name-grows),
+  ::view-transition-new(.name-grows),
+  ::view-transition-old(.name-shrinks),
+  ::view-transition-new(.name-shrinks) {
+    width: auto;
+    height: auto;
+    transform-origin: 0 0;
+  }
+  ::view-transition-old(.name-grows) {
+    animation-name: small-name-leaves;
+  }
+  ::view-transition-new(.name-grows) {
+    animation-name: large-name-arrives;
+  }
+  ::view-transition-old(.name-shrinks) {
+    animation-name: large-name-leaves;
+  }
+  ::view-transition-new(.name-shrinks) {
+    animation-name: small-name-arrives;
+  }
+
+  /* ---- A folder opens a little ----
+     The front leans towards you and the paper behind it comes up. Only the
+     picture changes: the folder takes up the same room. */
+
+  .folder-body {
+    perspective: 1400px;
+    perspective-origin: top;
+  }
+  .folder-front {
+    transform-origin: bottom;
+    transition: transform 180ms var(--glide), background-color 120ms, color 120ms;
+
+    @variant folder-open {
+      transform: rotateX(-16deg);
+    }
+  }
+  .folder-paper {
+    transition: transform 180ms var(--glide);
+
+    @variant folder-open {
+      transform: translateY(-9px);
+    }
+  }
+
+  /* ---- Changing tabs ---- */
+
+  ::view-transition-group(.tab) {
+    animation-duration: 220ms;
+    animation-timing-function: var(--glide);
+    background: var(--background);
+    border-radius: 0.75rem 0.75rem 0 0;
+    overflow: clip;
+  }
+  ::view-transition-old(.tab),
+  ::view-transition-new(.tab) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+  }
+
+  /* ---- The old page leaves ---- */
+
+  /* Gone after 90 ms. The rest of the time keeps the page change going until the
+     new page below has arrived, also when no tab or folder travels along. */
+  ::view-transition-old(.page-leaves) {
+    animation: page-leaves 220ms ease-out both;
+  }
+  ::view-transition-old(.placeholder-leaves) {
+    animation: fade-out 120ms ease-out both;
+  }
+
+  /* ---- The new page arrives ----
+     These are not pictures but the page itself. The old page must not take
+     part, and PageMain.tsx marks that one with data-arrived. */
+
+  :root:active-view-transition-type(forward) main:not([data-arrived]) .page-content {
+    animation: arrive-from-right 200ms var(--glide) both;
+  }
+  /* Or the page would be too wide for a moment. */
+  :root:active-view-transition-type(forward) main {
+    overflow-x: clip;
+  }
+  :root:active-view-transition-type(back) main:not([data-arrived]) .page-content {
+    animation: arrive-from-left 200ms var(--glide) both;
+  }
+  :root:active-view-transition-type(open-project) main:not([data-arrived]) .page-content {
+    animation: arrive-from-above 220ms var(--glide) both;
+  }
+  :root:active-view-transition-type(close-project) main:not([data-arrived]) :is(.band-content, .page-content) {
+    animation: fade-in 180ms ease-out both;
+  }
+  /* The way back and the tabs show when the folder has become the band. */
+  :root:active-view-transition-type(open-project) main:not([data-arrived]) .shows-last {
+    animation: fade-in 100ms ease-out 140ms both;
+  }
+
+  /* ---- Menus, messages and parts that open ----
+     Everything closes at once. */
+
+  .page-content details[open]:not(.menu)::details-content {
+    animation: part-opens 150ms var(--glide);
+  }
+
+  /* A menu grows out of its button. */
+  .menu[open] > .menu-panel {
+    transform-origin: top right;
+    animation: menu-opens 120ms var(--glide);
+  }
+
+  /* Only on a page that was already there, so it shows what someone just did.
+     What was on the page from the start never moves. */
+  main[data-arrived] .notice {
+    transition: opacity 160ms ease-out, transform 160ms var(--glide);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  /* The line of a tick is drawn, and it is almost 20 long. In a list, a tick only
+     says how things are, so that one stays still. */
+  main[data-arrived] .tick:not(li *) {
+    stroke-dasharray: 20;
+    transition: stroke-dashoffset 250ms ease-out;
+
+    @starting-style {
+      stroke-dashoffset: 20;
+    }
+  }
+
+  /* ---- Files ----
+     The form for a new file rolls out from under its button. NewGoogleFile.tsx
+     moves the row below it along, with the same time and easing. */
+
+  .rolls-out {
+    animation: roll-out 160ms ease-out;
+  }
+
+  /* ---- Settings and the task form ---- */
+
+  /* What a save has changed gets one stroke of the highlighter. Then the ink
+     dries up and the page looks like before (DetailsForm.tsx). */
+  .just-saved {
+    background-image: linear-gradient(var(--ink), var(--ink));
+    background-repeat: no-repeat;
+    animation: stroke 600ms ease-out, ink-dries 1600ms;
+  }
+
+  /* Picking a size draws the yellow over it. The one you had before is empty at
+     once, so only one is ever marked. */
+  .size-card {
+    background: linear-gradient(var(--highlight), var(--highlight)) no-repeat 0 0 / 0% 100%;
+  }
+  .size-card:has(:checked) {
+    background-size: 100% 100%;
+    transition: background-size 160ms ease-out;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-leaves {
+  40%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes arrive-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes arrive-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes arrive-from-above {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+@keyframes small-name-leaves {
+  to {
+    opacity: 0;
+    transform: scale(var(--name-growth));
+  }
+}
+@keyframes large-name-arrives {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 / var(--name-growth)));
+  }
+}
+@keyframes large-name-leaves {
+  to {
+    opacity: 0;
+    transform: scale(calc(1 / var(--name-growth)));
+  }
+}
+@keyframes small-name-arrives {
+  from {
+    opacity: 0;
+    transform: scale(var(--name-growth));
+  }
+}
+
+/* ---- Menus, messages and parts that open ---- */
+
+@keyframes part-opens {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes menu-opens {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* ---- Files ---- */
+
+@keyframes roll-out {
+  from {
+    clip-path: inset(0 -1rem 100%);
+  }
+  to {
+    clip-path: inset(0 -1rem);
+  }
+}
+
+/* ---- Settings and the task form ---- */
+
+/* A colour the browser can fade out. */
+@property --ink {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@keyframes ink-dries {
+  from,
+  70% {
+    --ink: color-mix(in oklab, var(--person) 36%, var(--background));
+  }
+}

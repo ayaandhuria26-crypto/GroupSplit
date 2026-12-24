@@ -1,0 +1,46 @@
+{
+  "id": "12-rewrites-a-weak-part",
+  "title": "Rewrites a weak part",
+  "about": "B's paragraph about building the canal says almost nothing, so C writes a new one in its place. C should get credit for that, and B should not drop out of the fair range because of one paragraph.",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning and the ending.",
+    "B": "Writes one weak paragraph and one good one.",
+    "C": "Explains the locks and rewrites B's weak paragraph. Doesn't talk much.",
+    "D": "Writes about the towns."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 26, "due_day": 5, "done_day": 5 },
+    { "id": "T2", "title": "Write about the time before the canal", "owner": "A", "size": "Moderate", "writing": true, "minutes": 26, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain how the canal was built", "owner": "B", "size": "Moderate", "writing": true, "minutes": 22, "due_day": 2, "done_day": 2 },
+    { "id": "T4", "title": "Write about the boats", "owner": "B", "size": "Moderate", "writing": true, "minutes": 20, "due_day": 3, "done_day": 3 },
+    { "id": "T5", "title": "Explain how a lock works", "owner": "C", "size": "Moderate", "writing": true, "minutes": 34, "due_day": 3, "done_day": 3 },
+    { "id": "T6", "title": "Make the part about building better", "owner": "C", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 5, "done_day": 4 },
+    { "id": "T7", "title": "Write about what changed in the towns", "owner": "D", "size": "Complex", "writing": true, "minutes": 45, "due_day": 5, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "grudge against C", "C": "fair", "D": "kind" },
+  "communication": { "A": "active", "B": "active", "C": "quiet", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@canal/title", "@canal/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@canal/before" }],
+      [{ "who": "B", "write": "@canal/building-weak" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@canal/boats" }],
+      [{ "who": "C", "write": "@canal/locks1" }],
+      [{ "who": "C", "write": "@canal/locks2" }]
+    ],
+    "4": [
+      [{ "who": "C", "rewrite": "Building the canal was very hard", "as": "@canal/building-good" }],
+      [{ "who": "D", "write": "@canal/towns1" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@canal/towns2" }],
+      [{ "who": "A", "write": "@canal/end" }]
+    ]
+  }
+}

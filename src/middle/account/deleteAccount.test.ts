@@ -3,6 +3,7 @@ import { deleteAuthUser, deleteProjects, forgetEditorEmail, listStoredFileIds } 
 import { TokenDecryptError } from "@/backend/crypto/tokenCipher";
 import { revokeToken } from "@/backend/google/oauth";
 import { deleteGoogleTokens, loadGoogleTokens } from "@/backend/google/tokenStore";
+import { listProjectFileIds } from "@/backend/projects/settings";
 import { removeStoredFile } from "@/backend/storage/files";
 import { deleteAccount } from "./deleteAccount";
 import { loadSoloProjects } from "./service";
@@ -10,6 +11,7 @@ import { loadSoloProjects } from "./service";
 vi.mock("@/backend/account/deletion");
 vi.mock("@/backend/google/oauth");
 vi.mock("@/backend/google/tokenStore");
+vi.mock("@/backend/projects/settings");
 vi.mock("@/backend/storage/files");
 vi.mock("./service");
 
@@ -30,6 +32,7 @@ beforeEach(() => {
   vi.mocked(listStoredFileIds).mockResolvedValue(["f1", "f2"]);
   vi.mocked(removeStoredFile).mockImplementation(async (id) => void done.push(`file ${id}`));
   vi.mocked(loadSoloProjects).mockResolvedValue([{ id: "p1", name: "Solo", classId: null, memberIds: [MAYA.id] }]);
+  vi.mocked(listProjectFileIds).mockResolvedValue([]);
   vi.mocked(deleteProjects).mockImplementation(async (ids) => void done.push(`projects ${ids}`));
   vi.mocked(forgetEditorEmail).mockImplementation(async (email) => void done.push(`email ${email}`));
   vi.mocked(deleteAuthUser).mockImplementation(async (id) => void done.push(`account ${id}`));
@@ -79,6 +82,14 @@ describe("deleteAccount", () => {
     await expect(deleteAccount(MAYA)).resolves.toBe("files");
     expect(done).toEqual(["long-key at Google", "our key of maya-id", "file f1"]);
     expect(deleteAuthUser).not.toHaveBeenCalled();
+  });
+
+  it("deletes the PDFs of a project before the project itself", async () => {
+    vi.mocked(listProjectFileIds).mockResolvedValue(["pdf"]);
+
+    await expect(deleteAccount(MAYA)).resolves.toBeNull();
+    expect(listProjectFileIds).toHaveBeenCalledWith("p1");
+    expect(done.slice(4, 6)).toEqual(["file pdf", "projects p1"]);
   });
 
   it("isn't stuck on a Google key that can't be read any more", async () => {

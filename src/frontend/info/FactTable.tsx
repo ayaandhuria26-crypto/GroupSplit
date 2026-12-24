@@ -58,10 +58,10 @@ export function FactTable({
             {columns.length === 1 ? (
               <div className="mt-1">{cells[0]}</div>
             ) : (
-              <dl className={`mt-1.5 grid gap-x-4 gap-y-3 ${shortCells ? "grid-cols-2" : "grid-cols-1"}`}>
+              <dl className={`mt-1.5 grid gap-x-4 gap-y-3 ${shortCells ? "grid-cols-3" : "grid-cols-1"}`}>
                 {cells.map((cell, index) => (
-                  <div key={columns[index]} className={shortCells ? "flex flex-wrap gap-x-2" : undefined}>
-                    <dt className="text-muted">{columns[index]}</dt>
+                  <div key={columns[index]}>
+                    <dt className={`text-muted ${shortCells ? "text-sm" : ""}`}>{columns[index]}</dt>
                     <dd>{cell}</dd>
                   </div>
                 ))}

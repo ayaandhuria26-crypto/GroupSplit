@@ -5,10 +5,10 @@ import { formatDay } from "@/frontend/shared/formatDate";
 import { personClass } from "@/frontend/shared/people";
 import { SubmitButton } from "@/frontend/shared/SubmitButton";
 import { dangerButton, smallButton } from "@/frontend/shared/styles";
-import { goodbyeEffects } from "./goodbyeEffects";
+import { comingBack, goodbyeEffects } from "./goodbyeEffects";
 
 export function PeopleList({ settings }: { settings: ProjectSettings }) {
-  const { id, people, removed, viewerStartedIt } = settings;
+  const { id, status, people, removed, viewerStartedIt } = settings;
 
   return (
     <>
@@ -26,10 +26,10 @@ export function PeopleList({ settings }: { settings: ProjectSettings }) {
                 </summary>
                 <div className="px-4 pt-2 pb-5">
                   <ul className="grid gap-2">
-                    {goodbyeEffects(person, "they").map((effect) => (
+                    {goodbyeEffects(person, "they", status).map((effect) => (
                       <li key={effect}>{effect}</li>
                     ))}
-                    <li>They can&rsquo;t join again until you let them back in.</li>
+                    <li>{comingBack("they", status)}</li>
                   </ul>
                   <form action={removePersonAction} className="mt-4">
                     <input type="hidden" name="projectId" value={id} />

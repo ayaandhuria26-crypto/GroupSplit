@@ -23,6 +23,14 @@ export function PageMain({ id, children }: { id: string; children: ReactNode }) 
     if (followedLink && focusWasLost) main.current?.focus({ preventScroll: true });
   }, [pathname]);
 
+  // A page change takes a quarter of a second at most. After that, the rules for
+  // a page that arrives must leave this one alone: it will be the old page of the
+  // next change (see transitions.css).
+  useEffect(() => {
+    const timer = setTimeout(() => main.current?.setAttribute("data-arrived", ""), 300);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <main ref={main} id={id} tabIndex={-1} className="flex flex-1 flex-col outline-none">
       {children}

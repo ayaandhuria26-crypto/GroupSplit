@@ -52,6 +52,57 @@ export async function claimSnapshotItems(limit: number, minAgeSeconds: number): 
   }));
 }
 
+type ProjectItemRow = {
+  id: string;
+  external_id: string;
+  linked_by: string | null;
+  tracking: { last_success_at: string | null; file_modified_at: string | null; content_sha256: string | null } | null;
+};
+
+// All linked files of one project, for the last look at them before it is turned in.
+export async function loadProjectItems(projectId: string): Promise<SnapshotItem[]> {
+  const admin = createSupabaseAdminClient();
+  const [items, members] = await Promise.all([
+    admin
+      .from("linked_items")
+      .select("id, external_id, linked_by, tracking:tracking_state(last_success_at, file_modified_at, content_sha256)")
+      .eq("project_id", projectId)
+      .eq("provider", "google")
+      .returns<ProjectItemRow[]>(),
+    admin
+      .from("members")
+      .select("user_id")
+      .eq("project_id", projectId)
+      .not("joined_at", "is", null)
+      .returns<{ user_id: string }[]>(),
+  ]);
+  if (items.error) throw new Error(`Could not load the linked files: ${items.error.message}`);
+  if (members.error) throw new Error(`Could not load the members: ${members.error.message}`);
+  const rows = items.data ?? [];
+
+  // A file that was linked a moment ago has no row yet to write the check into.
+  const neverChecked = rows.filter(({ tracking }) => tracking === null);
+  if (neverChecked.length > 0) {
+    const { error } = await admin.from("tracking_state").upsert(
+      neverChecked.map(({ id }) => ({ linked_item_id: id, project_id: projectId })),
+      { onConflict: "linked_item_id", ignoreDuplicates: true },
+    );
+    if (error) throw new Error(`Could not prepare the check: ${error.message}`);
+  }
+
+  const joined = new Set((members.data ?? []).map((member) => member.user_id));
+  return rows.map(({ id, external_id, linked_by, tracking }) => ({
+    id,
+    projectId,
+    fileId: external_id,
+    // Nobody's Google access is used after they left the project.
+    linkedBy: linked_by !== null && joined.has(linked_by) ? linked_by : null,
+    lastSuccessAt: tracking?.last_success_at ?? null,
+    fileModifiedAt: tracking?.file_modified_at ?? null,
+    contentSha256: tracking?.content_sha256 ?? null,
+  }));
+}
+
 export async function loadLatestSnapshotText(itemId: string): Promise<string | null> {
   const { data, error } = await createSupabaseAdminClient()
     .from("snapshots")
@@ -65,10 +116,11 @@ export async function loadLatestSnapshotText(itemId: string): Promise<string | n
   return data ? decodeContent(data.content_gz) : null;
 }
 
+// False when nothing was saved, because another check was faster or the file isn't
+// tracked any more.
 export async function recordSnapshotCheck(input: {
   itemId: string;
-  // The file time this check started from. If another run has saved since, the
-  // database ignores this one.
+  // The file time this check started from. The database compares it.
   expectedModifiedAt: string | null;
   checkedAt: string;
   fileModifiedAt: string;
@@ -79,8 +131,8 @@ export async function recordSnapshotCheck(input: {
   revisionRef: string | null;
   events: ActivityEvent[];
   pausedFrom: string | null;
-}): Promise<void> {
-  const { error } = await createSupabaseAdminClient().rpc("record_snapshot_check", {
+}): Promise<boolean> {
+  const { data, error } = await createSupabaseAdminClient().rpc("record_snapshot_check", {
     p_linked_item_id: input.itemId,
     p_expected_modified_at: input.expectedModifiedAt,
     p_checked_at: input.checkedAt,
@@ -99,6 +151,7 @@ export async function recordSnapshotCheck(input: {
     p_paused_from: input.pausedFrom,
   });
   if (error) throw new Error(`Could not save the snapshot check: ${error.message}`);
+  return data === true;
 }
 
 export async function recordTrackingFailure(itemId: string, reason: string): Promise<void> {
@@ -128,12 +181,9 @@ export async function loadMemberEmails(projectId: string): Promise<Map<string, s
 }
 
 // Raw text is only kept until 30 days after submission (SPEC section 9).
-export async function deleteExpiredSnapshots(now: Date): Promise<void> {
-  const { error } = await createSupabaseAdminClient()
-    .from("snapshots")
-    .delete()
-    .lt("delete_after", now.toISOString());
-  if (error) throw new Error(`Could not delete expired snapshots: ${error.message}`);
+export async function deleteExpiredCopies(): Promise<void> {
+  const { error } = await createSupabaseAdminClient().rpc("delete_expired_copies");
+  if (error) throw new Error(`Could not delete expired copies: ${error.message}`);
 }
 
 // Postgres bytea travels through the API as "\x" followed by hex.

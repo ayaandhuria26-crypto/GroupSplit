@@ -1,9 +1,11 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { schoolDay } from "@/middle/projects/schoolDay";
 import type { ProjectHome } from "@/middle/projects/types";
 import { daysUntil, dueCountdown, type DueTone } from "@/frontend/shared/dueCountdown";
 import { CheckIcon } from "@/frontend/shared/icons";
-import { TaskProgress } from "../ProjectBits";
+import { textLink } from "@/frontend/shared/styles";
+import { STATUS_LABEL, TaskProgress } from "../ProjectBits";
 
 // How far the work is, next to how much time is left.
 export function ProjectState({ project }: { project: ProjectHome }) {
@@ -23,7 +25,7 @@ export function ProjectState({ project }: { project: ProjectHome }) {
         {total > 0 && <TaskProgress done={done} total={total} className="mt-5 h-5" />}
         {unfinished && <p className="mt-3 text-muted">{unfinished}</p>}
       </div>
-      <TimeLeft status={project.status} dueDate={project.dueDate} />
+      <TimeLeft project={project} />
     </section>
   );
 }
@@ -37,15 +39,15 @@ const TONES: Record<DueTone, string> = {
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 
-function TimeLeft({ status, dueDate }: { status: ProjectHome["status"]; dueDate: string | null }) {
+function TimeLeft({ project: { id, status, dueDate } }: { project: ProjectHome }) {
   const today = schoolDay(new Date());
   const date = dueDate && `${dueDate < today ? "Was due" : "Due"} ${dateFormat.format(new Date(dueDate))}`;
 
   if (status !== "active") {
     return (
-      <Block className="bg-surface" date={date}>
+      <Block className="bg-surface" date={date} submitHref={status === "submitted" ? `/projects/${id}/submit` : undefined}>
         <CheckIcon className="mr-2 inline-block h-7 w-7 align-[-0.15em]" />
-        {status === "submitted" ? "Submitted" : "Archived"}
+        {STATUS_LABEL[status]}
       </Block>
     );
   }
@@ -60,11 +62,27 @@ function TimeLeft({ status, dueDate }: { status: ProjectHome["status"]; dueDate:
   );
 }
 
-function Block({ className, date, children }: { className: string; date?: string | null; children: ReactNode }) {
+function Block({
+  className,
+  date,
+  submitHref,
+  children,
+}: {
+  className: string;
+  date?: string | null;
+  // Set once the project is turned in.
+  submitHref?: string;
+  children: ReactNode;
+}) {
   return (
     <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl p-5 lg:block ${className}`}>
       <p className="display text-2xl lg:text-4xl">{children}</p>
       {date && <p className="lg:mt-2">{date}</p>}
+      {submitHref && (
+        <Link href={submitHref} className={`${textLink} flex min-h-11 w-full items-center`}>
+          See what you turned in
+        </Link>
+      )}
     </div>
   );
 }

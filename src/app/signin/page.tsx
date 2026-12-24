@@ -4,6 +4,7 @@ import { SignInPage } from "@/frontend/auth/SignInPage";
 import { firstParam, safeNextPath, withNext } from "@/middle/auth/redirects";
 import { getSessionUser } from "@/middle/auth/session";
 import { isAuthConfigured } from "@/middle/auth/signIn";
+import { isDemoOn } from "@/middle/demo/password";
 
 export const metadata: Metadata = { title: "Sign in · GroupSplit" };
 
@@ -21,6 +22,7 @@ export default async function SignIn({ searchParams }: Props) {
       configured={isAuthConfigured()}
       invited={safeNextPath(next).startsWith("/join/")}
       error={firstParam(params.error)}
+      demoHref={isDemoOn() ? "/signin/demo" : null}
     />
   );
 }

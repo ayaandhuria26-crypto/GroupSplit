@@ -1,0 +1,45 @@
+{
+  "id": "07-two-at-the-same-time",
+  "title": "Two people at the same time",
+  "about": "A fair group that always works in pairs, so the site can't tell who typed which words. Nobody should be placed below the fair range.",
+  "half": "first",
+  "days": 4,
+  "members": {
+    "A": "Writes the introduction, the ending and the part about Gutenberg.",
+    "B": "Writes about the time before and how the press spread.",
+    "C": "Writes about Asia and about science.",
+    "D": "Writes about the famous Bible and about newspapers."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 4, "done_day": 4 },
+    { "id": "T2", "title": "Explain Gutenberg's press", "owner": "A", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain how books were made before", "owner": "B", "size": "Moderate", "writing": true, "minutes": 28, "due_day": 1, "done_day": 1 },
+    { "id": "T4", "title": "Explain how the press spread", "owner": "B", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 3, "done_day": 3 },
+    { "id": "T5", "title": "Write about printing in China and Korea", "owner": "C", "size": "Moderate", "writing": true, "minutes": 25, "due_day": 2, "done_day": 2 },
+    { "id": "T6", "title": "Write about what it meant for science", "owner": "C", "size": "Moderate", "writing": true, "minutes": 23, "due_day": 3, "done_day": 3 },
+    { "id": "T7", "title": "Write about Gutenberg's Bible", "owner": "D", "size": "Moderate", "writing": true, "minutes": 21, "due_day": 3, "done_day": 2 },
+    { "id": "T8", "title": "Write about the first newspapers", "owner": "D", "size": "Moderate", "writing": true, "minutes": 25, "due_day": 4, "done_day": 4 }
+  ],
+  "ratings": { "A": "fair", "B": "same for everyone", "C": "fair", "D": "kind" },
+  "communication": { "A": "active", "B": "quiet", "C": "talkative", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@printing/title", "@printing/intro"] },
+       { "who": "B", "write": "@printing/before" }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@printing/gutenberg" },
+       { "who": "C", "write": "@printing/asia", "before": "Around 1450 Johannes Gutenberg" }],
+      [{ "who": "D", "write": "@printing/bible" },
+       { "who": "B", "change": "because people get tired", "to": "because everybody gets tired" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@printing/spread" },
+       { "who": "C", "write": "@printing/science" }]
+    ],
+    "4": [
+      [{ "who": "D", "write": "@printing/news" },
+       { "who": "A", "write": "@printing/end" }]
+    ]
+  }
+}

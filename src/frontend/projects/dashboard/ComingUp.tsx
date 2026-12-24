@@ -21,6 +21,7 @@ export function ComingUp({ tasks, calendar }: { tasks: UpcomingTask[]; calendar:
             <li key={task.id}>
               <Link
                 href={`/projects/${task.projectId}/tasks#task-${task.id}`}
+                transitionTypes={["open-project"]}
                 className="group flex min-h-16 items-center justify-between gap-3 rounded-md py-3"
               >
                 <span className="min-w-0">

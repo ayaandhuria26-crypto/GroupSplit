@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ProjectStatus } from "../projects/queries";
 
 // Reads take the caller's client, so row-level security decides what they see.
 // Writes to linked_items take the admin client: there is no insert or delete
@@ -18,10 +19,13 @@ export type LinkedFile = {
 export type ProjectAccess = {
   projectId: string;
   projectName: string;
+  status: ProjectStatus;
   isMember: boolean;
   isCreator: boolean;
   // Everyone who is in the project now.
   memberIds: string[];
+  // Made up for the demo sign-in, so its files don't exist at Google.
+  isDemo: boolean;
 };
 
 export class FilesQueryError extends Error {
@@ -43,7 +47,9 @@ function fail(context: string, error: PostgrestLikeError): never {
 type AccessRow = {
   id: string;
   name: string;
+  status: ProjectStatus;
   created_by: string | null;
+  is_demo: boolean;
   members: { user_id: string | null; joined_at: string | null }[];
 };
 
@@ -55,7 +61,7 @@ export async function findProjectAccess(
 ): Promise<ProjectAccess | null> {
   const { data, error } = await supabase
     .from("projects")
-    .select("id, name, created_by, members(user_id, joined_at)")
+    .select("id, name, status, created_by, is_demo, members(user_id, joined_at)")
     .eq("id", projectId)
     .maybeSingle<AccessRow>();
 
@@ -67,10 +73,24 @@ export async function findProjectAccess(
   return {
     projectId: data.id,
     projectName: data.name,
+    status: data.status,
     isMember,
     isCreator: isMember && data.created_by === userId,
     memberIds,
+    isDemo: data.is_demo,
   };
+}
+
+// Whether this is a made-up person from the demo sign-in.
+export async function isDemoPerson(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("is_demo")
+    .eq("id", userId)
+    .single<{ is_demo: boolean }>();
+
+  if (error) fail("isDemoPerson", error);
+  return data.is_demo;
 }
 
 type LinkedFileRow = {
@@ -105,17 +125,22 @@ export async function listLinkedFiles(supabase: SupabaseClient, projectId: strin
   }));
 }
 
-export type FileOnConnection = { id: string; title: string | null; projectId: string; projectName: string };
+export type FileOnConnection = {
+  id: string;
+  title: string | null;
+  projectId: string;
+  projectName: string;
+  projectStatus: ProjectStatus;
+};
 
-// The files that stop being tracked when this person disconnects Google Drive.
 export async function listFilesLinkedBy(supabase: SupabaseClient, userId: string): Promise<FileOnConnection[]> {
   const { data, error } = await supabase
     .from("linked_items")
-    .select("id, title, project:projects!linked_items_project_id_fkey(id, name)")
+    .select("id, title, project:projects!linked_items_project_id_fkey(id, name, status)")
     .eq("linked_by", userId)
     .eq("provider", "google")
     .order("linked_at", { ascending: false })
-    .returns<{ id: string; title: string | null; project: { id: string; name: string } }[]>();
+    .returns<{ id: string; title: string | null; project: { id: string; name: string; status: ProjectStatus } }[]>();
 
   if (error) fail("listFilesLinkedBy", error);
 
@@ -124,6 +149,7 @@ export async function listFilesLinkedBy(supabase: SupabaseClient, userId: string
     title: row.title,
     projectId: row.project.id,
     projectName: row.project.name,
+    projectStatus: row.project.status,
   }));
 }
 

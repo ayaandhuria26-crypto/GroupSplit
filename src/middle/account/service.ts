@@ -3,13 +3,14 @@ import { listProjectPeople, loadOwnRows, type ProjectPeople } from "@/backend/ac
 import { findProfileName } from "@/backend/projects/queries";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { requireUser, type SessionUser } from "@/middle/auth/session";
-import { getDriveStatus, type DriveStatus } from "@/middle/google/driveConnection";
+import { getDriveStatus, isDemoVisitor, type DriveStatus } from "@/middle/google/driveConnection";
 import { soloProjects } from "./deletion";
 import { buildMyData, type MyData } from "./myData";
 
 export type Account = {
   name: string;
   email: string;
+  isDemo: boolean;
   // Null when it couldn't be checked; the rest of the page still works.
   drive: DriveStatus | null;
 };
@@ -18,11 +19,12 @@ export async function loadAccount(): Promise<Account> {
   const user = await requireUser("/settings");
   const supabase = await createSupabaseServerClient();
 
-  const [name, drive] = await Promise.all([
+  const [name, isDemo, drive] = await Promise.all([
     findProfileName(supabase, user.id),
+    isDemoVisitor(user.id),
     getDriveStatus(user.id).catch(() => null),
   ]);
-  return { name: name ?? "", email: user.email, drive };
+  return { name: name ?? "", email: user.email, isDemo, drive };
 }
 
 export async function loadMyData(user: SessionUser): Promise<MyData> {

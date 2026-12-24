@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(62);
+select plan(59);
 
 -- =====================================================================
 -- Test data (inserted as the database owner, so RLS does not apply)
@@ -79,9 +79,6 @@ insert into public.activity_events (project_id, linked_item_id, user_id, type, o
    '11111111-1111-1111-1111-111111111111', 'edit', now(), 120),
   ('a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001',
    '22222222-2222-2222-2222-222222222222', 'edit', now(), 40);
-
-insert into public.flags (project_id, user_id, type) values
-  ('a1000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'big_paste');
 
 insert into public.peer_ratings (project_id, rater_id, ratee_id, points) values
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', 100),
@@ -188,8 +185,6 @@ select results_eq(
   'alice sees only her own activity timeline'
 );
 
-select is((select count(*)::int from public.flags), 0, 'alice cannot see the flag raised on Bob');
-
 select lives_ok(
   $$ update public.profiles set name = 'Alice B.' where id = '11111111-1111-1111-1111-111111111111' $$,
   'alice can rename herself'
@@ -260,10 +255,11 @@ select is(
   'bob cannot see the rating Alice gave him'
 );
 
-select is((select count(*)::int from public.flags), 1, 'bob can see the flag raised on himself');
-
-update public.peer_ratings set points = 0
-where rater_id = '11111111-1111-1111-1111-111111111111';
+select throws_ok(
+  $$ update public.peer_ratings set points = 0 where rater_id = '11111111-1111-1111-1111-111111111111' $$,
+  '42501', null,
+  'bob cannot change the rating Alice gave him'
+);
 
 update public.projects set name = 'Renamed by Bob'
 where id = 'a1000000-0000-0000-0000-000000000001';
@@ -276,13 +272,6 @@ select throws_ok(
 );
 
 reset role;
-
-select is(
-  (select points from public.peer_ratings
-   where rater_id = '11111111-1111-1111-1111-111111111111' and ratee_id = '22222222-2222-2222-2222-222222222222'),
-  100,
-  'bob could not change the rating Alice gave him'
-);
 
 select is(
   (select name from public.projects where id = 'a1000000-0000-0000-0000-000000000001'),
@@ -345,7 +334,6 @@ select results_eq(
 );
 
 select is((select count(*)::int from public.activity_events), 2, 'tess sees every activity timeline in her class project');
-select is((select count(*)::int from public.flags), 1, 'tess sees flags in her class project');
 select is((select count(*)::int from public.peer_ratings), 0, 'tess cannot see individual peer ratings');
 
 select set_eq(
@@ -454,9 +442,6 @@ select results_eq(
 -- =====================================================================
 -- These run last because a failure leaves the changed row behind.
 
-update public.projects set settings_locked_at = now()
-where id = 'a1000000-0000-0000-0000-000000000001';
-
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
 
@@ -475,7 +460,7 @@ select throws_ok(
      set scoring_weights = '{"content": 100, "tasks": 0, "peer": 0, "activity": 0, "communication": 0}'
      where id = 'a1000000-0000-0000-0000-000000000001' $$,
   '42501', null,
-  'scoring weights cannot be changed by students after settings lock'
+  'students cannot change how the work is scored'
 );
 
 select throws_ok(

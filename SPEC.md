@@ -1,7 +1,7 @@
 # GroupSplit — Project Spec
 
 > Single source of truth for the GroupSplit project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
-> Owner: Ayaan Dhuria · Last updated: Dec 23, 2026 (redesign, new pages, live Google test) · Status: building starts Dec 19, 2026
+> Owner: Ayaan Dhuria · Last updated: Dec 24, 2026 (report, turning in, developer mode, experiment programs) · Status: building starts Dec 19, 2026
 
 ---
 
@@ -158,7 +158,7 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 8. Submission inside the site (freezes linked files) + **read-only teacher link**
 8b. **Developer mode:** a password-protected login, separate from Google sign-in, for testing and hackathon judges. It opens a ready-made project with a fake group, fake files and a finished report.
    - Fake data only. It never touches real projects or real student data.
-   - The password is stored as a server secret, and login attempts are rate-limited.
+   - The password is stored as a server secret (`DEMO_PASSWORD`, 12 characters or more), and login attempts are rate-limited. Without it, developer mode is off.
 
 **🟡 Should have**
 9. Project chat + a thread per task (@mentions, file sharing, read receipts "Seen by 3/4"). Optional for students; the score does not depend on it.
@@ -198,33 +198,51 @@ Build in this order so the most important parts are always done first. **Excepti
 - **"We worked on this together" tags:** anyone can tag teammates on a section or work session (for example, one person typing while others talk). Once the tagged teammates confirm, that content's credit is split.
 
 ### Combining
-- Each signal is normalized so the group adds up to 100%, then combined with weights.
+- Each signal is normalized so the group adds up to 100%, then combined with weights. A signal with no data yet is left out, and its weight is spread across the others in proportion.
 - Output: each member's **contribution share** (group totals 100%).
 - **Fair share line** = 100% ÷ group size.
 - **Fair range:** 0.7× to 1.3× a fair share is fine, same ratio for every group size.
   - Group of 2: 35–65% · 3: about 23–43% · 4: 17.5–32.5% · 5: 14–26%.
-- **Below the range:** the app suggests a deduction that grows gradually the further below the range someone is (exact curve to decide). The app never applies it itself: the teacher applies the suggestion with **one click**, or ignores it.
-- **Above 1.3×:** still to decide whether this earns extra points or just no deduction.
+- **Below the range:** the app suggests a deduction that grows in a straight line the further below the range someone is: nothing at the edge, up to **50% off the grade** for a 0% share, rounded to a whole percent. The app never applies it itself: the teacher applies the suggestion with **one click**, or ignores it.
+  - Example: 7% in a group of 4 is 60% of the way down from 17.5%, so 30% off (a grade of 80 becomes 56).
+  - Why a straight line: a small measuring error near the edge costs an honest student almost nothing.
+  - Why 50: a starting value. In [Carnegie Mellon's example](https://www.cmu.edu/teaching/assessment/assesslearning/groupWorkGradingMethods.html) one person gets 0.5 to 1.5 times the group's grade. [A Simon Fraser University course](https://coursys.sfu.ca/2019su-cmpt-470-d1/pages/ProjectWeighting) is gentler: 0.85 to 1.15.
+- **Above 1.3×:** still to decide whether this earns extra points. Until then nothing is added.
 - **Groups of 2:** peer rating is turned off (each person could only give their one teammate all 100 points). Its weight is spread across the other signals in proportion.
 - **Members who never joined:** shown clearly as "never joined" / "never connected," not just 0%. Edits on linked files by a Google account matching an invited email are counted, but shown only as totals until they join. Unknown editors show as "unlinked editor."
 - **Excused days:** a student (confirmed by the teacher in teacher mode) can mark sick/away days. Nudges pause and those days don't count against activity.
 
-Example (group of 4, fair share 25%, fair range 17.5–32.5%): Jordan 38% · Maya 31% · Sam 24% · Alex 7% (below range, deduction suggested).
+Example (group of 4, fair share 25%, fair range 17.5–32.5%): Jordan 38% · Maya 31% · Sam 24% · Alex 7% (below range, 30% off suggested).
 
 Risk to remember: in bigger groups the fair range is narrow (12 points wide for 5 people), so measuring error could push an honest student out. Experiment 1 tests members near both edges.
 
 ### Flags (shown for human review, default: do NOT lower score)
-- 📋 Big block pasted at once
-- 🔁 Many tiny edits that add almost nothing
-- ⏰ All work in the last 24 hours
-- 🗑️ Most of their content deleted by others
-- ✂️ Deleted a teammate's text (teacher sees the history)
-- 🤝 Peer rating issues: two members giving each other most of their points, one rater far from everyone else, or peer rating strongly disagreeing with the evidence
+The numbers are starting values in `scoring/flags.py`, to be tested in Experiment 1.
+- 📋 **Big block at once:** 100 or more new words that came faster than 80 words a minute
+- 🔁 **Many tiny edits:** 20 or more edits of at most 3 words, and at least three quarters of all their edits
+- ⏰ **All work in the last 24 hours** of a project that ran for 3 days or longer
+- 🗑️ **Most of their writing deleted by others:** at least 50 words, and at least half of what they wrote
+- ✂️ **Deleted a teammate's words** and didn't put them back: at least 50
+- 🤝 **Rating issues:** two people giving each other most of their points without the work to explain it, one rater far from everyone else (groups of 4 or more), or ratings far from the evidence (15 points in a group of 4)
+
+When two people edited in the same window, nobody can tell who did what, so that is never held against either of them.
 
 Do **not** use AI to "detect AI-written text." Detectors are unreliable and accuse innocent students. Flag patterns only.
 
 ### Peer rating privacy
 Peer ratings are **private**: teammates never see who gave what. Only totals and flags reach the report.
+
+Totals can still give someone away. In a group of 3, a person who knows the other numbers can work out what a teammate gave them. So the group's shares only include the ratings once **everyone has rated and the group has 4 or more people**. Until then the group sees the shares without ratings, and the page says so. The teacher's version always includes them.
+
+### Who sees what in the report
+| | The group | The teacher | Anyone else with the link |
+|---|---|---|---|
+| Shares, words wrote / edited / together, tasks, the marked text | Yes | Yes | Yes |
+| Comments, and who said "looks right" | Yes | Yes | Yes |
+| The five signals, words per day, flags, suggested deduction | Only your own | Everyone's | No. Only the whole group's words per day, if 3 or more people wrote |
+| Flags about ratings | No | Yes | No |
+
+"The teacher" is whoever is signed in with the email address the group typed in when it turned the project in. The rules are in `src/middle/report/views.ts`.
 
 ### Scoring modes
 **⚡ Automatic (default, always used for student-led groups):** Balanced weights, 100-point peer split, flags only.
@@ -271,25 +289,27 @@ Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on
 
 ## 8. Screens
 
-**Built (Dec 23):**
+**Built (Dec 23 and 24):**
 1. **Landing:** what the app is, a finished essay from a made-up group with everyone's share, and **"Try to take the credit"**, where visitors change a sentence and see who still gets the credit. Its rules copy `scoring/`: if 0.8, 6 words or half credit change there, change `src/frontend/landing/credit.ts` and the text on the page too.
 2. **Dashboard:** your projects as folders (the one due first comes first), the next thing due, and the next two weeks as a calendar
 3. **New project:** name, class, due date, and the honest limit from section 3. Later: rubric upload, scoring mode
 4. **Project home**, tabs:
    - **Overview** (first steps, what needs attention, points per person, latest changes)
-   - **Tasks** (board, filters, assign, agree to split)
+   - **Tasks** (board, filters, assign, agree to split, and an **Auto-split** button that shares out the tasks nobody has taken yet)
    - **Files** (linked Docs and Slides, whether each one is being tracked, make a new empty Doc or Slides). Later: repos, uploads
+   - **Report** (everyone's share, wrote / edited / together, a sentence per person, the text marked with who wrote what, "does this look right?", comments, rating teammates). Section 6 says who sees which part
+   - **Submit** (checklist, the teacher's email, turn in, the teacher's link, take it back)
    - **Settings** (details, people, invite code, leave or delete the project)
    - Plus an **invite page** with a big QR code and code to show on a screen
 5. **Connectors:** Google Drive. Later: GitHub, Microsoft, Upload
 6. **Your account:** name, Drive connection, download my data, delete my account. Later: notifications, excused days
 7. **Help** (with a search box) and **Privacy** (written for students, with a part for school IT offices), plus the feedback form
+8. **The teacher's link** (`/t/…`): the finished files as PDFs and the report. Works without an account (section 9)
+9. **Developer mode:** a password on the sign-in page opens a made-up project (feature 8b)
 
 **Still to build:**
 - **Chat** tab (main + task threads, 🚨 urgent ping when unlocked)
 - **Progress** tab (live contribution bars, flags). Detailed activity timelines (such as late-night work times) are visible only to the student themself and the teacher; teammates see progress bars only.
-- **Submit** tab (checklist, freeze, submit)
-- **Report:** final contribution report (wrote / edited / co-written), peer confirmation, 100-point split, disagreement comments
 - **Teacher view:** class → groups, flags, reports, scoring settings, one-click deductions
 
 **Look:** yellow (`#ffd61f`) and near-black, plain white pages, big wide headings. Each group member keeps one colour everywhere (cards, bars, essay highlights), and their name is always written next to it. Colours and shared classes live in `src/app/globals.css` and `src/frontend/shared/styles.ts`. Works in light and dark mode.
@@ -298,11 +318,13 @@ Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on
 
 ## 9. Submission
 
-1. Group taps **Submit project**.
-2. Checks: all tasks done or reassigned, files linked, everyone confirmed the report (or added a disagreement comment).
-3. **Freeze** every linked file (export Docs/Slides as PDF, save exact GitHub commit), so post-deadline edits can't change it.
-4. Teacher gets **one read-only link**: final files + contribution report + timeline.
-5. If the class doesn't use the app: download the package as a PDF to turn in anywhere.
+1. The group opens **Submit**. A checklist shows what isn't finished: tasks nobody has, files that aren't tracked, people who haven't said whether the report looks right (or written a comment). **It never stops the group,** because a real deadline doesn't wait. What is still open is written into the report for the teacher.
+2. Any member can turn the project in. The teacher's email address is optional. It decides who gets to see the private parts of the report (section 6).
+3. The site takes **one last copy** of every file, even if Google says nothing changed (its changed time can be over a minute late), and works out the report one last time.
+4. **Freeze:** every Doc and Slides file is saved as a PDF, the report is saved as it is, and the project is closed. The database refuses changes to a closed project too, not just the site. People can still leave it or be removed, and it can still be deleted. That also deletes the teacher's link, the PDFs and the report. Later: the exact GitHub commit.
+5. The teacher gets **one read-only link**: the PDFs and the report. It works without an account.
+6. If the class doesn't use the app: the report can be printed or saved as a PDF, to turn in anywhere together with the files.
+7. The group can **take the project back** for 30 days, change something and turn it in again. The link stays the same. Unfinished tasks of people who left in the meantime are free again. After 30 days the saved copies and the email addresses of outside editors are deleted. The PDFs and the report stay.
 
 ---
 
@@ -358,14 +380,18 @@ Every part of the code belongs to one layer, and calls only go downward (fronten
 | **Middle** | Handles requests: checks login, validates input, runs app logic, chooses what to show | The only layer that talks to both sides |
 | **Backend** | Google API clients, database (Supabase tables + RLS), storage module, snapshot jobs, Python scoring engine | Knows nothing about pages |
 
-Planned folders for the main app:
+Folders:
 ```
 src/app/        Next.js routing only (thin files that point into the layers)
 src/frontend/   UI components and page content
 src/middle/     route handlers, auth/session, services (projects, tasks, connectors)
 src/backend/    Google clients, database access, storage module
-supabase/       SQL tables, RLS rules, Edge Functions (backend)
+supabase/       SQL tables, RLS rules, database tests, the timer for the snapshots (backend)
 scoring/        Python scoring engine, key parts hand-typed by Ayaan (backend)
+api/            score.py: how the site online asks scoring/ (a Vercel Python function).
+                On a laptop the site starts `python -m scoring` itself
+experiment/     Experiment 1: scenario files, the programs that run them, the answer keys and the
+                error calculation. Its README.md says how to use it. Never part of the website
 google-test/    Day 1 Google access test (a separate small program, same three layers)
 ```
 
@@ -405,31 +431,34 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 
 ---
 
-## 12. Data model (starting point)
+## 12. Data model
+
+The exact version is in `supabase/migrations/`. The main tables:
 
 - **users**: id, name, school_email, role (student/teacher), created_at
 - **classes**: id, teacher_id, name, roster[], scoring_settings
-- **projects**: id, class_id (nullable), name, due_date, rubric, scoring_mode, scoring_weights, settings_locked_at, status
+- **projects**: id, class_id (nullable), name, due_date, rubric, scoring_mode, scoring_weights, peer_rating_enabled, settings_locked_at, status (active / submitted), is_demo
 - **members**: project_id, user_id, invited_email, joined_at (null = never joined), google_connected_at
 - **tasks**: id, project_id, title, size (S/M/L), size_source (rubric/ai/teacher), owner_id, due_date, status, agreed_by[], completed_at
 - **excused_days**: id, project_id, user_id, date, confirmed_by (nullable)
 - **connector_accounts**: user_id, provider, tokens (encrypted), connected_at, token_expires_at
 - **linked_items**: id, project_id, provider, external_id, linked_by
-- **snapshots**: id, linked_item_id, taken_at, content (or diff), revision_ref, delete_after
+- **snapshots**: id, linked_item_id, taken_at, previous_check_at, content (compressed), revision_ref, delete_after
 - **tracking_gaps**: id, linked_item_id, user_id, from, to, reason
 - **activity_events**: id, linked_item_id, user_id (or external_editor_email), type, timestamp, size_of_change
-- **attributions**: linked_item_id, user_id, chars_written, chars_surviving, chars_edited, chars_shared
 - **together_tags**: id, linked_item_id, section_ref, tagged_by, tagged_user_id, confirmed_at
 - **messages**: id, project_id, task_id (nullable), sender_id, text, sent_at, seen_by[]
 - **checkins**: id, project_id, user_id, text, blockers, created_at
 - **nudges**: id, project_id, from_id, to_id, task_id, type (notification/email/urgent), status, created_at
 - **peer_ratings** (private): project_id, rater_id, ratee_id, points
+- **reports** (server only): project_id, fingerprint, report, made_at. The newest report of an open project, kept until something changes
+- **report_confirmations**: project_id, user_id, shares (as they were on the screen), confirmed_at
 - **report_comments**: id, project_id, user_id, text, created_at
-- **flags**: id, project_id, user_id, type, evidence, created_at
 - **suggested_deductions**: id, project_id, user_id, amount, applied_by (nullable), applied_at
-- **submissions**: id, project_id, frozen_files[], report_json, teacher_link_token, submitted_at
+- **submissions**: id, project_id, frozen_files[], report (server only), teacher_link_token, teacher_email, submitted_by, submitted_at, taken_back_at
 - **stored_files**: id, project_id, user_id, provider (supabase/r2/b2), object_key, size_bytes, created_at (used to enforce the per-user 2 GB quota)
-- **audit_log**: who changed what (scoring settings, reassignments, deductions)
+- **audit_log**: who changed what (scoring settings, reassignments, deductions, turning in)
+- **demo_accounts**, **demo_tries** (server only): for developer mode
 
 ---
 
@@ -454,7 +483,7 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 
 ### Experiment 1 — Accuracy (main data, no human participants)
 - Framed as a **controlled lab test**: the claim is "the system matches a known split under controlled conditions." The paper's limits section says the data is scripted and that Experiment 2 is the real-world test.
-- 4 test Google accounts controlled by Ayaan. Each project runs in **under 7 days** (token limit).
+- 5 test Google accounts controlled by Ayaan. The fifth is only for scenario 21, a group of five. Each project runs in **under 7 days** (token limit).
 - **Ground truth comes from a plan, not character counts:** each test account gets a fixed set of tasks, including **non-writing work** (research notes, uploaded images, organizing).
 - **Two answer keys** (time alone isn't contribution: someone can spend 3 hours writing 30 words while someone else finishes their whole part in 3 hours). Error is reported against each:
   - **Value key (main):** 2–3 outside raters score each person's finished pieces against the rubric, without seeing the plan or the system's numbers. Their average = true split of what was delivered. Report **inter-rater reliability** (how much raters agree).
@@ -530,6 +559,8 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 | Last 3–4 weeks | Paper, presentation (check VJAS format: oral talk vs board), practice |
 | Hackathons | Dates TBD. Add each event here. Don't let one take over build days before data collection (section 18) |
 
+**Where it stands (Dec 24):** everything up to Days 14–15 is built, about a week early. Experiment 1 itself hasn't started: it waits for the signed forms and the locked plan (section 18). The program that runs it was only tested with a pretend Google so far. Next: statistics (Task 29, Ayaan types it).
+
 **Experiment 1 minimum** (what must work to collect data): snapshots + attribution + scoring + the scripted-project runner. If behind schedule by Day 10, finish this first and do the screens after.
 
 ---
@@ -548,18 +579,24 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [x] Load `20261223000000_review_fixes.sql` into Supabase (Dec 23)
 - [ ] Slides: before Task 35, check with a real file whether Drive's text export mixes comments into the text, as it did for Docs
 - [ ] Decide exactly when scoring settings lock ("when the project starts"), when the scoring settings screen is built
-- [ ] Submission feature: stop changes to submitted projects in the database too, and set `delete_after` on the saved copies (until then saved text is never deleted by itself, and the privacy page says so). Before freezing, take one last copy of every file even if Google says nothing changed (its changed time can be over a minute late), and ask the group to accept or turn down open suggestions
+- [x] Report page (Tasks 23 and 24, Dec 24, sections 6 and 8)
+- [x] Submission feature and teacher's link (Task 25): a turned-in project can't be changed in the database either, saved copies get a date to be deleted on, and one last copy of every file is taken first (Dec 24, section 9)
+- [ ] Load `20261224000000_report_and_submission.sql` into Supabase. Until then the report, turning in and developer mode don't work on the real database, and the snapshot job saves everything but ends with an error
+- [ ] The "all work in the last 24 hours" flag doesn't know about work from before a file was linked, so it can show up for someone who worked early. Fix before Experiment 1, or name it in the limits
 - [ ] Uploads feature: send files straight to storage (Vercel limits request size). Deleting a project already removes its stored files
-- [ ] Hide the separate peer-rating number from teammates in small groups (in a group of 3 it reveals who gave what)
+- [x] Hide the separate peer-rating number from teammates in small groups (Dec 23, section 6)
 - [ ] Decide whether excused days count before a teacher confirms them
 - [ ] Backup scheduler for snapshots (GitHub Actions), once the site is online
 - [ ] Before the site goes online: only let chosen testers sign in. Google lets anyone sign in with just a name and email, and section 10 says not to open it to the public yet
 - [ ] Before Google or a school checks the app: put a contact address on `/privacy` (the feedback form needs sign-in)
 - [ ] Ayaan confirms two promises on `/privacy`: work is only used for research with written consent (and a parent's, under 18), and things people can't delete themselves are deleted when they ask
 - [ ] Exact times of tasks can be read by teammates through the database directly; the site only shows days. Hide them there too
-- [ ] When the site is online: set `CRON_SECRET` in Vercel and run `supabase/cron/snapshots.sql`. Locally, `npm run snapshots` does this job
-- [ ] Google Cloud: add redirect URIs `http://localhost:3000/auth/callback` and `http://localhost:3000/api/google/callback`; add the school account as a test user
-- [ ] Create the 4 test Google accounts and add them as test users
+- [ ] When the site is online: set `DEMO_PASSWORD` (12 characters or more) in Vercel
+- [ ] When the site is online: set `CRON_SECRET` in Vercel and run `supabase/cron/snapshots.sql`. Locally, `npm run snapshots` does this job. In Vercel's project settings, also tick "Enable access to System Environment Variables": without it the site can't find the Python scoring
+- [ ] Google Cloud: add redirect URIs `http://localhost:3000/auth/callback` and `http://localhost:3000/api/google/callback`, and `http://localhost:8765` for the experiment; add the school account as a test user
+- [ ] Create the 5 test Google accounts (the fifth is for scenario 21) and add them as test users
+- [x] Experiment runner (Task 27): plays the scripted projects, tested with a pretend Google only (Dec 24, `experiment/README.md`)
+- [ ] Try one short scenario with real Google after the forms are signed and the plan is locked, then `drop` it. It isn't data
 - [x] Repeat the Google setup test with a school account: blocked by the school admin (Dec 22)
 - [ ] Ask the school's IT (with the VJAS sponsor) to trust GroupSplit's OAuth client ID; check whether school Docs can be shared to personal accounts
 - [ ] Apply for the GitHub Student Developer Pack (domain)
@@ -567,8 +604,9 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [ ] Set up Cloudflare R2 + Backblaze B2 storage and the per-user 2 GB quota
 - [x] **Name:** GroupSplit (may change). Domains checked (section 1)
 - [ ] Claim `groupsplit.me` or `groupsplit.tech` through the Student Pack once approved
-- [ ] Gradual deduction curve below the fair range
+- [x] Gradual deduction below the fair range: a straight line up to 50% off the grade (Dec 23, section 6)
 - [ ] Whether members above 1.3× a fair share earn extra points
+- [ ] Members who never joined: decide whether they count in the group size, and whether a deduction is suggested for them (0% may only mean the app couldn't see their work)
 - [ ] Partial credit fraction for editing (start at half, test in Experiment 1)
 - [ ] Similarity threshold for "small rewording keeps original credit"
 - [ ] Source for Balanced weights, or choose from Experiment 1
@@ -581,7 +619,7 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - [ ] **VJAS:** check the judging format (oral talk with slides vs poster board) and the form deadlines
 - [ ] **VJAS:** paper outline + citations list
 - [ ] **Hackathons:** pick events; check each one's "new code" rule and AI-use rule
-- [ ] **Hackathons:** demo mode (fake group, no Google sign-in)
+- [x] **Hackathons:** demo mode (fake group, no Google sign-in): built Dec 24 as developer mode
 - [ ] **Hackathons:** decide when the repo goes public
 - [ ] Plan B if the Day 1 spike fails (section 18)
 
@@ -600,7 +638,7 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 - Only request the drive.file Google scope. Never request full Drive access.
 - Claude writes TypeScript, at a professional level, the way an experienced developer would. No "AI-generated" marker comments.
 - Code is organized in three layers: frontend (pages/UI), middle (request handling + logic), backend (Google, database, storage, Python scoring). See SPEC.md section 11.
-- Ayaan hand-types these Python pieces: Auto-split (Task 9, done), attribution (Task 16), combining (Task 19), statistics (Task 29) and Slides comparison (Task 35). Don't write those files: explain and show the code one small step at a time so Ayaan types it. Claude writes the rest of the Python and explains it.
+- Ayaan hand-types these Python pieces: Auto-split (Task 9, done), attribution (Task 16, done), combining (Task 19, done), statistics (Task 29) and Slides comparison (Task 35). Don't write those files: explain and show the code one small step at a time so Ayaan types it. Claude writes the rest of the Python and explains it.
 - Explain new code in plain, simple words so Ayaan can understand every line.
 - The scoring engine, experiment scripts and data model are the research core: Ayaan must be able to explain all of it, including the parts Claude writes.
 - No AI log files. AI use is declared in one paragraph at the end of the paper (section 13).
@@ -680,6 +718,10 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 23: Deleting an account goes in this order: Google access, stored files, projects nobody else is in, the email in the edit record, then the account. If a step fails it stops, and trying again is safe. Finished tasks, saved copies and the edit record of group projects stay, without the name.
 - Dec 23: Website redesigned. The idea: every person in a group is a highlighter colour (checked for colour blindness), and a project is a yellow folder with tabs. Logo: a G made from a ring with one slice cut away, one person's share. Font: Archivo, served from our own site. Google Docs, Slides and Drive logos mark linked files.
 - Dec 23: Attribution fixed after a review, at Ayaan's request: Claude rewrote most of `scoring/Contributions.py` from Ayaan's typed version, so Ayaan needs to go through it before the paper. A line break now ends a sentence (bullets, headings); each sentence in a big change is checked on its own; 6 or more words in a row that were moved, or deleted and put back, return to their writer; words already reworded don't count as "the same", so slow rewrites add up; text with no known editor counts as "unknown". Known limits for the paper: moving fewer than 6 words, abbreviations like "Dr." ending a sentence, one shared window split evenly whatever each person typed, Google naming only the last editor of a merged revision.
+- Dec 23: Task 19 (combining) done in `scoring/combining.py`, typed by Ayaan; Claude split one joined line and wrote the 14 tests. `combine` mixes the five signals with the weights and leaves out a signal with no data. `fair_range` gives the lowest and highest fair share. `suggest_deductions` gives the percent to take off the grade for anyone below the range: a straight line up to 50% (section 6). Still to connect to the site (Task 22).
+- Dec 23: Flags done by Claude (`scoring/flags.py`, section 6). A flag never changes a score.
+- Dec 23: Scoring connected to the site (Task 22). The site puts everything that happened in a project into one message, and `scoring/report.py` answers with the whole report. `scoring/history.py` follows who wrote each word, with the same rules as `count_words`, for the marked text. Nobody in the group gets credit for words that were already in a file when it was linked. The report is saved as one document and only made again when something changed, so the tables `attributions` and `flags` are gone.
+- Dec 23: Auto-split button connected. It gives the tasks nobody has to the people who have less than an even share so far. Taken tasks stay where they are.
 - Dec 23: Tasks 17 and 18 done by Claude (`scoring/content.py`, `scoring/signals.py`). Unlinked editors are outside the group's 100% and shown separately. Files add up by words. Late tasks earn half. Peer rating averages what each rater gave, and needs at least 2 raters and 3 members. Activity = days active / days available. Communication = check-in days + comment days + share of nudges answered.
 - Dec 23: Review fixes: "I agree" only counts for the version on screen; a finished task can only be changed by its owner or the project creator, and reassigning, reopening and deleting tasks is logged; leaving frees unfinished tasks; projects and accounts can be deleted; students can't read emails; scoring weights must total 100; each snapshot records its editors; a teammate can link a file again when the person who linked it left or lost access. Site: error, not-found and loading pages, app icons, feedback form, a warning before disconnecting Drive. GitHub now runs the site and scoring tests.
 - Dec 23: Task 16 (attribution) done in `scoring/Contributions.py`, 9 tests pass. Ayaan typed the logic; Claude fixed typos, added the co-written count, and wrote the tests. `count_words` takes the saved copies in order as (text, list of editors) and returns words wrote / edited / shared per person. A swap counts as small rewording when the sentence is at least 0.8 alike (starting value, tune in Experiment 1); added words always go to whoever added them. Counts are in words, not characters, so the `attributions` columns need to match when Task 22 connects it.
@@ -688,6 +730,19 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 22: School account blocked by the Workspace admin, as expected for under-18 accounts. Build and test with personal Gmail accounts; ask the school's IT (with the VJAS sponsor) to mark the OAuth client as Trusted. Plan B: personal accounts only.
 - Dec 22: More privacy fixes: creator powers need current membership; members removed by the creator can't rejoin until the creator lifts it (leaving on your own doesn't block rejoining); teachers can only confirm excused days. Next.js AGENTS.md generation turned off.
 - Dec 21: Privacy rules tightened after testing: peer ratings can't be moved to another project or person; scoring settings can't change after the lock; only the server can link a project to a teacher's class (needs the teacher's agreement).
+- Dec 24: Experiment runner done by Claude (Task 27, `experiment/run.py`). Built and tested with a pretend Google only. One day of a script is played on one real day, with all projects side by side. `setup` asks if the forms are signed and the plan is locked, and stops unless both answers are yes.
+- Dec 24: A scripted project counts when the last text on the site is the text of the script, even if the site named the wrong people. The runner logs every difference. Leaving such projects out would make the site look better than it is. Ayaan has to confirm this before the plan is locked.
+- Dec 24: `drop` gives up a scripted project that was spoiled, and `setup` starts it again from the beginning. The paper has to say how often that happened. When the site crashes while it makes a project, the next `setup` takes the half-made one out and makes it again.
+- Dec 24: `experiment/` isn't packed with the scoring for Vercel (`vercel.json`).
+- Dec 24: Once a project is turned in, the site refuses to link, make or unlink files and to open the Google file picker. The site has to check this itself, because it writes linked files with the secret key, and the database's rules don't apply to that.
+- Dec 24: Nothing counts on in a turned-in project: unfinished tasks show their due date, not how late they are. The pages say "turned in" everywhere, no longer "submitted". The tab is still called Submit.
+- Dec 24: People can still leave a turned-in project or be removed from it. Their tasks and their writing stay in the record. The project can also still be deleted, by the same people as before. That removes the teacher's link, the PDFs and the report. Taking the project back frees the unfinished tasks of people who left.
+- Dec 24: Report page: first the shares, then what the student can do (rate, say if it looks right, comment), then the evidence. Words per day are only on the student's own page, because the teacher's page has everyone's days in "When the group worked".
+- Dec 24: A report that a student prints leaves out the forms, the buttons and the points they gave their teammates. In a group of 3 only the teacher's shares include the ratings, and the report says so from the start. People who deleted their account are no longer listed with an answer.
+- Dec 24: Teacher's link: search engines are told to leave out everything under `/t/`. "When the group worked" is left out when there are no files. Someone who only has the link sees the days of the whole group together there, and only if 3 or more people wrote something.
+- Dec 24: The movement of the front page is finished. In the "Move a paragraph" example the colour runs from the old place to the new one, the sentence doesn't fly there. On the help and privacy pages, the title you jump to gets marked.
+- Dec 24: A demo visitor can't connect a Google Drive or add files, and the pages say why. Files in a demo have no link, because they don't exist at Google.
+- Dec 24: Movement after sign-in: menus, folded parts and messages open quickly, a new file lights up once, and a saved setting is marked where it was changed. Still to do: cards that glide on the task board, the bars on the dashboard and the overview, a direction for every link, the invite page, and loading pages with the size of the real page.
 
 ---
 
@@ -725,7 +780,7 @@ The same app goes to **VJAS** (the research: accuracy of the scoring) and to **h
 
 ### Needed for both
 1. **Name** (section 1): needed for Devpost, the domain and the Google consent screen.
-2. **Secrets:** API keys live in a git-ignored `.env` locally and in Vercel/Supabase settings. Never commit them.
+2. **Secrets:** API keys, `CRON_SECRET` and `DEMO_PASSWORD` live in a git-ignored `.env.local` locally and in Vercel/Supabase settings. Never commit them.
 3. **Dates:** add hackathon dates and VJAS form deadlines to the section 14 timeline. Experiment 1 data collection comes first.
 4. **Plan B if the Day 1 spike fails:**
    - Revision history shows no editor email → match editors by display name to invited members, with a "confirm this is you" step. Experiment 1 still works, because each test account types separately.

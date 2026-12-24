@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedProjectMessage, friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
+import { friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
 
 describe("task error messages", () => {
   it("maps the codes the task rules raise", () => {
@@ -14,10 +14,5 @@ describe("task error messages", () => {
   it("falls back to a generic message for anything else", () => {
     expect(friendlyTaskError("XX000")).toBe(GENERIC_TASK_ERROR);
     expect(friendlyTaskError(undefined)).toBe(GENERIC_TASK_ERROR);
-  });
-
-  it("says why a closed project can't change", () => {
-    expect(closedProjectMessage("submitted")).toMatch(/is submitted/);
-    expect(closedProjectMessage("archived")).toMatch(/is archived/);
   });
 });

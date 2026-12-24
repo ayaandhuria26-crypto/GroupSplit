@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreedToAllMessage, movedMessage, quoted, takenMessage } from "./results";
+import { agreedToAllMessage, movedMessage, quoted, splitMessage, takenMessage } from "./results";
 
 const nothing = { agreed: 0, changed: [], failed: [], deleted: 0 };
 
@@ -47,6 +47,30 @@ describe("takenMessage", () => {
   it("only mentions agreeing again when there is someone else in the group", () => {
     expect(takenMessage("Intro", 4)).toMatch(/yours now\. Everyone else needs to agree again/);
     expect(takenMessage("Intro", 1)).toBe("“Intro” is yours now.");
+  });
+});
+
+describe("splitMessage", () => {
+  const people = [
+    { userId: "maya", name: "you" },
+    { userId: "leo", name: "Leo" },
+    { userId: "sam", name: "Sam" },
+  ];
+
+  it("says who got how many", () => {
+    expect(splitMessage(["leo", "maya", "leo"], people)).toBe(
+      "3 tasks shared out: 1 for you and 2 for Leo. Everyone else needs to agree to them.",
+    );
+    expect(splitMessage(["sam"], people)).toBe("1 task shared out: 1 for Sam. Everyone else needs to agree to it.");
+  });
+
+  it("names everybody, also in a big group", () => {
+    const group = ["A", "B", "C", "D", "E"].map((name) => ({ userId: name, name }));
+    expect(splitMessage(["A", "B", "C", "D", "E"], group)).toContain("1 for A, 1 for B, 1 for C, 1 for D and 1 for E.");
+  });
+
+  it("is clear when somebody else was faster", () => {
+    expect(splitMessage([], people)).toBe("Someone else just took those tasks.");
   });
 });
 

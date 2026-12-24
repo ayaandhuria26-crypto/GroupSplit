@@ -73,6 +73,11 @@ describe("buildSettings", () => {
     expect(settingsFor("maya", detail).people.map((person) => person.name)).toEqual(["Maya"]);
   });
 
+  it("says whether the project is still open", () => {
+    expect(settingsFor("maya").status).toBe("active");
+    expect(settingsFor("maya", project({ status: "submitted" })).status).toBe("submitted");
+  });
+
   it("names who can change things, until that person leaves", () => {
     expect(settingsFor("leo")).toMatchObject({ starterName: "Maya", viewerStartedIt: false });
     expect(settingsFor("leo", project({ members: [member("leo", "Leo")] })).starterName).toBeNull();

@@ -1,0 +1,50 @@
+[title]
+How Honeybees Find Flowers
+
+[intro]
+A honeybee colony needs a lot of food. To fill one jar with honey, its bees have to visit
+more than a million flowers. No bee could search that many fields alone, so the colony works
+as a team. Some bees look for flowers, and when they find a good place they fly home and tell
+the others. This report explains how they find flowers and how they share the news.
+
+[dance1]
+A bee that has found good flowers flies back to the hive and dances. She walks in a straight
+line while shaking her body, turns around, and does it again. This is called the waggle dance.
+The longer she waggles, the farther away the flowers are. Other bees crowd around her in the
+dark and follow each move with their antennae.
+
+[dance2]
+The direction of the dance matters too. If she walks straight up the comb, the flowers are in
+the direction of the sun. If she walks a little to the right, the flowers are a little to the
+right of the sun. The sun moves during the day, and a dancing bee even corrects for that. A
+scientist named Karl von Frisch worked this out and won a Nobel Prize in 1973.
+
+[see]
+Bees do not see the world the way we do. They can hardly see red, but they can see ultraviolet
+light, which is invisible to us. Many flowers that look plain yellow to a person have dark
+ultraviolet lines that point to the middle. These lines are called nectar guides. They work
+like the painted lines on a runway and show the bee where to land.
+
+[smell]
+Smell is just as important as color. A bee smells with her antennae, and she remembers the
+scent of a flower after only a few visits. When she dances in the hive, the scent is still on
+her body. The other bees learn it and know what to look for when they get close. That is how
+a whole colony can switch to a new kind of flower in a short time.
+
+[flowers1]
+The flowers are not giving away food for nothing. While a bee drinks nectar, yellow pollen
+sticks to the tiny hairs on her body. At the next flower some of it rubs off, and that flower
+can now make seeds. This is called pollination. Apples, almonds, blueberries and pumpkins all
+depend on insects that carry pollen from one flower to another.
+
+[flowers2]
+Both sides win. The bee gets sugar for energy and pollen to feed the young bees, and the plant
+gets its seeds. That is also why beekeepers move their hives. Every February, trucks bring more
+than a million hives to the almond trees of California, because without bees the trees would
+carry almost no nuts.
+
+[end]
+Honeybees are small, but they solve a hard problem together. They see lines we cannot see,
+remember scents, and use a dance to give directions without a map. In return, plants get
+pollinated and we get fruit. If we want to keep both, planting flowers that bloom at different
+times of the year is a simple way to help.

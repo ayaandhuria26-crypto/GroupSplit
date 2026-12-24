@@ -2,13 +2,15 @@ import "server-only";
 import { DOC_TEXT_FIELDS, docText, type GoogleDoc } from "./docText";
 import { DriveApiError } from "./driveFiles";
 
-// Reads used by the snapshot job: has the file changed, what does it say now,
-// and who edited it.
+// Everything we ask Google about a linked file: has it changed, what does it say
+// now, who edited it, and a PDF of it when the project is turned in.
 
 const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const DOCS_URL = "https://docs.googleapis.com/v1/documents";
 const GOOGLE_DOC = "application/vnd.google-apps.document";
 const REQUEST_TIMEOUT_MS = 15_000;
+// Google needs a while to turn a long file with pictures into a PDF.
+const PDF_TIMEOUT_MS = 25_000;
 
 export type TrackedFileInfo = {
   title: string;
@@ -36,17 +38,44 @@ export async function getTrackedFileInfo(accessToken: string, fileId: string): P
 // someone accepts them, so their words would count for the wrong person. The Docs
 // API has no comments in it and can read suggestions as if they were accepted.
 export async function readFileText(accessToken: string, fileId: string, mimeType: string): Promise<string> {
-  if (mimeType !== GOOGLE_DOC) {
-    const response = await googleGet(accessToken, `${driveFile(fileId)}/export`, { mimeType: "text/plain" });
-    return response.text();
-  }
+  if (mimeType === GOOGLE_DOC) return readDoc(accessToken, fileId, "PREVIEW_SUGGESTIONS_ACCEPTED");
 
+  const response = await googleGet(accessToken, `${driveFile(fileId)}/export`, { mimeType: "text/plain" });
+  return response.text();
+}
+
+// Whether a Doc has suggested words that nobody accepted or turned down yet.
+export async function hasOpenSuggestions(accessToken: string, fileId: string): Promise<boolean> {
+  // Words typed between two reads look like a suggestion too, so look twice.
+  return (await differsWithSuggestions(accessToken, fileId)) && (await differsWithSuggestions(accessToken, fileId));
+}
+
+async function differsWithSuggestions(accessToken: string, fileId: string): Promise<boolean> {
+  const [accepted, turnedDown] = await Promise.all([
+    readDoc(accessToken, fileId, "PREVIEW_SUGGESTIONS_ACCEPTED"),
+    readDoc(accessToken, fileId, "PREVIEW_WITHOUT_SUGGESTIONS"),
+  ]);
+  return accepted !== turnedDown;
+}
+
+async function readDoc(
+  accessToken: string,
+  fileId: string,
+  suggestionsViewMode: "PREVIEW_SUGGESTIONS_ACCEPTED" | "PREVIEW_WITHOUT_SUGGESTIONS",
+): Promise<string> {
   const response = await googleGet(accessToken, `${DOCS_URL}/${encodeURIComponent(fileId)}`, {
     includeTabsContent: "true",
-    suggestionsViewMode: "PREVIEW_SUGGESTIONS_ACCEPTED",
+    suggestionsViewMode,
     fields: DOC_TEXT_FIELDS,
   });
   return docText((await response.json()) as GoogleDoc);
+}
+
+// Google refuses PDFs over 10 MB, with the reason "exportSizeLimitExceeded".
+export async function exportPdf(accessToken: string, fileId: string): Promise<Uint8Array> {
+  const url = `${driveFile(fileId)}/export`;
+  const response = await googleGet(accessToken, url, { mimeType: "application/pdf" }, PDF_TIMEOUT_MS);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export async function listFileRevisions(accessToken: string, fileId: string): Promise<Revision[]> {
@@ -83,11 +112,16 @@ function driveFile(fileId: string): string {
   return `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}`;
 }
 
-async function googleGet(accessToken: string, url: string, params: Record<string, string>): Promise<Response> {
+async function googleGet(
+  accessToken: string,
+  url: string,
+  params: Record<string, string>,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<Response> {
   const response = await fetch(`${url}?${new URLSearchParams(params)}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) {

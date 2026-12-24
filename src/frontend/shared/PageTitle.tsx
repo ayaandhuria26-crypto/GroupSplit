@@ -21,9 +21,13 @@ export function PageTitle({ title, lead, actions, back }: { title: ReactNode; le
 
 type BackTarget = { href: string; label: string };
 
-export function BackLink({ href, label }: BackTarget) {
+export function BackLink({ href, label, move = "back" }: BackTarget & { move?: string }) {
   return (
-    <Link href={href} className="mb-3 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-band-muted hover:text-band-foreground">
+    <Link
+      href={href}
+      transitionTypes={[move]}
+      className="mb-3 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-band-muted hover:text-band-foreground print:hidden"
+    >
       <ArrowLeftIcon className="h-4 w-4" />
       {label}
     </Link>

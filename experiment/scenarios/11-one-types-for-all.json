@@ -1,0 +1,38 @@
+{
+  "id": "11-one-types-for-all",
+  "title": "One types while the others talk",
+  "about": "The group sits around one laptop. Everybody works out their part and says it out loud, and A types all of it. All four did a full share, but the Doc only knows A.",
+  "half": "first",
+  "days": 3,
+  "members": {
+    "A": "Writes the beginning and the ending, and types for everybody.",
+    "B": "Finds out about sun and water clocks and tells A what to write.",
+    "C": "Finds out about gears and pendulums and tells A what to write.",
+    "D": "Finds out about ships and quartz and tells A what to write."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 3, "done_day": 3 },
+    { "id": "T2", "title": "Work out the part about sun and water clocks", "owner": "B", "size": "Complex", "writing": true, "minutes": 48, "due_day": 1, "done_day": 1 },
+    { "id": "T3", "title": "Work out the part about gears and pendulums", "owner": "C", "size": "Complex", "writing": true, "minutes": 46, "due_day": 2, "done_day": 2 },
+    { "id": "T4", "title": "Work out the part about ships and quartz", "owner": "D", "size": "Complex", "writing": true, "minutes": 44, "due_day": 3, "done_day": 3 },
+    { "id": "T5", "title": "Type what the others say", "owner": "A", "size": "Moderate", "writing": true, "minutes": 20, "due_day": 3, "done_day": 3 }
+  ],
+  "ratings": { "A": "fair", "B": "fair", "C": "kind", "D": "fair" },
+  "communication": { "A": "quiet", "B": "talkative", "C": "talkative", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@clocks/title", "@clocks/intro"] }],
+      [{ "who": "A", "write": "@clocks/sun" }],
+      [{ "who": "A", "write": "@clocks/water" }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@clocks/gears" }],
+      [{ "who": "A", "write": "@clocks/pendulum" }],
+      [{ "who": "A", "write": "@clocks/sea" }]
+    ],
+    "3": [
+      [{ "who": "A", "write": "@clocks/quartz" }],
+      [{ "who": "A", "write": "@clocks/end" }]
+    ]
+  }
+}

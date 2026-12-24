@@ -30,6 +30,18 @@ export function takenMessage(title: string, groupSize: number): string {
   return `${quoted(title)} is yours now.${again}`;
 }
 
+// owners has one entry for every task that was given out.
+export function splitMessage(owners: readonly string[], people: readonly { userId: string; name: string }[]): string {
+  if (owners.length === 0) return "Someone else just took those tasks.";
+
+  const counts = people
+    .map(({ userId, name }) => ({ name, count: owners.filter((owner) => owner === userId).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ name, count }) => `${count} for ${name}`);
+  const them = owners.length === 1 ? "it" : "them";
+  return `${taskCount(owners.length)} shared out: ${listOf(counts, counts.length)}. Everyone else needs to agree to ${them}.`;
+}
+
 export type AgreeToAllOutcome = {
   agreed: number;
   // Names of the tasks that changed after the page was opened.

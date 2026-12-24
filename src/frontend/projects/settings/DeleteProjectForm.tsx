@@ -10,10 +10,10 @@ const INITIAL_STATE: DeleteProjectState = {};
 export function DeleteProjectForm({
   settings,
 }: {
-  settings: Pick<ProjectSettings, "id" | "people" | "taskCount" | "fileCount">;
+  settings: Pick<ProjectSettings, "id" | "status" | "people" | "taskCount" | "fileCount">;
 }) {
   const [state, formAction, pending] = useActionState(deleteProjectAction, INITIAL_STATE);
-  const { id, people, taskCount, fileCount } = settings;
+  const { id, status, people, taskCount, fileCount } = settings;
 
   return (
     <form action={formAction} noValidate>
@@ -22,6 +22,11 @@ export function DeleteProjectForm({
         This deletes the project{people.length > 1 && " for everyone in it"}: {count(taskCount, "task")},{" "}
         {count(fileCount, "linked file")} and the whole record of who wrote what. It can&rsquo;t be undone.
       </p>
+      {status === "submitted" && (
+        <p className="mt-2">
+          Your teacher&rsquo;s link stops working, and the saved PDFs and the report behind it are deleted too.
+        </p>
+      )}
       <p className="mt-2">The Google files themselves stay in Google Drive.</p>
 
       <label htmlFor="confirm" className={`${fieldLabel} mt-5`}>

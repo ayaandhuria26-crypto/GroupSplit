@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileStatus, pastGapText, trackingStatus, trackingSummary, type FileStatus, type Linker } from "./tracking";
+import { fileStatus, gapText, trackingStatus, trackingSummary, type FileStatus, type Linker } from "./tracking";
 
 const now = new Date("2027-01-10T12:00:00Z");
 
@@ -21,6 +21,7 @@ describe("trackingStatus", () => {
 describe("fileStatus", () => {
   const maya: Linker = { who: "teammate", name: "Maya" };
   const file = {
+    isDemo: false,
     linkedAt: "2027-01-02T12:00:00Z",
     linkedBy: "maya-id",
     linker: maya,
@@ -48,6 +49,11 @@ describe("fileStatus", () => {
     const status = fileStatus({ ...file, lastCheckedAt: "2027-01-10T11:30:00Z" }, now);
     expect(status).toMatchObject({ tone: "late", text: "Last checked 30 minutes ago.", reconnect: false });
     expect(status.advice).toContain("on our side");
+  });
+
+  it("doesn’t call the made-up files of a demo late", () => {
+    const status = fileStatus({ ...file, isDemo: true, lastCheckedAt: "2027-01-09T11:30:00Z" }, now);
+    expect(status).toEqual({ tone: "demo", text: "Made up for this demo.", advice: null, reconnect: false });
   });
 
   it("says who has to reconnect", () => {
@@ -78,10 +84,15 @@ describe("fileStatus", () => {
   });
 });
 
-describe("pastGapText", () => {
+describe("gapText", () => {
   it("gives the times and the reason", () => {
     const past = { from: "2027-01-09T20:15:00Z", to: "2027-01-09T22:00:00Z", reason: "checks_paused" };
-    expect(pastGapText(past)).toBe("Jan 9, 3:15 PM to Jan 9, 5:00 PM: GroupSplit wasn’t running");
+    expect(gapText(past)).toBe("Jan 9, 3:15 PM to Jan 9, 5:00 PM: GroupSplit wasn’t running");
+  });
+
+  it("has no end while the gap is still open", () => {
+    const open = { from: "2027-01-09T20:15:00Z", to: null, reason: "google_disconnected" };
+    expect(gapText(open)).toBe("Since Jan 9, 3:15 PM: Google Drive was disconnected");
   });
 });
 
@@ -108,5 +119,9 @@ describe("trackingSummary", () => {
 
   it("doesn’t claim files are tracked while checks are late", () => {
     expect(withTones("late", "ok")).toBe("Checks are running late.");
+  });
+
+  it("says why nothing is checked in a demo", () => {
+    expect(withTones("demo", "demo")).toBe("This is a demo, so there are no new edits to check.");
   });
 });

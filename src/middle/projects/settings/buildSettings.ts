@@ -1,5 +1,5 @@
 import type { LinkedFile } from "@/backend/files/queries";
-import type { ProjectDetail } from "@/backend/projects/queries";
+import type { ProjectDetail, ProjectStatus } from "@/backend/projects/queries";
 import type { RemovedPerson } from "@/backend/projects/settings";
 
 export type SettingsPerson = {
@@ -17,6 +17,7 @@ export type ProjectSettings = {
   name: string;
   className: string | null;
   dueDate: string | null;
+  status: ProjectStatus;
   inviteCode: string;
   // In the order that gives everyone their colour.
   people: SettingsPerson[];
@@ -70,6 +71,7 @@ export function buildSettings({
     name: project.name,
     className: project.className,
     dueDate: project.dueDate,
+    status: project.status,
     inviteCode: project.inviteCode,
     people,
     removed,

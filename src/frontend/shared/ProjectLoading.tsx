@@ -10,7 +10,7 @@ import { sectionHeading } from "./styles";
 // the real ones, and each heading has the size it has on the real page.
 function ProjectLoading({ tab, narrow, children }: { tab: ProjectTab; narrow?: boolean; children: ReactNode }) {
   return (
-    <ShellFrame nav={<LoadingNav />} band={<ProjectBand current={tab} />} narrow={narrow}>
+    <ShellFrame nav={<LoadingNav />} band={<ProjectBand current={tab} />} narrow={narrow} loading>
       <p role="status" className="sr-only">
         Loading…
       </p>
@@ -76,6 +76,38 @@ export function FilesLoading() {
           <PlaceholderBlock className="mt-5 h-20" />
         </div>
         <PlaceholderBlock className="h-80" />
+      </div>
+    </ProjectLoading>
+  );
+}
+
+export function ReportLoading() {
+  return (
+    <ProjectLoading tab="report">
+      <p className="display text-3xl sm:text-4xl">
+        <PlaceholderText>Who did what</PlaceholderText>
+      </p>
+      <p className="mt-2 text-lg">
+        <PlaceholderText>Worked out from 2 files and 6 tasks.</PlaceholderText>
+      </p>
+      <PlaceholderBlock className="mt-6 h-16" />
+      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <PlaceholderBlock className="h-96" />
+        <PlaceholderBlock className="h-72" />
+      </div>
+    </ProjectLoading>
+  );
+}
+
+export function SubmitLoading() {
+  return (
+    <ProjectLoading tab="submit">
+      <p className="display text-3xl sm:text-4xl">
+        <PlaceholderText>Turn in your project</PlaceholderText>
+      </p>
+      <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <PlaceholderBlock className="h-72" />
+        <PlaceholderBlock className="h-60" />
       </div>
     </ProjectLoading>
   );

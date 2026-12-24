@@ -28,7 +28,7 @@ export function Menu({ label, trigger, children }: { label: string; trigger: Rea
   return (
     <details
       ref={menu}
-      className="group/menu relative"
+      className="menu group/menu relative print:hidden"
       onBlur={(event) => {
         const next = event.relatedTarget;
         if (next && !event.currentTarget.contains(next)) event.currentTarget.open = false;
@@ -43,7 +43,7 @@ export function Menu({ label, trigger, children }: { label: string; trigger: Rea
       >
         {trigger}
       </summary>
-      <div className="absolute top-full right-0 z-20 mt-1 w-60 rounded-xl border border-border bg-background p-1.5 text-foreground shadow-lg">
+      <div className="menu-panel absolute top-full right-0 z-20 mt-1 w-60 rounded-xl border border-border bg-background p-1.5 text-foreground shadow-lg">
         {children}
       </div>
     </details>

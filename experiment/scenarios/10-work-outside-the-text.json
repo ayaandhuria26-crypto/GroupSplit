@@ -1,0 +1,45 @@
+{
+  "id": "10-work-outside-the-text",
+  "title": "Much of the work is not in the text",
+  "about": "C asks 40 students and D draws the plan and collects the prices, so both write very little. All four did a full share, and nobody should be placed below the fair range.",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning, the ending and the part about plants.",
+    "B": "Tests the soil and writes about soil, water and sun.",
+    "C": "Asks 40 students and counts the answers. Says nothing in the group.",
+    "D": "Draws the garden to scale and finds out the prices."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 25, "due_day": 5, "done_day": 5 },
+    { "id": "T2", "title": "Find out which plants fit", "owner": "A", "size": "Moderate", "writing": true, "minutes": 40, "due_day": 3, "done_day": 2 },
+    { "id": "T3", "title": "Test the soil and write about soil, water and sun", "owner": "B", "size": "Complex", "writing": true, "minutes": 60, "due_day": 4, "done_day": 3 },
+    { "id": "T4", "title": "Ask 40 students and count the answers", "owner": "C", "size": "Complex", "writing": false, "minutes": 57, "due_day": 4, "done_day": 3, "made": "A table with the answers of 40 students to four questions." },
+    { "id": "T5", "title": "Draw the garden to scale", "owner": "D", "size": "Moderate", "writing": false, "minutes": 35, "due_day": 4, "done_day": 4, "made": "A drawing with both beds, the rain barrels and the compost bin, all in the right size." },
+    { "id": "T6", "title": "Find out what everything costs", "owner": "D", "size": "Simple", "writing": false, "minutes": 23, "due_day": 5, "done_day": 5, "made": "A price list with eight things from two stores." }
+  ],
+  "ratings": { "A": "fair", "B": "kind", "C": "fair", "D": "none" },
+  "communication": { "A": "active", "B": "active", "C": "silent", "D": "quiet" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@garden/title", "@garden/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@garden/plants1" }],
+      [{ "who": "A", "write": "@garden/plants2" }],
+      [{ "who": "B", "write": "@garden/soil" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@garden/water" }],
+      [{ "who": "B", "write": "@garden/sun" }],
+      [{ "who": "C", "write": "@garden/survey" }]
+    ],
+    "4": [
+      [{ "who": "B", "change": "That would be a good place for the compost bin and a bench", "to": "That is where the compost bin and a bench could go" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@garden/cost" }],
+      [{ "who": "A", "write": "@garden/end" }]
+    ]
+  }
+}

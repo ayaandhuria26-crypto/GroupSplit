@@ -41,7 +41,8 @@ function orNull<T>(what: string, query: Promise<T>): Promise<T | null> {
   });
 }
 
-async function requestOrigin(): Promise<string> {
+// The address of this site, for links that people send to each other.
+export async function requestOrigin(): Promise<string> {
   const headerList = await headers();
   const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
   const forwardedProto = headerList.get("x-forwarded-proto");

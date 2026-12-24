@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { isFree } from "@/middle/tasks/autoSplit";
 import { filterQuery } from "@/middle/tasks/board";
 import { listOf } from "@/middle/tasks/names";
 import type { BoardFilter, BoardTask, TaskStatus } from "@/middle/tasks/types";
@@ -24,6 +25,7 @@ const NEXT_STATUS: Record<TaskStatus, { status: TaskStatus; label: string }> = {
 type CardContext = {
   projectId: string;
   viewerId: string;
+  isOpen: boolean;
   // The viewer is in the group and the project is still open.
   canEdit: boolean;
   groupSize: number;
@@ -58,12 +60,12 @@ export function TaskCard({ task, ownerColor, board }: { task: BoardTask; ownerCo
       {task.description && <Description text={task.description} title={task.title} />}
 
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        <When task={task} />
+        <When task={task} isOpen={board.isOpen} />
         <span title={sizeSource(task)}>
           {SIZE_LABELS[task.size].name}, {SIZE_LABELS[task.size].points}
           <span className="sr-only">. {sizeSource(task)}.</span>
         </span>
-        {board.groupSize > 1 && <Agreement task={task} />}
+        {board.groupSize > 1 && <Agreement task={task} isOpen={board.isOpen} />}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -77,7 +79,7 @@ export function TaskCard({ task, ownerColor, board }: { task: BoardTask; ownerCo
               </SubmitButton>
             </TaskActionForm>
           )}
-          {task.canChange && task.ownerId === null && !isDone && (
+          {task.canChange && isFree(task) && (
             <TaskActionForm key="take" run="take" projectId={projectId} taskId={task.id}>
               <SubmitButton pendingText="Saving…" className={smallButton} label={`Take it: ${task.title}`}>
                 Take it
@@ -151,19 +153,23 @@ function Description({ text, title }: { text: string; title: string }) {
   );
 }
 
-function When({ task }: { task: BoardTask }) {
+function When({ task, isOpen }: { task: BoardTask; isOpen: boolean }) {
   if (task.status === "done") {
     return task.completedAt && <span>Finished {formatDay(new Date(task.completedAt))}</span>;
   }
   if (!task.dueDate) return null;
+  // Nobody can finish it any more, so the days don't count on.
+  if (!isOpen) return <span>Due {formatDueDate(task.dueDate)}</span>;
 
   const { text, tone } = dueCountdown(task.dueDate);
   // Colour only when it's close, so the urgent ones stand out.
   return tone === "later" ? <span title={formatDueDate(task.dueDate)}>{text}</span> : <DueBadge dueDate={task.dueDate} />;
 }
 
-function Agreement({ task }: { task: BoardTask }) {
-  if (!task.agreement.everyone) return <span>Waiting for {listOf(task.agreement.missing)} to agree</span>;
+function Agreement({ task, isOpen }: { task: BoardTask; isOpen: boolean }) {
+  if (!task.agreement.everyone) {
+    return <span>{isOpen ? `Waiting for ${listOf(task.agreement.missing)} to agree` : "Not everyone agreed"}</span>;
+  }
   return (
     <span className="flex items-center gap-1">
       <CheckIcon className="h-4 w-4 text-good" />

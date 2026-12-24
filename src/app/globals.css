@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./transitions.css";
 
 :root {
   color-scheme: light dark;
@@ -45,6 +46,28 @@
 
     --good: #5fd39b;
     --bad: #ff8f85;
+  }
+}
+
+/* Paper is white, whatever the screen looks like. */
+@media print {
+  :root {
+    color-scheme: light;
+
+    --background: #ffffff;
+    --surface: #f4f4f2;
+    --foreground: #17171a;
+    --muted: #5a5a61;
+    --border: #dededa;
+    --input: #85858c;
+    --band: #ffffff;
+    --band-foreground: #17171a;
+    --band-muted: #5a5a61;
+    --primary: #17171a;
+    --primary-foreground: #ffffff;
+    --highlight: #fff1a8;
+    --good: #0a7043;
+    --bad: #ba241b;
   }
 }
 
@@ -112,39 +135,20 @@
 
 /* Text marked with someone's highlighter. */
 @utility marked {
-  background-color: color-mix(in oklab, var(--person) 36%, var(--background));
+  --mark: color-mix(in oklab, var(--person) 36%, var(--background));
+  --stroke: linear-gradient(var(--mark), var(--mark));
+  background-color: var(--mark);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   border-radius: 3px;
   padding: 0.12em 0.18em;
 }
 
-/* The highlighter drawing across the sample essay on the front page. */
-@media (prefers-reduced-motion: no-preference) {
-  .sweep {
-    background-color: transparent;
-    background-image: linear-gradient(
-      color-mix(in oklab, var(--person) 36%, var(--background)),
-      color-mix(in oklab, var(--person) 36%, var(--background))
-    );
-    background-repeat: no-repeat;
-    animation: sweep 0.7s ease-out both;
-  }
-
-  @keyframes sweep {
-    from {
-      background-size: 0% 100%;
-    }
-    to {
-      background-size: 100% 100%;
-    }
-  }
-}
-
 /* The highlighter behind the front page's text box. Unlike "marked" it takes up
    no room, so every word stays exactly under the one being typed. */
 @utility marked-behind {
   --mark: color-mix(in oklab, var(--person) 36%, var(--background));
+  --stroke: linear-gradient(var(--mark), var(--mark));
   background-color: var(--mark);
   box-shadow: 0.09em 0 var(--mark), -0.09em 0 var(--mark);
   box-decoration-break: clone;
@@ -154,12 +158,172 @@
 
 /* A sentence two people share: one colour on top, the other below. */
 @utility marked-half {
-  background-image: linear-gradient(
+  --stroke: linear-gradient(
     color-mix(in oklab, var(--other-person) 36%, var(--background)) 50%,
     color-mix(in oklab, var(--person) 36%, var(--background)) 50%
   );
+  background-image: var(--stroke);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   border-radius: 3px;
   padding: 0.12em 0.18em;
+}
+
+/* ---- The highlighter drawing, and bars growing ----
+
+   sweep        marked text is drawn once, when the page loads
+   sweep-view   marked text is drawn while it moves up through the lowest part
+                of the window, and goes back when you scroll back
+   pen          goes on a span around the words, inside the marked one. The pen
+                then runs along the first line, then the second. Without it, all
+                lines are drawn at the same time
+   split-view   a part of a share bar grows when the bar comes on screen
+
+   Text with sweep-view can't be inside a box with "overflow-hidden", because
+   that counts as a small window of its own. "overflow-clip" looks the same. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sweep,
+  .sweep > .pen {
+    background: var(--stroke) no-repeat;
+    animation: stroke 0.7s ease-out both;
+  }
+  .sweep > .pen {
+    animation-delay: inherit;
+    animation-duration: inherit;
+  }
+  .sweep > .pen,
+  .sweep-view > .pen {
+    padding-block: 0.12em;
+  }
+
+  /* The pen only covers the words. The round ends of each line belong to the
+     marked text around them, and get their colour when the pen is done. */
+  .sweep:has(> .pen) {
+    animation-name: stroke-ends;
+  }
+
+  .split-view {
+    clip-path: inset(-1rem);
+    animation: grow 0.7s var(--glide) backwards;
+    transition: clip-path 0.7s var(--glide);
+  }
+
+  @supports (animation-timeline: view()) {
+    body {
+      view-timeline: --page;
+    }
+
+    .sweep-view {
+      view-timeline: --text;
+      view-timeline-inset: 78% 6%;
+    }
+    /* The second animation finishes what is left at the very end of the page,
+       where the lowest lines can't move up any further. */
+    .sweep-view,
+    .sweep-view > .pen {
+      background: var(--stroke) no-repeat;
+      animation: stroke linear both, stroke-rest linear forwards;
+      animation-timeline: --text, --page;
+      animation-range: normal, contain calc(100% - 22vh) contain 100%;
+    }
+    .sweep-view:has(> .pen) {
+      animation-name: stroke-ends, stroke-rest;
+    }
+
+    /* A bar waits until most of it is on screen. */
+    :has(> .split-view) {
+      animation: wait-for-view linear both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+    @container style(--bar: waiting) {
+      .split-view {
+        clip-path: inset(-1rem 100% -1rem -1rem);
+      }
+    }
+  }
+}
+
+@keyframes stroke {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes stroke-ends {
+  from,
+  90% {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes stroke-rest {
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes grow {
+  from {
+    clip-path: inset(-1rem 100% -1rem -1rem);
+  }
+}
+@keyframes wait-for-view {
+  from {
+    --bar: waiting;
+  }
+  to {
+    --bar: seen;
+  }
+}
+
+/* ---- Printing ----
+
+   Mostly for the page a teacher gets, because not every class uses the site.
+   What only makes sense on a screen has "print:hidden" where it is made. */
+@page {
+  margin: 1.5cm;
+
+  /* Without a footer of our own, browsers print the address of the page here.
+     A teacher's link is the only key to a project, so it stays off the paper. */
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 9pt;
+  }
+}
+
+@media print {
+  /* Text for a screen is too large for paper, and everything goes by this size. */
+  html {
+    font-size: 13px;
+  }
+
+  /* Browsers leave out colours to save ink, but here they say who did what. */
+  body {
+    print-color-adjust: exact;
+  }
+
+  /* Nobody can open something on paper. */
+  ::details-content {
+    content-visibility: visible;
+  }
+  summary {
+    list-style: none;
+  }
+
+  /* A person or a row never continues on the next page, and a heading never
+     stands alone at the end of one. */
+  li,
+  tr {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
 }

@@ -28,7 +28,7 @@ export function CreditDemo() {
   const yourPercent = Math.round(editorShare(credits));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-background text-foreground">
+    <div className="overflow-clip rounded-xl border border-border bg-background text-foreground">
       <div className="p-4 sm:p-8">
         <label htmlFor="mayas-sentence" className="flex items-center gap-3 font-semibold">
           <Avatar name="Maya" color={MAYA} size="sm" />
@@ -36,7 +36,10 @@ export function CreditDemo() {
         </label>
 
         <div className="mt-4 grid grid-cols-1 text-[1.375rem] leading-[1.65] [--pad:0.75rem] sm:text-[2.25rem] sm:leading-[1.5] sm:[--pad:1.5rem]">
-          <div aria-hidden="true" className={`${LAYER} border-transparent text-transparent`}>
+          <div
+            aria-hidden="true"
+            className={`${LAYER} border-transparent text-transparent ${text === MAYAS_SENTENCE ? "credit-untouched" : ""}`}
+          >
             {strokes(text, credits).map((stroke, index) => (
               <Stroke key={`${index}-${stroke.credit}`} credit={stroke.credit}>
                 {stroke.text}
@@ -82,7 +85,10 @@ export function CreditDemo() {
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           {/* Screen readers get the same words from Announcement. */}
           <div aria-hidden="true">
-            <p className="display text-3xl sm:text-4xl">{verdict}</p>
+            {/* The key makes it a new line, which moves in, only when the words change. */}
+            <p key={verdict} className="credit-verdict display text-3xl sm:text-4xl">
+              {verdict}
+            </p>
             <p className="mt-2 min-h-[2lh] text-lg text-muted sm:min-h-0">{detail}</p>
           </div>
           <Announcement text={`${verdict} ${detail}`} />
@@ -102,7 +108,10 @@ export function CreditDemo() {
 function Stroke({ credit, children }: { credit: Credit | null; children: ReactNode }) {
   if (credit === "added") {
     return (
-      <span className={`marked-behind sweep outline-2 outline-(--person) ${YOU}`} style={{ animationDuration: "0.35s" }}>
+      <span
+        className={`marked-behind sweep outline-2 outline-(--person) ${YOU}`}
+        style={{ animationDuration: "0.45s", animationTimingFunction: "var(--glide)" }}
+      >
         {children}
       </span>
     );
@@ -117,11 +126,12 @@ function Stroke({ credit, children }: { credit: Credit | null; children: ReactNo
   return credit ? <span className={`marked-behind ${MAYA}`}>{children}</span> : children;
 }
 
+// Moves as long as the pen that marks the new words.
 function Share({ percent, color }: { percent: number; color: string }) {
   return (
     <span
       style={{ flexGrow: percent }}
-      className={`basis-0 rounded bg-(--person) motion-safe:transition-[flex-grow] motion-safe:duration-300 ${color}`}
+      className={`basis-0 rounded bg-(--person) motion-safe:transition-[flex-grow] motion-safe:duration-450 motion-safe:ease-(--glide) ${color}`}
     />
   );
 }

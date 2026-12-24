@@ -1,0 +1,44 @@
+[title]
+How a Round Earth Fits on a Flat Map
+
+[intro]
+On many world maps, Greenland looks as big as Africa. In reality Africa is about fourteen times
+larger. The people who made the map were not careless. They had to solve a problem that has no
+perfect answer: the earth is round and paper is flat. This report explains what goes wrong and how
+mapmakers choose their mistakes.
+
+[orange]
+Peel an orange in one piece and try to press the peel flat on a table. It tears, or it has to stretch.
+The same thing happens with the surface of the earth. In 1827 the mathematician Carl Friedrich Gauss
+proved that no flat map can show a ball without changing something. A map can keep shapes, sizes,
+distances or directions right, but never all of them at once.
+
+[mercator1]
+The most famous solution is from 1569. Gerardus Mercator drew a map for sailors. On his map a straight
+line always points in the same direction of the compass, so a captain could draw a line from Lisbon to
+Brazil and simply follow it. No other map could do that, and it made travel by sea much safer.
+
+[mercator2]
+The price for this was size. To keep the directions right, Mercator had to stretch everything more and
+more toward the poles. A country near the equator looks small, while Canada, Russia and Greenland look
+huge. For a sailor that did not matter. It does matter on the wall of a classroom, because people get a
+wrong idea of the world.
+
+[equal]
+Other maps do it the other way around. On an equal-area map every country has the right size, but the
+shapes near the edges look squeezed or bent. National Geographic uses a map in between, called Winkel
+Tripel. Nothing on it is completely right, and nothing is very wrong. For showing the whole world that is
+often the best deal.
+
+[phone]
+The map on a phone still uses almost the same method as Mercator. The reason is simple: when you zoom in
+on a city, streets that meet at a right angle also look that way on the screen.
+
+[globe]
+Only a globe shows everything the right way. But you can't fold it, and you only see half of it at a
+time.
+
+[end]
+No map tells the whole truth, but that does not make maps bad. A good map says what it is for. If you want
+to find the way, take one that keeps directions. If you want to compare countries, take one that keeps
+sizes.

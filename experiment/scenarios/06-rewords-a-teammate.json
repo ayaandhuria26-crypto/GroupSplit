@@ -1,0 +1,45 @@
+{
+  "id": "06-rewords-a-teammate",
+  "title": "Rewords a teammate's text",
+  "about": "D writes three short sentences of their own and then rewords both paragraphs of C, one lightly and one heavily. The ideas and the work are still C's.",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning, the ending and the part about ears.",
+    "B": "Writes about eyes.",
+    "C": "Writes about silent flight. Doesn't talk much.",
+    "D": "Writes three sentences and rewords what C wrote."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 20, "due_day": 5, "done_day": 5 },
+    { "id": "T2", "title": "Explain how owls hear", "owner": "A", "size": "Moderate", "writing": true, "minutes": 34, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain how owls see", "owner": "B", "size": "Complex", "writing": true, "minutes": 51, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Explain why owls fly silently", "owner": "C", "size": "Complex", "writing": true, "minutes": 50, "due_day": 3, "done_day": 3 },
+    { "id": "T5", "title": "Write about what owls eat", "owner": "D", "size": "Moderate", "writing": true, "minutes": 15, "due_day": 4, "done_day": 4 }
+  ],
+  "ratings": { "A": "fair", "B": "fair", "C": "grudge against D", "D": "fair" },
+  "communication": { "A": "active", "B": "active", "C": "quiet", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@owls/title", "@owls/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@owls/ears1" }],
+      [{ "who": "A", "write": "@owls/ears2" }],
+      [{ "who": "C", "write": "@owls/quiet1" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@owls/eyes1", "before": "Most birds make noise" }],
+      [{ "who": "C", "write": "@owls/quiet2" }],
+      [{ "who": "B", "write": "@owls/eyes2", "before": "Most birds make noise" }]
+    ],
+    "4": [
+      [{ "who": "D", "write": "@owls/food" }],
+      [{ "who": "D", "rewrite": "Most birds make noise", "as": "@owls/quiet1-reworded" }],
+      [{ "who": "D", "rewrite": "The wings are also very large", "as": "@owls/quiet2-reworded" }]
+    ],
+    "5": [
+      [{ "who": "A", "write": "@owls/end" }]
+    ]
+  }
+}

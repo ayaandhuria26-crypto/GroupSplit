@@ -1,0 +1,50 @@
+[title]
+How the Bicycle Got Its Shape
+
+[intro]
+A bicycle looks so simple that you would think someone just invented it one day. In fact it took
+almost seventy years and many bad ideas. Early bicycles had no pedals, no brakes, or a front wheel
+as tall as a person. This report shows how the bicycle slowly got the shape that we still use
+today.
+
+[running]
+The first one was a running machine. Karl von Drais built it in Germany in 1817. It had two wooden
+wheels in a line and a seat, but no pedals. The rider pushed off the ground with both feet and
+rolled along, like small children do today. It was twice as fast as walking. Some cities soon
+banned it from sidewalks, because riders kept running into people.
+
+[pedals]
+In the 1860s French builders put pedals on the front wheel. Now both feet could leave the ground.
+The wheels were made of wood and iron, and the streets were made of stones, so people called it
+the boneshaker.
+
+[penny1]
+With pedals on the front wheel, one turn of the feet is one turn of the wheel. A bigger wheel
+therefore goes farther with every turn. So builders made the front wheel larger and larger, until
+it was about one and a half meters high. The back wheel stayed tiny. In England people called it
+the penny-farthing, after a very big coin and a very small one.
+
+[penny2]
+It was fast, but it was also dangerous. The rider sat high above the front wheel. If it hit a
+stone, the whole bicycle tipped over and the rider fell on their head. There was even a name for it:
+taking a header. Mostly young men dared to ride it, and everyone else kept walking.
+
+[safety1]
+The answer was a chain. In 1885 John Kemp Starley built a bicycle with two wheels of the same size
+and pedals in the middle. A chain carried the power to the back wheel. Because the gear in front was
+bigger than the gear in the back, one turn of the pedals turned the wheel more than once. A small
+wheel could now be just as fast as a big one.
+
+[safety2]
+Three years later John Boyd Dunlop added tires filled with air, and riding stopped hurting. Suddenly
+everybody could ride. Bicycles gave many women the freedom to travel on their own for the first
+time, and riders asked for smooth roads long before there were cars.
+
+[today]
+Modern bicycles have gears, better brakes and lighter frames. Some have an electric motor. The basic
+shape is still the one from 1885.
+
+[end]
+The bicycle was not one invention but a chain of them. Each builder fixed what was wrong with the
+last one, and sometimes made something else worse. That is what makes its history interesting: you
+can see how people think by looking at their mistakes.

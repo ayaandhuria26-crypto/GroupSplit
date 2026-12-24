@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectDetail } from "@/backend/projects/queries";
+import { demoFileId } from "@/middle/demo/fileIds";
 import { buildOverview } from "./buildOverview";
 import { task } from "./testData";
 
@@ -35,6 +36,11 @@ describe("buildOverview", () => {
     ]);
     expect(overview.changes).toEqual([{ id: 1, text: "You deleted “Intro”.", day: "2027-01-09" }]);
     expect(overview.files[0].openUrl).toBe("https://docs.google.com/document/d/doc-1/edit");
+  });
+
+  it("has no address for a file of a demo", () => {
+    const files = [{ ...project.files[0], externalId: demoFileId("286fdbec-4f90-4160-97ff-58e13907319c") }];
+    expect(build({ project: { ...project, files } }).files[0]).toMatchObject({ title: "Script", openUrl: null });
   });
 
   it("asks nothing of a project that was handed in or archived", () => {

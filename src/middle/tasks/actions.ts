@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { splitOpenTasks } from "@/backend/scoring/engine";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import {
   agreeToTask,
@@ -20,10 +21,20 @@ import {
 } from "@/backend/tasks/queries";
 import { requireUser } from "@/middle/auth/session";
 import { isUuid } from "@/middle/projects/validation";
+import { tasksToSplit } from "./autoSplit";
 import { boardHref, parseFilter } from "./board";
 import { friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
+import { shortNames } from "./names";
 import { boardViewer, changeProblem, type BoardViewer } from "./permissions";
-import { agreedToAllMessage, movedMessage, quoted, takenMessage, type AgreeToAllOutcome, type TaskResult } from "./results";
+import {
+  agreedToAllMessage,
+  movedMessage,
+  quoted,
+  splitMessage,
+  takenMessage,
+  type AgreeToAllOutcome,
+  type TaskResult,
+} from "./results";
 import { leaveSavedNote } from "./savedNote";
 import { isTaskStatus, parseSeenTasks, validateTask, type TaskFieldErrors } from "./validation";
 
@@ -136,8 +147,14 @@ async function runTaskAction(userId: string, projectId: string, formData: FormDa
   const problem = changeProblem(project, null, viewer);
   if (problem) return { ok: false, message: problem };
 
-  if (field(formData, "do") === "agree-all") return agreeToAll(supabase, projectId, formData);
-  return changeOneTask(supabase, project, viewer, formData);
+  switch (field(formData, "do")) {
+    case "agree-all":
+      return agreeToAll(supabase, projectId, formData);
+    case "auto-split":
+      return autoSplit(supabase, project, viewer);
+    default:
+      return changeOneTask(supabase, project, viewer, formData);
+  }
 }
 
 async function changeOneTask(
@@ -187,6 +204,20 @@ async function changeOneTask(
     default:
       throw new TaskQueryError("taskAction: unknown action");
   }
+}
+
+// Gives the free tasks to the people who have the least so far. takeTask skips
+// one that somebody took while this was running.
+async function autoSplit(supabase: SupabaseClient, project: TaskProject, viewer: BoardViewer): Promise<Outcome> {
+  const tasks = await listProjectTasks(supabase, project.id);
+  const plan = await splitOpenTasks(tasksToSplit(tasks), project.members.map((member) => member.userId));
+
+  const owners = await Promise.all(
+    Object.entries(plan).map(async ([taskId, userId]) =>
+      (await takeTask(supabase, project.id, taskId, userId)) ? [userId] : [],
+    ),
+  );
+  return { ok: owners.flat().length > 0, message: splitMessage(owners.flat(), shortNames(project.members, viewer.id)) };
 }
 
 // Each task is agreed to on its own, with the version that was on the screen, so

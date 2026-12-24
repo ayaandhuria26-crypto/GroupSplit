@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/score.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{.next,.git,.venv,experiment,node_modules,google-test,public,src,supabase}/**"
+    }
+  }
+}

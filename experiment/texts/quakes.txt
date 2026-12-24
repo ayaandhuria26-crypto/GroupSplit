@@ -1,0 +1,51 @@
+[title]
+What Happens in an Earthquake
+
+[intro]
+The ground feels like the most solid thing there is. Still, it shakes somewhere on earth many
+times every day. Most earthquakes are so weak that only machines notice them, but a strong one
+can destroy a city in less than a minute. This report explains why the ground moves, how the
+shaking travels, how it is measured and what people can do to stay safe.
+
+[plates]
+The outer shell of the earth is broken into large pieces called plates. They move a few
+centimeters a year, about as fast as fingernails grow. Where two plates touch, they get stuck.
+The rock bends more and more, like a ruler that you bend with both hands. When it finally
+snaps, the energy that was stored for a hundred years or more is set free in a few seconds.
+That is the earthquake.
+
+[waves1]
+The energy spreads out in waves, like rings on a pond. The first ones to arrive are called P
+waves. They push and pull the ground and travel about six kilometers every second. People often
+feel only a small bump. Then come the S waves. They are slower, but they shake the ground from
+side to side, and that does much more damage.
+
+[waves2]
+The time between the two is useful. The farther away you are, the longer the S waves take to
+catch up. If three stations measure this gap, they can find the exact place where the quake
+began. In Japan and California, computers notice the first waves and send a warning to phones.
+It is only a few seconds, but that is enough to stop a train or get under a table.
+
+[measure1]
+Scientists measure earthquakes with a seismograph. A heavy weight hangs on a spring, and when
+the ground shakes, the weight stays almost still while everything around it moves. The
+difference is drawn as a line. The size of the quake is given as a number called the magnitude.
+One step more, for example from 5 to 6, means about 32 times as much energy.
+
+[measure2]
+The strongest quake ever measured hit Chile in 1960 and had a magnitude of 9.5. But the number
+does not tell you how bad the damage is. A weaker quake right under a city with old brick houses
+can be far worse than a stronger one deep under the sea.
+
+[safe1]
+If the ground shakes, you should not run outside. Drop to the floor, cover your head under a
+strong table, and hold on until it stops. Most people get hurt by things that fall.
+
+[safe2]
+Buildings can be made safer too. New ones in Japan stand on rubber pads or have steel frames
+that bend without breaking. Heavy shelves should be screwed to the wall.
+
+[end]
+Nobody can say when the next big earthquake will come. What we can do is build houses that move
+with the ground and practice what to do. The shaking itself lasts seconds, but the preparation
+takes years.

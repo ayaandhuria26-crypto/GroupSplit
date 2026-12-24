@@ -237,8 +237,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: "writing",
     title: "How writing is counted",
-    intro:
-      "The report that adds this up isn’t built yet. These are the rules it will use, and GroupSplit is already saving what it needs for them.",
+    intro: "These are the rules the report goes by. Everyone in a group is counted the same way.",
     questions: [
       {
         id: "typo",
@@ -345,8 +344,150 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         words: "score marks points percent teacher decide",
         answer: (
           <p>
-            No. GroupSplit never gives a grade. It keeps a record of who wrote what and who took on which task. People decide
-            what that&rsquo;s worth. The points on a task only say how big the task is.
+            No. GroupSplit works out everyone&rsquo;s share of the work and shows how it got there. For someone far below a
+            fair share it suggests how much to take off, but your teacher decides, and can leave it. The points on a task
+            only say how big the task is.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "report",
+    title: "The report and turning in",
+    questions: [
+      {
+        id: "my-share",
+        title: "How does GroupSplit work out my share?",
+        words: "percent calculate weights signals contribution score writing tasks days active ratings formula",
+        answer: (
+          <>
+            <p>From five things. The number says how much each one counts, out of 100:</p>
+            <ul className={list}>
+              <li>
+                <strong>Writing, 35.</strong> How many of the words that are in your linked files now are yours.
+              </li>
+              <li>
+                <strong>Tasks, 30.</strong> The finished tasks that everyone agreed to. Bigger ones count more. A late one
+                counts half.
+              </li>
+              <li>
+                <strong>Teammates&rsquo; ratings, 20.</strong> How your teammates split 100 points.
+              </li>
+              <li>
+                <strong>Days active, 10.</strong> On how many days you worked in a linked file, not how long.
+              </li>
+              <li>
+                <strong>Staying in touch, 5.</strong> Check-ins and comments on tasks. Those aren&rsquo;t built yet.
+              </li>
+            </ul>
+            <p>
+              When there&rsquo;s nothing to go on for one of them, it&rsquo;s left out and the others count more. These
+              numbers are a starting point that the research will test.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "fair-share",
+        title: "What is a fair share?",
+        words: "range below above equal even 25 percent deduction points off grade",
+        answer: (
+          <>
+            <p>
+              An equal part for everyone: in a group of 4, that&rsquo;s 25%. Nobody does exactly as much as everyone else, so
+              anything from 17.5% to 32.5% counts as fair there.
+            </p>
+            <p>
+              If someone&rsquo;s share is below that, the report suggests how much to take off their grade. Only that person
+              and your teacher see it, and your teacher decides.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "ratings",
+        title: "Who sees how I rate my teammates?",
+        words: "100 points private secret peer rating anonymous who gave what honest",
+        answer: (
+          <>
+            <p>
+              Nobody in your group. You split 100 points between your teammates, and they count once everyone has done it.
+              The report only shows them added up. If someone&rsquo;s points are very different from everyone
+              else&rsquo;s, your teacher is told.
+            </p>
+            <p>
+              In a group of 3 it would be too easy to work out, so only your teacher sees the ratings there. In a group of 2
+              there is no rating.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "report-wrong",
+        title: "The report isn’t right. What can I do?",
+        words: "wrong unfair mistake disagree comment missing numbers confirm looks right",
+        answer: (
+          <>
+            <p>
+              Write a comment under it, like &ldquo;I built the model at home&rdquo;. Your teacher reads it next to the
+              numbers. The comment itself doesn&rsquo;t change them.
+            </p>
+            <p>
+              Is a task missing? Add it and ask everyone to agree. The report is worked out again each time you open it, until
+              your group turns the project in.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "turn-in",
+        title: "What happens when we turn it in?",
+        words: "submit finished done freeze pdf lock deadline take back undo change after",
+        answer: (
+          <>
+            <p>
+              GroupSplit saves a PDF of every linked file and the report as it is at that moment, and gives you one link for
+              your teacher. From then on nobody can change the project here. You can still write in your Google Docs, but the
+              PDFs stay the same.
+            </p>
+            <p>
+              Forgot something? Anyone in the group can take the project back for 30 days. When you turn it in again, your
+              teacher&rsquo;s link is still the same.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "teacher-sees",
+        title: "What does my teacher see?",
+        words: "teacher link email sign in details account view",
+        answer: (
+          <>
+            <p>
+              Nothing, until your group turns the project in. Then your teacher&rsquo;s link shows the files, everyone&rsquo;s
+              share, who wrote which words and your comments. Anyone who has the link can open it, so only give it to your
+              teacher.
+            </p>
+            <p>
+              Type in your teacher&rsquo;s school email address when you turn the project in. Whoever signs in with that
+              address also sees how each share was worked out.{" "}
+              <Link href="/privacy#who-sees-what" className={textLink}>
+                Here&rsquo;s the whole list
+              </Link>
+              .
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "without-teacher",
+        title: "My teacher doesn’t use GroupSplit",
+        words: "print pdf download package paper classroom canvas schoology no account",
+        answer: (
+          <p>
+            That&rsquo;s fine. The link opens in any browser, without an account. Or open it yourself, press{" "}
+            <strong>Print or save as PDF</strong>, and turn that in together with the PDFs of your files.
           </p>
         ),
       },
@@ -387,8 +528,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         answer: (
           <>
             <p>
-              That the task, its size and the person doing it look fair to you. Only tasks that everyone agreed to will count
-              in the report.
+              That the task, its size and the person doing it look fair to you. Only tasks that everyone agreed to count in
+              the report.
             </p>
             <p>
               If someone changes the name, the details, the size or who&rsquo;s doing it, everyone is asked again. Changed your
@@ -423,8 +564,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         answer: (
           <>
             <p>
-              Not in GroupSplit. They see your name, your tasks and the files you linked. They don&rsquo;t see your email
-              address, or when you wrote something.{" "}
+              Not in GroupSplit. They see your name, your tasks, the files you linked, and in the report which words are yours.
+              They don&rsquo;t see your email address, or when you wrote something.{" "}
               <Link href="/privacy#who-sees-what" className={textLink}>
                 Here&rsquo;s the whole list
               </Link>
@@ -532,15 +673,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         id: "missing",
         title: "What can’t GroupSplit do yet?",
         words:
-          "report rate teammates submit turn in teacher chat message reminder notification upload photo github missing coming soon",
+          "teacher class overview chat message check-in reminder notification upload photo github missing coming soon",
         answer: (
           <>
             <p>It&rsquo;s still being built. If you were looking for one of these, you didn&rsquo;t miss a button:</p>
             <ul className={list}>
-              <li>The report that shows who did how much</li>
-              <li>Rating your teammates</li>
-              <li>Turning in the finished project with one link</li>
-              <li>Teacher accounts, or anything else for teachers</li>
+              <li>A page where teachers see all their groups</li>
               <li>Group chat, check-ins and reminders</li>
               <li>Uploading photos, videos or PDFs</li>
               <li>Writing down days you were sick or away</li>

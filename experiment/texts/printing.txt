@@ -1,0 +1,54 @@
+[title]
+How the Printing Press Changed Reading
+
+[intro]
+Today you can buy a book for the price of a lunch. Six hundred years ago a single book in Europe
+could cost as much as a house, and most people never owned one. The printing press changed that
+within one lifetime. This report explains how books were made before, what was new about the
+press, and what happened when reading became cheap.
+
+[before]
+Before the press, books in Europe were copied by hand. A writer sat at a desk and copied a text
+letter by letter with a pen made from a feather. One Bible could take more than a year. The
+pages were often made of animal skin, and a large book needed the skins of over a hundred
+animals. Every copy also had new mistakes, because people get tired.
+
+[asia]
+Printing itself was not new. In China, people had printed whole pages with carved wooden blocks
+for hundreds of years, and around 1040 a man named Bi Sheng made single letters out of clay. In
+Korea, books were printed with metal letters before 1400. But written Chinese uses thousands of
+signs, so sorting the pieces took a very long time.
+
+[gutenberg]
+Around 1450 Johannes Gutenberg, a goldsmith in Mainz in Germany, put several ideas together. He
+poured metal into molds and got small letters that were all exactly the same height. They could
+be set into a page, printed hundreds of times, taken apart and used again. He also mixed an ink
+that stuck to metal, and changed a wine press so that it pushed the paper down evenly.
+
+[bible]
+His most famous work is a Bible with almost 1,300 pages. He printed about 180 copies in roughly
+three years. In the same time one writer could have finished two or three. About 49 of these
+Bibles still exist, and a complete one is worth millions of dollars.
+
+[spread]
+The idea traveled fast. By the year 1500 there were presses in more than 200 towns in Europe,
+and they had printed millions of books. Prices dropped, so students, shop owners and craftsmen
+could buy books too. Printers also began to use everyday languages instead of only Latin,
+because more people could read them.
+
+[science]
+Scientists gained the most. For the first time, people in different countries could look at
+exactly the same page with exactly the same drawing. If one person found a mistake, the next
+edition could be better. Maps, star charts and books about the human body improved from one
+printing to the next instead of getting worse with every copy.
+
+[news]
+Printing also made news possible. Short, cheap sheets told people about wars, storms and new
+laws, and in 1605 the first weekly newspaper came out in Strasbourg. Not everyone was happy.
+Kings and churches were afraid of what people might read, and many books were forbidden or
+burned. It was hard to stop them, because there was always another copy.
+
+[end]
+The press did not make people smarter, but it gave many more of them the chance to learn. That
+is why some historians call it the most important invention of the last thousand years. In a way
+the internet repeats the story: sharing gets cheap, and everybody has to learn what to trust.

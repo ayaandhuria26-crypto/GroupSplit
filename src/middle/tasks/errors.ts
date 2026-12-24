@@ -14,7 +14,3 @@ export const GENERIC_TASK_ERROR = "Something went wrong on our side. Please try 
 export function friendlyTaskError(code: string | undefined): string {
   return (code && MESSAGES[code]) || GENERIC_TASK_ERROR;
 }
-
-export function closedProjectMessage(status: "submitted" | "archived"): string {
-  return `This project is ${status}, so its tasks can’t be changed.`;
-}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { saveDetailsAction, type DetailsState } from "@/middle/projects/settings/actions";
 import type { ProjectSettings } from "@/middle/projects/settings/buildSettings";
 import { Notice } from "@/frontend/shared/Notice";
@@ -8,10 +8,30 @@ import { primaryButton } from "@/frontend/shared/styles";
 import { ProjectFields } from "../ProjectFields";
 
 const INITIAL_STATE: DetailsState = {};
+const FIELDS = ["name", "className", "dueDate"] as const;
 
-export function DetailsForm({ settings }: { settings: Pick<ProjectSettings, "id" | "name" | "className" | "dueDate"> }) {
+export function DetailsForm({
+  settings,
+  color,
+}: {
+  settings: Pick<ProjectSettings, "id" | "name" | "className" | "dueDate">;
+  // The highlighter of the person looking at the page.
+  color: string;
+}) {
   const [state, formAction, pending] = useActionState(saveDetailsAction, INITIAL_STATE);
   const saved = { name: settings.name, className: settings.className ?? "", dueDate: settings.dueDate ?? "" };
+  const before = useRef(saved);
+
+  // Whoever changed something marks it with their own highlighter, once.
+  useEffect(() => {
+    if (pending) before.current = saved;
+    if (pending || !state.saved) return;
+
+    const changed = FIELDS.find((field) => saved[field] !== before.current[field]);
+    const place = changed && document.getElementById(changed);
+    place?.classList.add("just-saved", color);
+    return () => place?.classList.remove("just-saved", color);
+  }, [state, pending]);
 
   return (
     <form action={formAction} className="grid gap-6" noValidate>

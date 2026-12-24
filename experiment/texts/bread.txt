@@ -1,0 +1,47 @@
+[title]
+Why Bread Rises
+
+[intro]
+Flour, water and salt make a dough that is flat and heavy. Add a tiny amount of yeast, wait two
+hours, and the same dough is twice as big and full of bubbles. It looks like magic, but it is
+biology and chemistry. This report explains where the bubbles come from, why they do not escape,
+and what the oven does to them.
+
+[yeast]
+Yeast is alive. It is a fungus, a relative of mushrooms, and each cell is so small that a
+teaspoon of dry yeast holds billions of them. In warm, wet dough the cells wake up and start to
+eat sugar. They make two things from it: alcohol, which disappears in the oven, and carbon
+dioxide, the same gas that makes the bubbles in soda.
+
+[warm]
+The temperature decides how fast this goes. In a refrigerator yeast almost stops. At about 27
+degrees Celsius it works quickly, and above about 55 degrees it dies. Bakers use this on
+purpose. Some let their dough rest in the cold overnight, because a slow rise gives the bread
+more flavor.
+
+[gluten1]
+The bubbles would be useless if they could escape. What holds them is gluten. Wheat flour
+contains two proteins that stick together when they get wet. Kneading pulls them into long,
+stretchy sheets, a bit like chewing gum. Each bubble is caught in a thin skin of gluten, and
+when the gas expands, the skin stretches instead of breaking.
+
+[gluten2]
+You can see the difference by baking with other flours. Rice and corn have no gluten, so bread
+made from them stays flat unless the baker adds something sticky, such as egg. Rye makes only a
+weak net, which is why rye bread is so dense. Bread flour has more protein than cake flour,
+because a cake should be soft and crumbly, not chewy.
+
+[oven1]
+In the oven the dough gets one last push. The gas in the bubbles gets hot and expands, and some
+of the water turns into steam. Bakers call this oven spring. It only lasts about ten minutes.
+Then the yeast dies, the starch sets, and the soft dough becomes a firm sponge that keeps its
+shape.
+
+[oven2]
+The crust comes last. The outside dries out and gets much hotter than the inside. Above about
+140 degrees Celsius, sugars and proteins react with each other and turn brown. This is called
+the Maillard reaction, and it makes hundreds of new flavors. The same thing happens when you
+toast a slice of bread or grill a steak.
+
+[flat]
+There are also breads without yeast. Tortillas and matzo stay flat.

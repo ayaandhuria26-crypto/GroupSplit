@@ -1,0 +1,53 @@
+[title]
+How Railroads Gave Us Time Zones
+
+[intro]
+When it is noon in New York, it is nine in the morning in Los Angeles. Everybody knows that, but it has not
+always been this way. Until 1883 every town in America had its own time. This report explains why that worked
+for so long, why trains made it impossible, and how a few railroad companies changed the clocks of a whole
+country.
+
+[local]
+Noon used to be the moment when the sun was highest in the sky. The earth turns from west to east, so noon
+comes later the farther west you go. When it was 12:00 in Washington, it was 12:12 in New York and 11:48 in
+Pittsburgh. People set their watches by the clock on the church or in the window of the jeweler. As long as
+everybody traveled on foot or on a horse, a few minutes did not matter.
+
+[trains]
+Then came the railroads. In 1830 America had about 40 kilometers of track, and in 1880 it had more than
+140,000. A train could now pass through dozens of towns in one day, and each of them had a different time.
+Every railroad company used the time of its own main city. Some big stations had three or more clocks on the
+wall, one for each company.
+
+[trouble]
+This was more than annoying. Travelers missed their trains because they looked at the wrong clock. It was
+dangerous too. On many lines, trains in both directions shared one track. If two drivers did not agree on the
+time, they could be on the same piece of track at the same moment. There were terrible accidents.
+
+[zones1]
+A school principal named Charles Dowd suggested dividing the country into wide strips with the same time in
+each. The railroads argued about the idea for more than ten years. Then they agreed on four zones, exactly one
+hour apart. On Sunday, November 18, 1883, stations all over the country stopped their clocks and set them to
+the new time. In some cities noon came twice that day.
+
+[zones2]
+Nobody had asked the government. Some mayors were angry and kept the old time for years. But most people wanted
+to catch their trains, so they followed. Congress only made the time zones a law in 1918.
+
+[world]
+Ships had the same problem on the oceans. In 1884 people from 25 countries met in Washington. They chose the
+line through Greenwich in London as the starting point for the whole world. From there, the earth is divided
+into 24 zones, one for every hour of the day.
+
+[lines]
+The borders between the zones are not straight. They bend around countries and states. China is almost as wide
+as the United States, but it uses only one time for the whole country. India is half an hour off from its
+neighbors' full hours.
+
+[today]
+Today phones change the time by themselves when we travel. Airplanes and the internet use one world time, so
+that nobody gets confused.
+
+[end]
+Time zones feel like a part of nature, but people made them up because of trains. When something new connects
+places that used to be far apart, they have to agree on things they never had to agree on before.

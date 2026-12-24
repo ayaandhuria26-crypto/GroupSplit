@@ -1,0 +1,40 @@
+{
+  "id": "24-group-of-three-one-below",
+  "title": "A group of three with one below the range",
+  "about": "Three people, so the fair range is wider: 23% to 43%. C does about 17%, but talks more than the other two together.",
+  "half": "second",
+  "days": 4,
+  "members": {
+    "A": "Writes the most. Doesn't talk much.",
+    "B": "Explains the drops.",
+    "C": "Writes one paragraph and talks a lot."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 22, "due_day": 4, "done_day": 4 },
+    { "id": "T2", "title": "Write about Newton's prism", "owner": "A", "size": "Moderate", "writing": true, "minutes": 28, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Write about double rainbows", "owner": "A", "size": "Simple", "writing": true, "minutes": 14, "due_day": 4, "done_day": 4 },
+    { "id": "T4", "title": "Explain what a raindrop does to light", "owner": "B", "size": "Complex", "writing": true, "minutes": 42, "due_day": 3, "done_day": 3 },
+    { "id": "T5", "title": "Explain why a rainbow is round", "owner": "B", "size": "Moderate", "writing": true, "minutes": 19, "due_day": 3, "done_day": 3 },
+    { "id": "T6", "title": "Write about how to find a rainbow", "owner": "C", "size": "Moderate", "writing": true, "minutes": 25, "due_day": 3, "done_day": 3 }
+  ],
+  "ratings": { "A": "kind", "B": "fair", "C": "same for everyone" },
+  "communication": { "A": "quiet", "B": "active", "C": "talkative" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@rainbows/title", "@rainbows/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@rainbows/newton" }],
+      [{ "who": "B", "write": "@rainbows/drop1" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@rainbows/drop2" }],
+      [{ "who": "B", "write": "@rainbows/circle" }],
+      [{ "who": "C", "write": "@rainbows/where" }]
+    ],
+    "4": [
+      [{ "who": "A", "write": "@rainbows/double", "before": "If you want to find a rainbow" }],
+      [{ "who": "A", "write": "@rainbows/end" }]
+    ]
+  }
+}

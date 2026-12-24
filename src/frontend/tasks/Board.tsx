@@ -1,13 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { closedProjectMessage } from "@/middle/projects/closed";
 import { sumPoints } from "@/middle/tasks/agreement";
+import { isFree } from "@/middle/tasks/autoSplit";
 import { boardColumns, filterQuery, filterTasks } from "@/middle/tasks/board";
-import { closedProjectMessage } from "@/middle/tasks/errors";
 import type { BoardColumn, BoardFilter, BoardTask, TaskBoard, TaskStatus } from "@/middle/tasks/types";
 import { workloadByPerson } from "@/middle/tasks/workload";
 import { PlusIcon } from "@/frontend/shared/icons";
 import { personClass } from "@/frontend/shared/people";
-import { primaryButton } from "@/frontend/shared/styles";
+import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
+import { SubmitButton } from "@/frontend/shared/SubmitButton";
+import { TaskActionForm } from "./BoardActions";
 import { AgreeToAll, EmptyList, FilterLinks } from "./BoardFilters";
 import { STATUS_LABELS } from "./labels";
 import { TaskCard } from "./TaskCard";
@@ -19,13 +22,21 @@ export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter
   const waiting = listed.filter((task) => task.needsMyOk);
   const loads = workloadByPerson(tasks, project.members);
   const done = sumPoints(tasks.filter((task) => task.status === "done"));
+  const free = project.members.length > 1 ? tasks.filter(isFree).length : 0;
 
   const card = (task: BoardTask) => (
     <TaskCard
       key={task.id}
       task={task}
       ownerColor={personClass(project.members.findIndex((member) => member.userId === task.ownerId))}
-      board={{ projectId: project.id, viewerId: viewer.id, canEdit: viewer.canEdit, groupSize: project.members.length, filter }}
+      board={{
+        projectId: project.id,
+        viewerId: viewer.id,
+        isOpen: project.status === "active",
+        canEdit: viewer.canEdit,
+        groupSize: project.members.length,
+        filter,
+      }}
     />
   );
 
@@ -38,10 +49,25 @@ export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter
           </h2>
           <p className="mt-2 max-w-xl text-muted">{statusLine(board)}</p>
           {viewer.canEdit && (
-            <Link href={`/projects/${project.id}/tasks/new${filterQuery(filter)}`} className={`${primaryButton} mt-5 w-full sm:w-auto`}>
-              <PlusIcon />
-              Add task
-            </Link>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <Link href={`/projects/${project.id}/tasks/new${filterQuery(filter)}`} className={primaryButton}>
+                <PlusIcon />
+                Add task
+              </Link>
+              {free > 0 && (
+                <TaskActionForm run="auto-split" projectId={project.id}>
+                  <SubmitButton pendingText="Splitting…" className={`${secondaryButton} w-full`}>
+                    Auto-split
+                  </SubmitButton>
+                </TaskActionForm>
+              )}
+            </div>
+          )}
+          {viewer.canEdit && free > 0 && (
+            <p className="mt-3 max-w-xl text-sm text-muted">
+              Auto-split gives {free === 1 ? "the task nobody has taken" : `the ${free} tasks nobody has taken`} to whoever has the fewest
+              points so far.
+            </p>
           )}
         </div>
         {loads.length > 1 && <WorkSplit loads={loads} members={project.members} viewerId={viewer.id} />}
@@ -119,7 +145,7 @@ function Column({
 }
 
 function statusLine({ project, tasks }: TaskBoard): string {
-  if (project.status !== "active") return closedProjectMessage(project.status);
+  if (project.status !== "active") return closedProjectMessage(project.status, "tasks");
   if (tasks.length === 0) {
     return "Add one task per piece of work, including research, images and organizing, not just writing. Everyone agrees on the sizes before work starts.";
   }

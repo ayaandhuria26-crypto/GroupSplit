@@ -20,12 +20,15 @@ export function SignInPage({
   configured,
   invited = false,
   error,
+  demoHref,
 }: {
   signInHref: string;
   configured: boolean;
   // They opened an invite link and will go back to it afterwards.
   invited?: boolean;
   error?: string;
+  // Null when this server has no developer mode.
+  demoHref: string | null;
 }) {
   return (
     <AuthShell>
@@ -57,6 +60,14 @@ export function SignInPage({
             What to do if yours does
           </Link>
         </p>
+        {demoHref && (
+          <p>
+            Got a demo password?{" "}
+            <Link href={demoHref} className={textLink}>
+              Look around a made-up project
+            </Link>
+          </p>
+        )}
       </div>
 
       <section className="mt-10 border-t border-border pt-6" aria-labelledby="next-heading">

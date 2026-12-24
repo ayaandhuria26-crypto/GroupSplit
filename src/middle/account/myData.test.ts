@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { OwnRows } from "@/backend/account/queries";
+import { demoFileId } from "@/middle/demo/fileIds";
 import { buildMyData } from "./myData";
 
 const MAYA = { id: "11111111-1111-1111-1111-111111111111", email: "maya@mail.test" };
 const LEO = { id: "22222222-2222-2222-2222-222222222222", email: "leo@mail.test", name: "Leo Park" };
 const NOW = new Date("2026-12-23T18:00:00Z");
 
-const EMPTY: OwnRows = { profile: null, memberships: [], tasks: [], files: [], edits: [], taskChanges: [] };
+const EMPTY: OwnRows = {
+  profile: null,
+  memberships: [],
+  tasks: [],
+  files: [],
+  edits: [],
+  taskChanges: [],
+  ratings: [],
+  comments: [],
+  confirmations: [],
+};
 
 const membership = (personId: string, projectId: string, name: string, createdBy: string | null) => ({
   user_id: personId,
@@ -48,6 +59,25 @@ const taskChange = (actorId: string | null, action: string, title: string) => ({
   created_at: "2026-12-22T10:00:00Z",
   details: { title, from: LEO.id, to: MAYA.id, owner_id: LEO.id },
 });
+const rating = (raterId: string, points: number, projectId = "p1") => ({
+  rater_id: raterId,
+  ratee_id: raterId === LEO.id ? MAYA.id : LEO.id,
+  project_id: projectId,
+  points,
+  created_at: "2026-12-23T10:00:00Z",
+});
+const comment = (personId: string | null, body: string, projectId = "p1") => ({
+  user_id: personId,
+  project_id: projectId,
+  body,
+  created_at: "2026-12-23T11:00:00Z",
+});
+const confirmation = (personId: string) => ({
+  user_id: personId,
+  project_id: "p1",
+  shares: { [MAYA.id]: 41, [LEO.id]: 59 },
+  confirmed_at: "2026-12-23T12:00:00Z",
+});
 
 const build = (rows: Partial<OwnRows>) =>
   buildMyData({ user: MAYA, rows: { ...EMPTY, ...rows }, drive: { connected: false }, now: NOW });
@@ -63,6 +93,9 @@ describe("buildMyData", () => {
         files: [file(MAYA.id, "Script")],
         edits: [edit(MAYA.id, "edit", 120)],
         taskChanges: [taskChange(MAYA.id, "task_reopened", "Write the intro")],
+        ratings: [rating(MAYA.id, 40), rating(MAYA.id, 60)],
+        comments: [comment(MAYA.id, "I also built the model.")],
+        confirmations: [confirmation(MAYA.id)],
       },
       drive: { connected: true, connectedAt: new Date("2026-12-20T14:05:00Z"), tokenExpiresAt: null },
       now: NOW,
@@ -94,6 +127,16 @@ describe("buildMyData", () => {
     });
     expect(data.edits[0]).toMatchObject({ file: "Script", what: "Changed the text", charactersChanged: 120 });
     expect(data.changesToTasks[0]).toMatchObject({ task: "Write the intro", what: "Reopened a finished task" });
+    expect(data.pointsYouGave).toEqual([{ project: "Civil War podcast", points: [60, 40], at: "2026-12-23T10:00:00Z" }]);
+    expect(data.commentsOnReports[0]).toMatchObject({ project: "Civil War podcast", comment: "I also built the model." });
+    expect(data.reportsYouConfirmed).toEqual([
+      { project: "Civil War podcast", yourPercentThen: 41, at: "2026-12-23T12:00:00Z" },
+    ]);
+  });
+
+  it("has no link for a file of a demo", () => {
+    const demoFile = { ...file(MAYA.id, "Script"), external_id: demoFileId("286fdbec-4f90-4160-97ff-58e13907319c") };
+    expect(build({ files: [demoFile] }).linkedFiles[0]).toMatchObject({ title: "Script", link: null });
   });
 
   it("drops every row that belongs to someone else", () => {
@@ -103,6 +146,9 @@ describe("buildMyData", () => {
       files: [file(LEO.id, "Leo's file"), file(null, "A former member's file")],
       edits: [edit(LEO.id, "edit", 999), edit(null, "edit", 888)],
       taskChanges: [taskChange(LEO.id, "task_deleted", "Leo deleted this"), taskChange(null, "task_deleted", "Unknown")],
+      ratings: [rating(LEO.id, 5)],
+      comments: [comment(LEO.id, "Leo's comment"), comment(null, "A former member's comment")],
+      confirmations: [confirmation(LEO.id)],
     });
 
     expect(data.projects.map((project) => project.name)).toEqual(["Podcast"]);
@@ -111,6 +157,9 @@ describe("buildMyData", () => {
     expect(data.linkedFiles).toEqual([]);
     expect(data.edits).toEqual([]);
     expect(data.changesToTasks).toEqual([]);
+    expect(data.pointsYouGave).toEqual([]);
+    expect(data.commentsOnReports).toEqual([]);
+    expect(data.reportsYouConfirmed).toEqual([]);
   });
 
   it("has no teammate, no ids and no invite code anywhere in the file", () => {
@@ -130,6 +179,9 @@ describe("buildMyData", () => {
         ],
         tasks: [nosyTask],
         taskChanges: [taskChange(MAYA.id, "task_reassigned", "Mine")],
+        ratings: [rating(MAYA.id, 100)],
+        comments: [comment(MAYA.id, "Looks wrong to me")],
+        confirmations: [confirmation(MAYA.id)],
       }),
     );
 

@@ -1,0 +1,55 @@
+[title]
+Why the Sea Goes Up and Down
+
+[intro]
+If you build a sandcastle on the beach in the morning, it is often gone in the afternoon. The sea
+has come up and taken it. Six hours later the water is far away again. This happens at almost every
+coast in the world, and people can say years ahead exactly when it will happen. This report
+explains why.
+
+[moon]
+The main reason is the moon. Its gravity pulls on the whole earth, but it pulls a little more on
+the side that is closer. The water there rises into a bulge. A second bulge forms on the far side,
+where the pull is weaker and the water is left behind. The earth turns under both bulges once a
+day, so most beaches get two high tides and two low tides.
+
+[late]
+High tide is not at the same time every day. While the earth turns, the moon moves along its path
+too, so a beach needs about 50 minutes more to catch up with it. That is why a tide table changes
+from day to day.
+
+[sun]
+The sun pulls on the sea as well. It is much bigger than the moon, but it is also about 400 times
+farther away, so its effect is less than half as strong. When the sun, the moon and the earth stand
+in a line, both pull together and the tide is extra high. This is called a spring tide, and it
+happens at every full moon and every new moon.
+
+[shape]
+The shape of the coast makes a big difference. In the open ocean the water rises by less than a
+meter. In the Bay of Fundy in Canada it can rise by 16 meters, because the bay gets narrower and
+the water has nowhere else to go. In the Mediterranean Sea you hardly notice the tide at all.
+
+[animals1]
+Animals that live between high and low tide have two lives. Twice a day they are under water, and
+twice a day they sit in the sun and the wind. Mussels close their shells tightly and keep a little
+seawater inside. Crabs hide under wet seaweed. Sea stars hold on to the rocks with hundreds of tiny
+tube feet, so that the waves do not carry them off. Whoever lives higher up has to stand more
+sun, and whoever lives lower down gets eaten more often.
+
+[animals2]
+Some animals use the tide like a clock. Fiddler crabs change their color and come out to eat just
+before the water leaves, and they still do it at the right time when scientists keep them in a tank
+without any tide. In California a small silver fish, the grunion, rides the highest waves onto the
+beach at night, lays its eggs in the sand and leaves with the next wave. The eggs wait there for
+about two weeks, until the next very high tide sets the young fish free.
+
+[power]
+Moving water can also make electricity. In La Rance in France a dam with turbines has used the tide
+since 1966. The water flows in, waits behind the dam and turns the turbines on its way out. The sun
+and the wind come and go, but the tide is always on time. The problem is that there are only a few
+places where it is strong enough.
+
+[end]
+A sandcastle falls because of something 384,000 kilometers away. The moon and the sun pull on the
+water, the coast decides how high it gets, and animals and people have learned to live by the
+timetable.

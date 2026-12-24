@@ -4,44 +4,36 @@ import type { Dashboard } from "@/middle/projects/types";
 import { AppShell, PageTitle } from "@/frontend/shared/AppShell";
 import { GoogleDriveIcon } from "@/frontend/shared/brandIcons";
 import { dueCountdown } from "@/frontend/shared/dueCountdown";
-import { PlusIcon } from "@/frontend/shared/icons";
 import { Notice } from "@/frontend/shared/Notice";
-import { primaryButton, secondaryButton, sectionHeading, textLink } from "@/frontend/shared/styles";
+import { sectionHeading, textLink } from "@/frontend/shared/styles";
 import { ComingUp } from "./dashboard/ComingUp";
+import { DashboardActions } from "./dashboard/DashboardActions";
 import { FirstProject } from "./dashboard/FirstProject";
+import { RememberDashboard } from "./dashboard/LastDashboard";
 import { ProjectFolder } from "./dashboard/ProjectFolder";
 
 export function DashboardPage({ dashboard, done }: { dashboard: Dashboard; done: string | null }) {
   const { projects, drive } = dashboard;
   const isNew = projects.length === 0;
+  const hasOpenProject = projects.some((project) => project.status === "active");
+  const title = dashboard.firstName ? `Hi, ${dashboard.firstName}` : "Your projects";
+  const lead = whatsNext(dashboard);
 
   return (
     <AppShell
       band={
         <PageTitle
-          title={dashboard.firstName ? `Hi, ${dashboard.firstName}` : "Your projects"}
-          lead={<span className="line-clamp-3">{whatsNext(dashboard)}</span>}
-          actions={
-            !isNew && (
-              <>
-                <Link href="/projects/new" className={primaryButton}>
-                  <PlusIcon />
-                  New project
-                </Link>
-                <Link href="/join" className={secondaryButton}>
-                  Join with a code
-                </Link>
-              </>
-            )
-          }
+          title={title}
+          lead={<span className="line-clamp-3">{lead}</span>}
+          actions={!isNew && <DashboardActions />}
         />
       }
     >
-      <div className="grid gap-3 not-empty:mb-10">
+      <RememberDashboard title={title} lead={lead} folders={projects}>
         {done && <Notice tone="success">{done}</Notice>}
-        {!isNew && drive !== null && drive !== "ok" && <DriveBanner state={drive} />}
+        {hasOpenProject && drive !== null && drive !== "ok" && <DriveBanner state={drive} />}
         {dashboard.awaitingMyAgreement > 0 && <AgreementBanner dashboard={dashboard} />}
-      </div>
+      </RememberDashboard>
 
       {isNew ? (
         <FirstProject />
@@ -123,7 +115,12 @@ function AgreementBanner({ dashboard }: { dashboard: Dashboard }) {
       </p>
       <span className="flex min-w-0 flex-wrap gap-x-5">
         {waiting.map((project) => (
-          <Link key={project.id} href={`/projects/${project.id}/tasks?show=agree`} className={bannerLink}>
+          <Link
+            key={project.id}
+            href={`/projects/${project.id}/tasks?show=agree`}
+            transitionTypes={["open-project"]}
+            className={bannerLink}
+          >
             <span className="truncate">{project.name}</span>
           </Link>
         ))}

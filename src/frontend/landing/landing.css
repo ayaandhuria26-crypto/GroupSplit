@@ -1,0 +1,329 @@
+/* How things move on the front page. Without movement (turned off, printed, or
+   not known to the browser) every rule in here is skipped, and the page simply
+   shows how it all ends. */
+
+.essay-sentence[data-plain] {
+  background-color: transparent;
+}
+.essay-pieces {
+  display: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* ---- The essay ----
+
+     One pen after the other goes through the text. Every sentence also adds a
+     piece to the bar, as wide as its number of words. When all of them are
+     there, the pieces are sorted by writer: that is each person's share. */
+  .essay {
+    --start: 0.35s;
+    --one-word: 0.021s;
+    --next-pen: 0.07s;
+    --sort: calc(var(--start) + var(--all-words) * var(--one-word) + var(--all-pens) * var(--next-pen) + 0.1s);
+  }
+  .essay-sentence,
+  .essay-piece {
+    --from: calc(var(--start) + var(--words-before) * var(--one-word) + var(--pens-before) * var(--next-pen));
+    --takes: calc(var(--words) * var(--one-word));
+  }
+
+  /* Picking a name takes the other colours away, and they come back later. */
+  .essay-sentence {
+    transition:
+      color 0.25s,
+      background-color 0.1s 0.25s;
+  }
+  .essay-sentence[data-plain] {
+    transition-delay: 0s;
+  }
+  .essay-sentence > .pen {
+    padding-block: 0.12em;
+    background: var(--stroke) 0 0 / 100% 100% no-repeat;
+    transition: background-size 0.3s ease-out;
+  }
+  .essay-sentence[data-plain] > .pen {
+    background-size: 0% 100%;
+  }
+  .essay-share {
+    transition: background-color 0.25s;
+  }
+
+  .essay-opening .pen {
+    animation: stroke var(--takes) ease-in-out var(--from) backwards;
+  }
+  .essay-opening .essay-sentence {
+    animation: no-colour 0.1s linear calc(var(--from) + var(--takes)) backwards;
+  }
+
+  .essay-pieces {
+    display: block;
+    animation: leave 0s calc(var(--sort) + 0.9s) forwards;
+  }
+  .essay-piece {
+    animation:
+      piece-grows var(--takes) ease-in-out var(--from) backwards,
+      piece-sorts 0.65s cubic-bezier(0.6, 0, 0.2, 1) var(--sort) both;
+  }
+  /* On a small phone the first piece is only just wide enough for its name. */
+  .essay-piece > span {
+    animation: name-settles 0.65s cubic-bezier(0.6, 0, 0.2, 1) var(--sort) backwards;
+  }
+  /* Next to a piece of the same writer, one name is enough. */
+  .essay-piece[data-joins] > span {
+    animation: fade-out 0.2s linear calc(var(--sort) + 0.2s) both;
+  }
+  .essay-opening .essay-share {
+    animation: no-label 0.25s linear calc(var(--sort) + 0.5s) backwards;
+  }
+
+  /* ---- Try to take the credit ---- */
+
+  .credit-verdict {
+    clip-path: inset(-1rem);
+    animation: grow 0.2s var(--glide);
+  }
+
+  /* ---- What goes with the scrolling, and back when you scroll back ----
+
+     Most of it happens in a strip of the window: from 15% above its lower edge,
+     14rem up, but never above the middle. A higher strip would show more than two
+     things moving at once. */
+  @supports (animation-timeline: view()) {
+    :root {
+      --strip: max(50%, 85% - 14rem) 15%;
+    }
+
+    /* The essay is a sheet of paper, and slides up a little faster than the page
+       under it. It goes in steps of a whole pixel, to keep its text sharp. */
+    .essay {
+      animation: essay-slides steps(56) both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 60rem;
+    }
+
+    /* Maya's sentence gets its colour when the text box comes up, unless someone
+       is already in it. */
+    .credit-untouched:not(:has(+ :focus)) > span {
+      background: var(--stroke) no-repeat;
+      animation: first-stroke linear both;
+      animation-timeline: view(var(--strip));
+    }
+
+    /* Each example of a rule has a timeline of its own. */
+    .rule-example {
+      view-timeline: --example;
+      view-timeline-inset: var(--strip);
+    }
+    .rule-example * {
+      animation-timeline: --example;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+    }
+    .rule-example .pen,
+    .rule-deleted {
+      padding-block: 0.12em;
+    }
+    .rule-arrow {
+      animation-name: arrow-appears;
+    }
+
+    /* Move: the colour runs out of the old place and into the new one, and takes
+       the words along. There is always the same amount of it. */
+    .rule-leaves {
+      background: linear-gradient(var(--mark), var(--mark)) 100% 0 / 0% 100% no-repeat;
+      animation-name: words-leave;
+    }
+    .rule-arrives > .pen {
+      background-image: linear-gradient(var(--foreground), var(--foreground)), var(--stroke);
+      background-clip: text, border-box;
+      background-repeat: no-repeat;
+      background-size: 0% 100%;
+      animation-name: words-arrive;
+    }
+
+    /* Type at the same time: Leo starts at the first word and Sam at the last,
+       each with a cursor and half the height. */
+    .rule-shared > .pen {
+      background-image:
+        linear-gradient(var(--other-person), var(--other-person)), linear-gradient(var(--person), var(--person)),
+        linear-gradient(var(--other-mark), var(--other-mark)), linear-gradient(var(--mark), var(--mark));
+      background-repeat: no-repeat;
+      background-size: 0% 100%;
+      animation-name: two-pens;
+    }
+
+    /* The pens only cover the words. When they are done, the marked text around
+       them takes over, with its round ends. */
+    .rule-arrives,
+    .rule-shared {
+      animation-name: pens-done;
+    }
+
+    /* Delete: a line goes through the words and wipes the colour off. Then the
+       sentence comes back. */
+    .rule-deleted {
+      background-image: linear-gradient(currentcolor, currentcolor), linear-gradient(var(--mark), var(--mark));
+      background-position: 0 0.66em, 100% 0;
+      background-repeat: no-repeat;
+      background-size: 0% 100%;
+      animation-name: words-deleted;
+      animation-range: 0% 45%;
+    }
+    .rule-deleted ~ *,
+    .rule-deleted ~ * > .pen {
+      animation-range: 45% 100%;
+    }
+    .rule-leaves,
+    .rule-deleted,
+    .rule-shared {
+      --mark: color-mix(in oklab, var(--person) 36%, var(--background));
+      --other-mark: color-mix(in oklab, var(--other-person) 36%, var(--background));
+    }
+
+    /* ---- The end of the page ----
+
+       The page's own colour, until three strokes have made it yellow. All three
+       are there when the band is fully on screen: it can't get any higher. */
+    .closing-band {
+      --stroke: linear-gradient(var(--band), var(--band));
+      background-image: var(--stroke), var(--stroke), var(--stroke);
+      background-position: 0 0, 0 50%, 0 100%;
+      background-repeat: no-repeat;
+      background-size: 100% 34%;
+      animation: three-strokes linear both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+  }
+}
+
+@keyframes no-colour {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes no-label {
+  from {
+    color: transparent;
+    background-color: transparent;
+  }
+}
+@keyframes piece-grows {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes piece-sorts {
+  to {
+    translate: var(--way);
+  }
+}
+@keyframes leave {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes name-settles {
+  from {
+    translate: -0.375rem;
+  }
+}
+@keyframes essay-slides {
+  to {
+    translate: 0 -3.5rem;
+  }
+}
+
+/* The ones below say nothing about their last step, because that is the page as
+   it is without movement. Up to 99% a pen does the marking, and then it jumps to
+   the real thing, which looks the same. */
+@keyframes first-stroke {
+  from {
+    background-size: 0% 100%;
+    box-shadow: none;
+    box-decoration-break: slice;
+  }
+  99% {
+    background-size: 100% 100%;
+    box-shadow: none;
+    box-decoration-break: slice;
+    animation-timing-function: step-start;
+  }
+}
+@keyframes arrow-appears {
+  from {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+}
+@keyframes words-leave {
+  from {
+    color: var(--foreground);
+    outline-color: transparent;
+    background-size: 100% 100%;
+  }
+}
+@keyframes words-arrive {
+  from {
+    color: transparent;
+    background-size: 0% 100%;
+  }
+  99% {
+    color: transparent;
+    background-size: 100% 100%;
+    animation-timing-function: step-start;
+  }
+}
+@keyframes two-pens {
+  from {
+    background-position: 0% 0, 100% 0, 0 0, 100% 100%;
+    background-size: 2px 100%, 2px 100%, 0% 50%, 0% 50%;
+  }
+  99% {
+    background-position: 100% 0, 0% 0, 0 0, 100% 100%;
+    background-size: 2px 100%, 2px 100%, 100% 50%, 100% 50%;
+    animation-timing-function: step-start;
+  }
+}
+@keyframes pens-done {
+  from,
+  99% {
+    background-color: transparent;
+    background-size: 0;
+    animation-timing-function: step-start;
+  }
+}
+@keyframes words-deleted {
+  from {
+    color: var(--foreground);
+    text-decoration-color: transparent;
+    background-size: 0% 0.1em, 100% 100%;
+  }
+  99% {
+    text-decoration-color: transparent;
+    background-size: 100% 0.1em, 0% 100%;
+    animation-timing-function: step-start;
+  }
+}
+@keyframes three-strokes {
+  from,
+  10% {
+    background-color: var(--background);
+    background-size: 0% 34%, 0% 34%, 0% 34%;
+  }
+  40% {
+    background-size: 100% 34%, 0% 34%, 0% 34%;
+  }
+  70% {
+    background-size: 100% 34%, 100% 34%, 0% 34%;
+  }
+  98% {
+    background-color: var(--background);
+    background-size: 100% 34%;
+  }
+}

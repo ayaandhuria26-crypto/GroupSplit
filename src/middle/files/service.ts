@@ -7,23 +7,27 @@ import {
   listLinkedFiles,
   type LinkedFile,
 } from "@/backend/files/queries";
+import type { ProjectStatus } from "@/backend/projects/queries";
 import { createSupabaseAdminClient } from "@/backend/supabase/admin";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { requireUser } from "@/middle/auth/session";
+import { isDemoFileId } from "@/middle/demo/fileIds";
 import { loadDriveView, type DriveView } from "@/middle/google/driveConnection";
 import { isUuid } from "@/middle/projects/validation";
-import { canUnlink, fileKind, fileKindLabel, openInGoogleUrl, type FileKind } from "./rules";
-import { fileStatus, pastGapText, type FileStatus, type Linker } from "./tracking";
+import { canUnlink, fileKind, fileKindLabel, linkedFileUrl, type FileKind } from "./rules";
+import { fileStatus, gapText, type FileStatus, type Linker } from "./tracking";
 
 export type LinkedFileView = {
   id: string;
   title: string;
   kind: FileKind | null;
   kindLabel: string;
-  openUrl: string;
+  // Null when there is nothing to open: a file of a demo.
+  openUrl: string | null;
   linker: Linker;
   linkedAt: string;
-  status: FileStatus;
+  // Null when the project isn't open: its files aren't checked any more.
+  status: FileStatus | null;
   pastGaps: { from: string; text: string }[];
   // Null when this person isn't allowed to unlink the file.
   unlink: "possible" | "has_history" | null;
@@ -32,6 +36,8 @@ export type LinkedFileView = {
 export type FilesPageData = {
   projectId: string;
   projectName: string;
+  projectStatus: ProjectStatus;
+  isDemo: boolean;
   drive: DriveView;
   connectHref: string;
   files: LinkedFileView[];
@@ -63,36 +69,45 @@ export async function loadFilesPage(projectId: string): Promise<FilesPageData | 
     loadDriveView(user.id),
   ]);
 
+  const isOpen = access.status === "active";
   const files = links.map((file): LinkedFileView => {
     const kind = fileKind(file.mimeType);
     const { lastCheckedAt = null, gaps = [] } = tracking.get(file.id) ?? {};
     const linker = linkerOf(file, user.id, access.memberIds);
-    const mayUnlink = canUnlink({ viewerId: user.id, linkedBy: file.linkedBy, isCreator: access.isCreator });
+    const mayUnlink = isOpen && canUnlink({ viewerId: user.id, linkedBy: file.linkedBy, isCreator: access.isCreator });
     return {
       id: file.id,
       title: file.title ?? "Untitled file",
       kind,
       kindLabel: fileKindLabel(kind),
-      openUrl: openInGoogleUrl(kind, file.externalId),
+      openUrl: linkedFileUrl(kind, file.externalId),
       linker,
       linkedAt: file.linkedAt,
-      status: fileStatus({
-        linkedAt: file.linkedAt,
-        linkedBy: file.linkedBy,
-        linker,
-        lastCheckedAt,
-        openGap: gaps.find((gap) => gap.to === null) ?? null,
-      }),
-      pastGaps: gaps.flatMap(({ from, to, reason }) => (to ? [{ from, text: pastGapText({ from, to, reason }) }] : [])),
+      status: isOpen
+        ? fileStatus({
+            isDemo: isDemoFileId(file.externalId),
+            linkedAt: file.linkedAt,
+            linkedBy: file.linkedBy,
+            linker,
+            lastCheckedAt,
+            openGap: gaps.find((gap) => gap.to === null) ?? null,
+          })
+        : null,
+      // A gap that never ended is part of the status, unless there is none.
+      pastGaps: gaps
+        .filter((gap) => gap.to !== null || !isOpen)
+        .map((gap) => ({ from: gap.from, text: gapText(gap) })),
       unlink: mayUnlink ? (withHistory.has(file.id) ? "has_history" : "possible") : null,
     };
   });
 
   // Files that need someone come first; the rest stay newest first.
-  const needsSomeone = (file: LinkedFileView) => file.status.tone === "problem";
+  const needsSomeone = (file: LinkedFileView) => file.status?.tone === "problem";
   return {
     projectId,
     projectName: access.projectName,
+    projectStatus: access.status,
+    isDemo: access.isDemo,
     drive,
     connectHref: connectDriveHref(projectId),
     files: [...files.filter(needsSomeone), ...files.filter((file) => !needsSomeone(file))],
@@ -101,17 +116,20 @@ export async function loadFilesPage(projectId: string): Promise<FilesPageData | 
 
 export type OwnFileView = { id: string; title: string; projectName: string; href: string };
 
-// The files that depend on this person's Google connection. Null when they
+// The files that depend on this person's Google connection: not those of a project
+// that is turned in, because nobody reads them any more. Null when they
 // couldn't be loaded, so the Connectors page can leave them out.
 export async function loadOwnFiles(userId: string): Promise<OwnFileView[] | null> {
   try {
     const files = await listFilesLinkedBy(await createSupabaseServerClient(), userId);
-    return files.map(({ id, title, projectId, projectName }) => ({
-      id,
-      title: title ?? "Untitled file",
-      projectName,
-      href: filesPath(projectId),
-    }));
+    return files
+      .filter((file) => file.projectStatus === "active")
+      .map(({ id, title, projectId, projectName }) => ({
+        id,
+        title: title ?? "Untitled file",
+        projectName,
+        href: filesPath(projectId),
+      }));
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Loading own files failed");
     return null;

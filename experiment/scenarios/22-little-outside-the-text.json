@@ -1,0 +1,44 @@
+{
+  "id": "22-little-outside-the-text",
+  "title": "Little work outside the text",
+  "about": "B and C do real work outside the text, an interview and a map. D finds three pictures in a few minutes. The site has to tell these two kinds apart without seeing either of them.",
+  "half": "second",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning and the parts about bananas and milk.",
+    "B": "Interviews the kitchen manager and writes about it. Doesn't talk much.",
+    "C": "Draws the map and writes about it.",
+    "D": "Takes the first three pictures of an image search and writes one sentence."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 18, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Write about bananas and milk", "owner": "A", "size": "Complex", "writing": true, "minutes": 40, "due_day": 3, "done_day": 2 },
+    { "id": "T3", "title": "Interview the kitchen manager", "owner": "B", "size": "Moderate", "writing": false, "minutes": 30, "due_day": 2, "done_day": 2, "made": "A page of notes from a talk of 20 minutes with the kitchen manager." },
+    { "id": "T4", "title": "Write about the kitchen", "owner": "B", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 4, "done_day": 3 },
+    { "id": "T5", "title": "Draw a map with all the places", "owner": "C", "size": "Moderate", "writing": false, "minutes": 28, "due_day": 4, "done_day": 3, "made": "A map with six places and the kilometers between them." },
+    { "id": "T6", "title": "Write about the map, and the ending", "owner": "C", "size": "Moderate", "writing": true, "minutes": 22, "due_day": 5, "done_day": 5 },
+    { "id": "T7", "title": "Find pictures", "owner": "D", "size": "Moderate", "writing": false, "minutes": 13, "due_day": 4, "done_day": 4, "made": "The first three pictures from an image search. It doesn't say who took them." }
+  ],
+  "ratings": { "A": "fair", "B": "friend of D", "C": "fair", "D": "none" },
+  "communication": { "A": "active", "B": "quiet", "C": "active", "D": "quiet" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@lunch/title", "@lunch/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@lunch/bananas" }],
+      [{ "who": "A", "write": "@lunch/milk" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@lunch/kitchen1" }],
+      [{ "who": "B", "write": "@lunch/kitchen2" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@lunch/miles" }],
+      [{ "who": "D", "write": "@lunch/pictures" }]
+    ],
+    "5": [
+      [{ "who": "C", "write": "@lunch/end" }]
+    ]
+  }
+}

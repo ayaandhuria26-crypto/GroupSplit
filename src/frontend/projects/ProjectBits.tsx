@@ -1,9 +1,9 @@
 import type { ProjectStatus } from "@/middle/projects/types";
 import { percentDone } from "@/middle/projects/progress";
 
-const STATUS_LABEL: Record<ProjectStatus, string> = {
+export const STATUS_LABEL: Record<ProjectStatus, string> = {
   active: "Active",
-  submitted: "Submitted",
+  submitted: "Turned in",
   archived: "Archived",
 };
 

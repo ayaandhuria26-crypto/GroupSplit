@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { isDemoPerson } from "@/backend/files/queries";
 import { driveRedirectUri, googleOAuthConfig } from "@/backend/google/config";
 import {
   buildDriveConsentUrl,
@@ -9,6 +10,7 @@ import {
   revokeToken,
 } from "@/backend/google/oauth";
 import { deleteGoogleTokens, getGoogleConnection, loadGoogleTokens, saveGoogleTokens } from "@/backend/google/tokenStore";
+import { createSupabaseServerClient } from "@/backend/supabase/server";
 import type { SessionUser } from "@/middle/auth/session";
 import { safeNextPath } from "@/middle/auth/redirects";
 import { connectionEndInWords, connectionHealth, type ConnectionHealth } from "./connectionAge";
@@ -30,7 +32,15 @@ export const DEFAULT_AFTER_CONNECT = "/connectors";
 
 type PendingConnect = { state: string; next: string };
 
-export function beginDriveConnect(user: SessionUser, origin: string, next: string | null) {
+// Everything in the demo is made up, so nobody may connect a real Google Drive there.
+export async function isDemoVisitor(userId: string): Promise<boolean> {
+  return isDemoPerson(await createSupabaseServerClient(), userId);
+}
+
+// Null for a demo visitor.
+export async function beginDriveConnect(user: SessionUser, origin: string, next: string | null) {
+  if (await isDemoVisitor(user.id)) return null;
+
   const state = randomBytes(32).toString("base64url");
   const pending: PendingConnect = { state, next: safeNextPath(next, DEFAULT_AFTER_CONNECT) };
 
@@ -46,7 +56,11 @@ export function beginDriveConnect(user: SessionUser, origin: string, next: strin
 
 export type DriveConnectResult =
   | { ok: true; next: string }
-  | { ok: false; reason: "denied" | "bad_state" | "missing_scope" | "too_broad" | "exchange_failed"; next: string };
+  | {
+      ok: false;
+      reason: "demo" | "denied" | "bad_state" | "missing_scope" | "too_broad" | "exchange_failed";
+      next: string;
+    };
 
 export async function finishDriveConnect(options: {
   user: SessionUser;
@@ -59,6 +73,7 @@ export async function finishDriveConnect(options: {
   const pending = readPending(options.cookieValue);
   const next = pending?.next ?? DEFAULT_AFTER_CONNECT;
 
+  if (await isDemoVisitor(options.user.id)) return { ok: false, reason: "demo", next };
   if (!pending || !options.state || !sameSecret(pending.state, options.state)) {
     return { ok: false, reason: "bad_state", next };
   }

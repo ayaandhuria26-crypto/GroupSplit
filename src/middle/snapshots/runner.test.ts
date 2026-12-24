@@ -4,6 +4,7 @@ import { getFreshAccessToken, GoogleReconnectRequiredError } from "@/backend/goo
 import { DriveApiError } from "@/backend/google/driveFiles";
 import { getTrackedFileInfo, listFileRevisions, readFileText } from "@/backend/google/driveHistory";
 import * as store from "@/backend/snapshots/store";
+import { removeOldDemos } from "@/middle/demo/cleanUp";
 import { runSnapshotJob } from "./runner";
 
 vi.mock("@/backend/google/accessToken", async (original) => ({
@@ -13,6 +14,8 @@ vi.mock("@/backend/google/accessToken", async (original) => ({
 vi.mock("@/backend/google/driveHistory");
 vi.mock("node:timers/promises", () => ({ setTimeout: async () => {} }));
 vi.mock("@/backend/snapshots/store");
+vi.mock("@/middle/demo/cleanUp");
+vi.mock("@/middle/submission/pdfs");
 
 const DOC = "application/vnd.google-apps.document";
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -181,5 +184,24 @@ describe("runSnapshotJob", () => {
     expect(await runSnapshotJob()).toMatchObject({ failed: 1 });
     expect(store.recordTrackingFailure).not.toHaveBeenCalled();
     log.mockRestore();
+  });
+
+  it("deletes old demos last, and still succeeds when that goes wrong", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(removeOldDemos).mockRejectedValue(new Error("the database is asleep"));
+    claimOnce(item);
+    expect(await runSnapshotJob()).toMatchObject({ checked: 1, saved: 1 });
+    expect(removeOldDemos).toHaveBeenCalledOnce();
+    expect(removeOldDemos).toHaveBeenCalledAfter(vi.mocked(store.deleteExpiredCopies));
+    expect(log).toHaveBeenCalledWith("Old demos could not be deleted:", "the database is asleep");
+    log.mockRestore();
+  });
+
+  it("leaves old demos for the next run when checking the files took long", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(40_000);
+    await runSnapshotJob();
+    expect(store.deleteExpiredCopies).toHaveBeenCalledOnce();
+    expect(removeOldDemos).not.toHaveBeenCalled();
+    clock.mockRestore();
   });
 });

@@ -1,6 +1,6 @@
 from pytest import approx
 
-from scoring.signals import activity_shares, communication_shares, peer_shares, task_shares
+from scoring.signals import activity_shares, communication_shares, peer_shares, split_points, task_shares
 
 trio = ["Ana", "Ben", "Cy"]
 ten_days = [f"2027-01-{day:02}" for day in range(1, 11)]
@@ -90,6 +90,11 @@ def test_missing_rater_with_uneven_ratings():
 def test_self_ratings_are_ignored():
     ratings = rate("Ana", Ana=100, Ben=50, Cy=50) + rate("Ben", Ana=50, Cy=50) + rate("Cy", Ana=50, Ben=50)
     assert peer_shares(ratings, trio) == approx({"Ana": 100 / 3, "Ben": 100 / 3, "Cy": 100 / 3})
+
+
+def test_points_are_scaled_to_100_per_rater():
+    ratings = rate("Ana", Ana=70, Ben=30, Cy=10) + rate("Ben", Ana=50, Zed=50) + rate("Zed", Ana=100)
+    assert split_points(ratings, trio) == {"Ana": {"Ben": 75, "Cy": 25}, "Ben": {"Ana": 100, "Cy": 0}}
 
 
 def test_giving_extra_points_does_not_count_more():

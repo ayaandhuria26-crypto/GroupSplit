@@ -5,16 +5,27 @@ import { primaryButton } from "@/frontend/shared/styles";
 import { LinkFilePicker } from "./LinkFilePicker";
 import { NewGoogleFile } from "./NewGoogleFile";
 
-export function AddFilePanel({ projectId, projectName, drive, connectHref }: FilesPageData) {
+export function AddFilePanel({ projectId, projectName, isDemo, drive, connectHref }: FilesPageData) {
   const ready = drive.connected && drive.health !== "expired";
 
   return (
     <section
       id="add-file"
       aria-labelledby="add-file-heading"
-      className="scroll-mt-6 rounded-xl bg-surface p-5 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+      className="scroll-mt-6 overflow-clip rounded-xl bg-surface p-5 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1"
     >
-      {ready ? (
+      {isDemo ? (
+        <>
+          <GoogleDriveIcon className="h-12 w-12" />
+          <h2 id="add-file-heading" className="mt-4 text-lg font-bold">
+            Linking files
+          </h2>
+          <p className="mt-1 text-muted">
+            This is a made-up project, so there is no Google Drive to connect. In a real one, your group links its Docs
+            and Slides here.
+          </p>
+        </>
+      ) : ready ? (
         <>
           <span className="flex gap-1.5">
             <GoogleDocsIcon className="h-12" />

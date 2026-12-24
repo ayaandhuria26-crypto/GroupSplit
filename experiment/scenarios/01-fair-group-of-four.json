@@ -1,0 +1,45 @@
+{
+  "id": "01-fair-group-of-four",
+  "title": "A fair group of four",
+  "about": "Four people do about the same amount in the usual way. Nobody should be placed below the fair range.",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Writes the introduction and the ending, and reads everything once more.",
+    "B": "Explains the dance.",
+    "C": "Explains what bees see and smell. Doesn't talk much in the group.",
+    "D": "Explains what the flowers get out of it, and finds the pictures."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Moderate", "writing": true, "minutes": 35, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain the waggle dance", "owner": "B", "size": "Complex", "writing": true, "minutes": 60, "due_day": 3, "done_day": 3 },
+    { "id": "T3", "title": "Explain how bees see and smell", "owner": "C", "size": "Complex", "writing": true, "minutes": 55, "due_day": 4, "done_day": 3 },
+    { "id": "T4", "title": "Write about what the flowers get", "owner": "D", "size": "Moderate", "writing": true, "minutes": 42, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Find three pictures", "owner": "D", "size": "Simple", "writing": false, "minutes": 18, "due_day": 3, "done_day": 2, "made": "Three pictures of bees on flowers, each with a line that says who took it." },
+    { "id": "T6", "title": "Write the ending and read everything once more", "owner": "A", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 5, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "kind", "C": "fair", "D": "same for everyone" },
+  "communication": { "A": "active", "B": "active", "C": "quiet", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@bees/title", "@bees/intro"] }]
+    ],
+    "2": [
+      [{ "who": "B", "write": "@bees/dance1" }],
+      [{ "who": "C", "write": "@bees/see" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@bees/dance2", "after": "follow each move with their antennae" }],
+      [{ "who": "C", "write": "@bees/smell" }]
+    ],
+    "4": [
+      [{ "who": "D", "write": "@bees/flowers1" }],
+      [{ "who": "D", "write": "@bees/flowers2" }]
+    ],
+    "5": [
+      [{ "who": "A", "write": "@bees/end" }],
+      [{ "who": "A", "change": "while shaking her body, turns around, and does it again", "to": "and shakes her body, then turns around and does it again" }],
+      [{ "who": "B", "change": "A scientist named Karl von Frisch", "to": "An Austrian scientist named Karl von Frisch" }]
+    ]
+  }
+}

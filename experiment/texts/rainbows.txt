@@ -1,0 +1,39 @@
+[title]
+What Makes a Rainbow
+
+[intro]
+Everybody has seen a rainbow, but nobody has ever touched one. If you walk toward it, it moves away. That is because a
+rainbow is not a thing in the sky. It is light that comes to your eye from millions of drops of water. This report
+explains how the drops make the colors and why the rainbow is always a part of a circle.
+
+[newton]
+For a long time people thought that glass or water adds color to light. In the 1660s Isaac Newton let a thin beam of
+sunlight fall through a glass prism in a dark room. Behind it he saw red, orange, yellow, green, blue and violet. Then he
+sent the colors through a second prism and got white light again. So the colors had been in the sunlight all along.
+
+[drop1]
+A raindrop does the same as the prism. When light goes into the drop, it slows down and bends. Each color bends a little
+differently, violet the most and red the least, so they spread out. At the back of the drop some of the light bounces off
+like in a mirror. Then it comes out at the front and bends once more. Now the colors are far enough apart to see.
+
+[drop2]
+You only see one color from each drop, because the others miss your eye. The drops higher up send you red light, and the
+ones lower down send you violet. That is why red is always on the outside of the rainbow. The person next to you gets light
+from other drops, so you two are looking at different rainbows.
+
+[circle]
+The light comes back at an angle of about 42 degrees. All the drops at this angle form a circle around the shadow of your own
+head. Usually the ground is in the way, so you only see an arch. From an airplane you can sometimes see the whole circle.
+
+[double]
+Sometimes there is a second rainbow above the first one. Its light bounced twice inside the drops, so it is weaker, and its
+colors are the other way around, with red on the inside. The sky between the two looks darker, because the drops there send
+no light to you.
+
+[where]
+If you want to find a rainbow, turn your back to the sun and look at the rain. The sun has to be low, so the best times are
+early morning and late afternoon. You can also make one with a garden hose.
+
+[end]
+A rainbow needs three things: sun behind you, rain in front of you, and somebody who is looking. Without an eye at the right
+place there are only drops and light.

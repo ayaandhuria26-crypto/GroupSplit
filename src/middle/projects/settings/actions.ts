@@ -33,6 +33,13 @@ function failure(error: unknown): FailedKey {
   return failedKey(error instanceof ProjectQueryError ? error.code : undefined);
 }
 
+// The database refuses to change a closed project too, but it doesn't say why.
+// The page may have been open since before a teammate turned the project in.
+async function mustBeOpen(supabase: SupabaseClient, projectId: string): Promise<void> {
+  const project = await findProject(supabase, projectId);
+  if (project && project.status !== "active") throw new ProjectQueryError("The project isn't open", project.status);
+}
+
 export type DetailsState = {
   saved?: boolean;
   error?: string;
@@ -54,7 +61,9 @@ export async function saveDetailsAction(_previous: DetailsState, formData: FormD
   if (!result.ok) return { fieldErrors: result.errors, values };
 
   try {
-    await updateProjectDetails(await createSupabaseServerClient(), projectId, result.value);
+    const supabase = await createSupabaseServerClient();
+    await mustBeOpen(supabase, projectId);
+    await updateProjectDetails(supabase, projectId, result.value);
   } catch (error) {
     return { error: failedMessage(failure(error)) ?? undefined, values };
   }
@@ -84,7 +93,10 @@ export async function allowBackInAction(formData: FormData): Promise<void> {
 }
 
 export async function newInviteCodeAction(formData: FormData): Promise<void> {
-  await runAndReload(formData, "new_code", replaceInviteCode);
+  await runAndReload(formData, "new_code", async (supabase, projectId) => {
+    await mustBeOpen(supabase, projectId);
+    await replaceInviteCode(supabase, projectId);
+  });
 }
 
 async function runAndReload(

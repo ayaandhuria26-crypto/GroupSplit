@@ -92,10 +92,15 @@ export type OwnRows = {
     created_at: string;
     details: { title?: string };
   }[];
+  // The points they gave, never the ones they got.
+  ratings: { rater_id: string; project_id: string; points: number; created_at: string }[];
+  comments: { user_id: string | null; project_id: string; body: string; created_at: string }[];
+  // "This looks right", with everyone's share as it was on the screen.
+  confirmations: { user_id: string; project_id: string; shares: Record<string, number>; confirmed_at: string }[];
 };
 
 export async function loadOwnRows(supabase: SupabaseClient, userId: string): Promise<OwnRows> {
-  const [profile, memberships, tasks, files, edits, taskChanges] = await Promise.all([
+  const [profile, memberships, tasks, files, edits, taskChanges, ratings, comments, confirmations] = await Promise.all([
     supabase
       .from("profiles")
       .select("name, role, created_at")
@@ -150,10 +155,39 @@ export async function loadOwnRows(supabase: SupabaseClient, userId: string): Pro
         .range(from, to)
         .returns<OwnRows["taskChanges"]>(),
     ),
+    readAll((from, to) =>
+      supabase
+        .from("peer_ratings")
+        .select("rater_id, project_id, points, created_at")
+        .eq("rater_id", userId)
+        .order("project_id")
+        .order("ratee_id")
+        .range(from, to)
+        .returns<OwnRows["ratings"]>(),
+    ),
+    readAll((from, to) =>
+      supabase
+        .from("report_comments")
+        .select("user_id, project_id, body, created_at")
+        .eq("user_id", userId)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+        .returns<OwnRows["comments"]>(),
+    ),
+    readAll((from, to) =>
+      supabase
+        .from("report_confirmations")
+        .select("user_id, project_id, shares, confirmed_at")
+        .eq("user_id", userId)
+        .order("project_id")
+        .range(from, to)
+        .returns<OwnRows["confirmations"]>(),
+    ),
   ]);
 
   if (profile.error) throw new Error(`loadOwnRows: ${profile.error.message}`);
-  return { profile: profile.data, memberships, tasks, files, edits, taskChanges };
+  return { profile: profile.data, memberships, tasks, files, edits, taskChanges, ratings, comments, confirmations };
 }
 
 const PAGE_SIZE = 1000;

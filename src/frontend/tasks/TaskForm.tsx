@@ -110,7 +110,7 @@ export function TaskForm({
               {SIZES.map((size) => (
                 <label
                   key={size}
-                  className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-input px-2 py-3 has-checked:border-foreground has-checked:bg-highlight has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:flex-row sm:gap-4 sm:px-4"
+                  className="size-card flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-input px-2 py-3 has-checked:border-foreground has-checked:bg-highlight has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:flex-row sm:gap-4 sm:px-4"
                 >
                   <input type="radio" name="size" value={size} defaultChecked={values.size === size} className="sr-only" />
                   <span className="display text-2xl sm:w-6">{size}</span>

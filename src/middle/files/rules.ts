@@ -1,3 +1,7 @@
+import type { ProjectStatus } from "@/backend/projects/queries";
+import { isDemoFileId } from "@/middle/demo/fileIds";
+import { TAKE_BACK } from "@/middle/projects/closed";
+
 // Pure rules for linking files. No I/O, so they're easy to test.
 
 export type FileKind = "document" | "presentation";
@@ -37,6 +41,12 @@ export function openInGoogleUrl(kind: FileKind | null, fileId: string): string {
   if (kind === "document") return `https://docs.google.com/document/d/${id}/edit`;
   if (kind === "presentation") return `https://docs.google.com/presentation/d/${id}/edit`;
   return `https://drive.google.com/file/d/${id}/view`;
+}
+
+// Where a linked file opens. Null for the made-up files of a demo, because
+// Google doesn't have them.
+export function linkedFileUrl(kind: FileKind | null, fileId: string): string | null {
+  return isDemoFileId(fileId) ? null : openInGoogleUrl(kind, fileId);
 }
 
 // Drive ids are URL-safe base64-ish strings. Anything else never reaches Google.
@@ -84,11 +94,21 @@ export function canUnlink(options: { viewerId: string; linkedBy: string | null; 
   return options.isCreator || (options.linkedBy !== null && options.linkedBy === options.viewerId);
 }
 
+// Why nobody can link, make or unlink a file here. Null while the project is real and open.
+export type ClosedProblem = "turned_in" | "archived" | "demo";
+
+export function closedProblem({ status, isDemo }: { status: ProjectStatus; isDemo: boolean }): ClosedProblem | null {
+  if (isDemo) return "demo";
+  if (status === "active") return null;
+  return status === "submitted" ? "turned_in" : "archived";
+}
+
 // Why one file wasn't linked. The words for these are in linkSummary.ts.
 export type FileProblem = LinkRefusal | "not_found" | "already_linked" | "unavailable";
 
 // Why nothing could be linked or made at all.
 export type ActionProblem =
+  | ClosedProblem
   | "not_member"
   | "not_connected"
   | "reconnect"
@@ -99,6 +119,9 @@ export type ActionProblem =
   | "unavailable";
 
 const ACTION_MESSAGES: Record<ActionProblem, string> = {
+  turned_in: `Your group turned this project in, so no file was added. ${TAKE_BACK}`,
+  archived: "This project is archived, so no file was added.",
+  demo: "This is a made-up project, so no file was added.",
   not_member: "Only members of this project can link files to it.",
   not_connected: "Connect Google Drive first, then try again.",
   reconnect: "Your Google Drive connection has ended. Reconnect it, then try again.",
@@ -115,9 +138,12 @@ export function actionProblemMessage(problem: ActionProblem): string {
   return ACTION_MESSAGES[problem];
 }
 
-export type UnlinkFailure = "not_allowed" | "has_history" | "not_found" | "unavailable";
+export type UnlinkFailure = ClosedProblem | "not_allowed" | "has_history" | "not_found" | "unavailable";
 
 const UNLINK_MESSAGES: Record<UnlinkFailure, string> = {
+  turned_in: `Your group turned this project in, so the file stays linked. ${TAKE_BACK}`,
+  archived: "This project is archived, so the file stays linked.",
+  demo: "This is a made-up project, so its files stay linked.",
   not_allowed: "Only the person who linked a file, or the person who started the project, can unlink it.",
   has_history:
     "This file already has a record of who wrote what, so it stays linked. Unlinking it would erase that for everyone.",

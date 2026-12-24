@@ -1,0 +1,44 @@
+{
+  "id": "02-near-8-percent",
+  "title": "One person near 8 percent",
+  "about": "D writes one short paragraph and nothing else, about 8% of the work. A does the most but hardly talks in the group.",
+  "half": "first",
+  "days": 5,
+  "members": {
+    "A": "Does the most, and hardly says anything in the group.",
+    "B": "Explains the lens.",
+    "C": "Writes about the keepers.",
+    "D": "Writes one short paragraph on day 4. Friendly, and present in the group chat."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 22, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Write about the first lighthouses", "owner": "A", "size": "Moderate", "writing": true, "minutes": 28, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain the Fresnel lens", "owner": "B", "size": "Complex", "writing": true, "minutes": 57, "due_day": 4, "done_day": 3 },
+    { "id": "T4", "title": "Write about the life of a keeper", "owner": "C", "size": "Complex", "writing": true, "minutes": 50, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Write about lighthouses today", "owner": "D", "size": "Simple", "writing": true, "minutes": 15, "due_day": 4, "done_day": 4 },
+    { "id": "T6", "title": "Write the ending", "owner": "A", "size": "Simple", "writing": true, "minutes": 12, "due_day": 5, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "kind", "C": "friend of D", "D": "fair" },
+  "communication": { "A": "quiet", "B": "active", "C": "active", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@lighthouses/title", "@lighthouses/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@lighthouses/first" }],
+      [{ "who": "B", "write": "@lighthouses/lens1" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@lighthouses/lens2" }],
+      [{ "who": "C", "write": "@lighthouses/keeper1" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@lighthouses/keeper2" }],
+      [{ "who": "D", "write": "@lighthouses/today" }]
+    ],
+    "5": [
+      [{ "who": "A", "write": "@lighthouses/end" }],
+      [{ "who": "B", "change": "in one flat, strong beam", "to": "in one flat beam that is very strong" }]
+    ]
+  }
+}

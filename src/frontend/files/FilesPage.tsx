@@ -4,20 +4,36 @@ import { ProjectShell } from "@/frontend/projects/ProjectShell";
 import { Notice } from "@/frontend/shared/Notice";
 import { smallButton, textLink } from "@/frontend/shared/styles";
 import { AddFilePanel } from "./AddFilePanel";
+import { ClosedFiles } from "./ClosedFiles";
 import { FileRow } from "./FileRow";
+import { LightUpNewFiles } from "./LightUpNewFiles";
 import { RefreshFiles } from "./RefreshFiles";
 
 // With more files than this, a phone has to scroll a long way to the link button.
 const SHORT_LIST = 3;
 
 export function FilesPage({ data, notice }: { data: FilesPageData; notice?: { tone: "info" | "error"; text: string } }) {
-  const { files, drive, connectHref } = data;
+  const { files, projectStatus, isDemo, drive, connectHref } = data;
+  if (projectStatus !== "active") {
+    return (
+      <ProjectShell id={data.projectId} name={data.projectName} current="files">
+        {notice && (
+          <div className="mb-8">
+            <Notice tone={notice.tone}>{notice.text}</Notice>
+          </div>
+        )}
+        <ClosedFiles data={data} status={projectStatus} />
+      </ProjectShell>
+    );
+  }
+
   const linkedByViewer = files.some((file) => file.linker.who === "viewer");
-  const waiting = files.filter((file) => file.status.tone === "waiting");
+  const waiting = files.filter((file) => file.status?.tone === "waiting");
 
   return (
     <ProjectShell id={data.projectId} name={data.projectName} current="files">
       <RefreshFiles waitingIds={waiting.map((file) => file.id)} />
+      <LightUpNewFiles fileIds={files.map((file) => file.id)} />
 
       <div className="grid gap-3 not-empty:mb-8">
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
@@ -38,14 +54,16 @@ export function FilesPage({ data, notice }: { data: FilesPageData; notice?: { to
             {files.length === 0 ? "No files linked yet" : `${files.length} linked ${files.length === 1 ? "file" : "files"}`}
           </h2>
           {files.length === 0 ? (
-            <p className="mt-3 max-w-xl text-lg text-muted">
-              Link the Google Docs and Slides your group works in. Do it before you start writing, so everyone&rsquo;s
-              part is on record from the first line.
-            </p>
+            !isDemo && (
+              <p className="mt-3 max-w-xl text-lg text-muted">
+                Link the Google Docs and Slides your group works in. Do it before you start writing, so everyone&rsquo;s
+                part is on record from the first line.
+              </p>
+            )
           ) : (
             <>
               <p aria-live="polite" className="mt-2 text-lg text-muted">
-                {trackingSummary(files.map((file) => file.status))}
+                {trackingSummary(files.flatMap((file) => file.status ?? []))}
               </p>
               {files.length > SHORT_LIST && (
                 <a href="#add-file" className={`${smallButton} mt-4 lg:hidden`}>

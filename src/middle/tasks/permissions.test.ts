@@ -31,7 +31,7 @@ describe("canChangeTask", () => {
     expect(canChangeTask({ status: "done", ownerId: null }, priya)).toBe(true);
   });
 
-  it("changes nothing in a submitted or archived project, even for the creator", () => {
+  it("changes nothing in a project that is turned in or archived, even for the creator", () => {
     for (const status of ["submitted", "archived"] as const) {
       const viewer = boardViewer({ ...project, status }, "maya");
       expect(canChangeTask({ status: "todo", ownerId: "maya" }, viewer)).toBe(false);
@@ -59,7 +59,7 @@ describe("changeProblem", () => {
 
   it("explains a finished task and a closed project", () => {
     expect(changeProblem(project, { status: "done", ownerId: "leo" }, priya)).toMatch(/finished/);
-    expect(changeProblem({ status: "submitted" }, null, priya)).toMatch(/submitted/);
+    expect(changeProblem({ status: "submitted" }, null, priya)).toMatch(/turned in, so its tasks/);
   });
 
   it("tells an outsider the same as for a task that doesn't exist", () => {

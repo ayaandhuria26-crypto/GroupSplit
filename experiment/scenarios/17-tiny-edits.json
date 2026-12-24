@@ -1,0 +1,65 @@
+{
+  "id": "17-tiny-edits",
+  "title": "Many tiny edits",
+  "about": "D changes one or two words at a time, more than twenty times in five days, and writes three short sentences. Many edits should not look like much work.",
+  "half": "second",
+  "days": 5,
+  "members": {
+    "A": "Writes the beginning, the ending and the part about the first bicycle.",
+    "B": "Writes about the penny-farthing. Doesn't talk much.",
+    "C": "Writes about the chain and the tires.",
+    "D": "Swaps single words all the time."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction and the ending", "owner": "A", "size": "Moderate", "writing": true, "minutes": 24, "due_day": 5, "done_day": 5 },
+    { "id": "T2", "title": "Write about the first bicycles", "owner": "A", "size": "Moderate", "writing": true, "minutes": 36, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Write about the penny-farthing", "owner": "B", "size": "Complex", "writing": true, "minutes": 57, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Write about chains and tires", "owner": "C", "size": "Complex", "writing": true, "minutes": 53, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Write about bicycles today", "owner": "D", "size": "Moderate", "writing": true, "minutes": 15, "due_day": 4, "done_day": 5 }
+  ],
+  "ratings": { "A": "fair", "B": "friend of D", "C": "goes by talk", "D": "same for everyone" },
+  "communication": { "A": "active", "B": "quiet", "C": "active", "D": "active" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@bicycles/title", "@bicycles/intro"] }],
+      [{ "who": "D", "change": "looks so simple", "to": "seems so simple" }],
+      [{ "who": "D", "change": "many bad ideas", "to": "several bad ideas" }],
+      [{ "who": "D", "change": "slowly got the shape", "to": "slowly found the shape" }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@bicycles/running" }],
+      [{ "who": "D", "change": "two wooden wheels", "to": "two wood wheels" }],
+      [{ "who": "A", "write": "@bicycles/pedals" }],
+      [{ "who": "D", "change": "seems so simple", "to": "looks so simple" }],
+      [{ "who": "D", "change": "like small children do", "to": "like little children do" }],
+      [{ "who": "D", "change": "It was twice as fast as walking", "to": "It was twice as quick as walking" }],
+      [{ "who": "D", "change": "Some cities soon banned it", "to": "Some towns soon banned it" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@bicycles/penny1" }],
+      [{ "who": "D", "change": "larger and larger", "to": "bigger and bigger" }],
+      [{ "who": "B", "write": "@bicycles/penny2" }],
+      [{ "who": "D", "change": "The back wheel stayed tiny", "to": "The back wheel stayed small" }],
+      [{ "who": "D", "change": "but it was also dangerous", "to": "but it was very dangerous" }],
+      [{ "who": "D", "change": "Mostly young men dared", "to": "Mainly young men dared" }],
+      [{ "who": "D", "change": "several bad ideas", "to": "many bad ideas" }]
+    ],
+    "4": [
+      [{ "who": "C", "write": "@bicycles/safety1" }],
+      [{ "who": "D", "change": "The answer was a chain", "to": "The solution was a chain" }],
+      [{ "who": "C", "write": "@bicycles/safety2" }],
+      [{ "who": "D", "change": "just as fast as a big one", "to": "just as quick as a big one" }],
+      [{ "who": "D", "change": "Suddenly everybody could ride", "to": "Now everybody could ride" }],
+      [{ "who": "D", "change": "riding stopped hurting", "to": "cycling stopped hurting" }],
+      [{ "who": "D", "change": "asked for smooth roads", "to": "wanted smooth roads" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@bicycles/today" }],
+      [{ "who": "A", "write": "@bicycles/end" }],
+      [{ "who": "D", "change": "slowly found the shape", "to": "slowly got the shape" }],
+      [{ "who": "D", "change": "two wood wheels", "to": "two wooden wheels" }],
+      [{ "who": "D", "change": "like little children do", "to": "like small children do" }],
+      [{ "who": "D", "change": "Some towns soon banned it", "to": "Some cities soon banned it" }]
+    ]
+  }
+}

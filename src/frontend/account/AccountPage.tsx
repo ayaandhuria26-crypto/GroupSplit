@@ -30,7 +30,7 @@ export function AccountPage({ account, downloadFailed }: { account: Account; dow
       </SettingsSection>
 
       <SettingsSection id="drive" title="Google Drive">
-        <DriveSummary drive={account.drive} />
+        <DriveSummary isDemo={account.isDemo} drive={account.drive} />
       </SettingsSection>
 
       <SettingsSection id="data" title="Your data">
@@ -59,7 +59,7 @@ const DRIVE_DETAILS = {
   expired: "This connection has probably run out. Reconnect to keep your files tracked.",
 };
 
-function DriveSummary({ drive }: { drive: Account["drive"] }) {
+function DriveSummary({ isDemo, drive }: Pick<Account, "isDemo" | "drive">) {
   let status = "We couldn’t check this right now";
   let detail = "Try again in a moment, or look on the Connectors page.";
   if (drive?.connected) {
@@ -67,7 +67,9 @@ function DriveSummary({ drive }: { drive: Account["drive"] }) {
     detail = DRIVE_DETAILS[connectionHealth(drive.connectedAt)];
   } else if (drive) {
     status = "Not connected";
-    detail = "You need it to link a Google file to a project.";
+    detail = isDemo
+      ? "Your project is made up, so there is no Google Drive to connect."
+      : "You need it to link a Google file to a project.";
   }
 
   return (
@@ -77,9 +79,11 @@ function DriveSummary({ drive }: { drive: Account["drive"] }) {
         <p className="text-lg font-bold">{status}</p>
         <p className="text-muted">{detail}</p>
       </div>
-      <Link href="/connectors" className={`${smallButton} shrink-0`}>
-        Open Connectors
-      </Link>
+      {!isDemo && (
+        <Link href="/connectors" className={`${smallButton} shrink-0`}>
+          Open Connectors
+        </Link>
+      )}
     </div>
   );
 }

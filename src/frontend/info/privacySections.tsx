@@ -8,7 +8,13 @@ import { DrivePicture } from "./pictures";
 export type PrivacySection = { id: string; title: string; body: ReactNode };
 
 // Newest first. Every change to what this page says gets a line here.
-const CHANGES = [{ date: "December 23, 2026", what: "First version." }];
+const CHANGES = [
+  {
+    date: "December 24, 2026",
+    what: "Added the report, rating your teammates, and turning in: what they save, what your teacher sees, and that saved copies are deleted 30 days after a project is turned in.",
+  },
+  { date: "December 23, 2026", what: "First version." },
+];
 
 export const LAST_CHANGED = CHANGES[0].date;
 
@@ -33,8 +39,8 @@ export const SHORT_VERSION: readonly { fact: string; detail: ReactNode }[] = [
     detail: "That’s how it can tell who wrote what.",
   },
   {
-    fact: "Your group sees your name and your tasks.",
-    detail: "Not your email address, and not when you wrote something.",
+    fact: "Your group sees your name, your tasks and which words you wrote.",
+    detail: "Not your email address, not when you wrote something, and not how you rated them.",
   },
   {
     fact: "No ads, nothing sold, no AI.",
@@ -95,6 +101,18 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
                 </div>,
               ],
             },
+            {
+              name: "The report",
+              cells: [
+                "The newest one, the points you give your teammates, whether you said it looks right, and what you wrote about it.",
+              ],
+            },
+            {
+              name: "Turning in",
+              cells: [
+                "A PDF of every linked file, the report as it was at that moment, who turned it in and when, and your teacher’s email address if your group typed it in.",
+              ],
+            },
             { name: "Feedback you send", cells: ["What you wrote, which page it’s about, and that it came from you."] },
           ]}
         />
@@ -143,19 +161,27 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     body: (
       <>
         <FactTable
-          caption="What you and your group can see in GroupSplit"
-          columns={["In GroupSplit", "You", "Your group"]}
+          caption="What you, your group and your teacher can see in GroupSplit"
+          columns={["In GroupSplit", "You", "Your group", "Your teacher"]}
           shortCells
           rows={[
-            { name: "Your name", cells: [YES, YES] },
-            { name: "Your tasks, and what you agreed to", cells: [YES, YES] },
-            { name: "Who passed on, reopened or deleted a task", cells: [YES, YES] },
-            { name: "Which files are linked, and who linked them", cells: [YES, YES] },
-            { name: "Your email address", cells: [YES, NO] },
-            { name: "When you edited a file, and how much", cells: ["In your download", NO] },
-            { name: "The saved copies of your group’s words", cells: [NO, NO] },
+            { name: "Your name", cells: [YES, YES, YES] },
+            { name: "Which words in the linked files are yours", cells: [YES, YES, YES] },
+            { name: "Your share of the work", cells: [YES, YES, YES] },
+            { name: "How the share was worked out, and what stands out", cells: [YES, NO, YES] },
+            { name: "How much you wrote on each day", cells: [YES, NO, YES] },
+            { name: "Your tasks, and what you agreed to", cells: [YES, YES, "How many"] },
+            { name: "Who passed on, reopened or deleted a task", cells: [YES, YES, NO] },
+            { name: "What you wrote about the report", cells: [YES, YES, YES] },
+            { name: "The points you gave your teammates", cells: [YES, NO, "Added up"] },
+            { name: "Your email address", cells: [YES, NO, NO] },
+            { name: "The time of day you edited a file", cells: ["In your download", NO, NO] },
           ]}
         />
+        <p>
+          Your teacher sees nothing until your group turns the project in. Then your group gets one link to give to your
+          teacher.
+        </p>
         <ul className={list}>
           <li>
             <strong>Google Docs shows more than we do.</strong> Anyone who can edit a Doc can open its version history and
@@ -166,11 +192,13 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
             share it with your group.
           </li>
           <li>
-            <strong>Teachers can&rsquo;t see anything yet,</strong> because nothing for teachers is built. When that
-            changes, this page will say so first.
+            <strong>Your teacher&rsquo;s link opens for anyone who has it.</strong> It shows the PDFs, everyone&rsquo;s
+            share, who wrote which words, your comments, and on which days the group worked, so only give it to your
+            teacher. How each share was worked out, what stands out and each person&rsquo;s days are only there for someone
+            who signs in with the teacher&rsquo;s email address that your group typed in.
           </li>
           <li>
-            <strong>People outside your group see nothing.</strong> To them, your project looks like it doesn&rsquo;t exist.
+            <strong>Everyone else sees nothing.</strong> To them, your project looks like it doesn&rsquo;t exist.
           </li>
           <li>
             <strong>The people who run GroupSplit</strong> can open the database when something needs fixing. That includes
@@ -196,7 +224,9 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
             },
             {
               name: "Supabase",
-              cells: ["Keeps the database and your sign-in. It encrypts what it stores and what it sends."],
+              cells: [
+                "Keeps the database, the PDFs of projects that were turned in, and your sign-in. It encrypts what it stores and what it sends.",
+              ],
             },
             { name: "Vercel", cells: ["Runs the website when it’s online."] },
           ]}
@@ -218,8 +248,9 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     body: (
       <>
         <p>
-          Nothing is deleted by itself yet. A project stays until someone deletes it. We plan to delete saved copies 30 days
-          after a project is turned in, but turning in isn&rsquo;t built yet, so don&rsquo;t count on that today.
+          30 days after your group turns a project in, we delete the saved copies of its files by ourselves, and the email
+          addresses of people outside your group who edited them. Everything else stays until someone deletes it. A project
+          that is never turned in keeps its saved copies.
         </p>
         <FactTable
           caption="What is deleted and what stays"
@@ -240,6 +271,20 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
               ],
             },
             {
+              name: "Turn in a project",
+              cells: [
+                "The saved copies of its files, 30 days later.",
+                "The report, the PDFs, the tasks and your teacher’s link.",
+              ],
+            },
+            {
+              name: "Take a project back",
+              cells: [
+                "The PDFs and the report you turned in.",
+                "Everything else. Your teacher’s link works again when you turn it in the next time.",
+              ],
+            },
+            {
               name: "Leave a project",
               cells: [
                 "Your name on unfinished tasks. They go back to the group.",
@@ -256,8 +301,8 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
             {
               name: "Delete your account",
               cells: [
-                "Your name, your email address, our key to your files, and projects only you are in.",
-                "In group projects: finished tasks, saved copies and edits, without your name. Feedback you sent, without your name.",
+                "Your name, your email address, our key to your files, the points you gave, and projects only you are in.",
+                "In group projects: finished tasks, saved copies, edits, reports and what you wrote about them, without your name. Feedback you sent, without your name.",
               ],
             },
           ]}

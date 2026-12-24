@@ -11,6 +11,7 @@ import { dangerButton, primaryButton, secondaryButton, sectionHeading, textLink 
 const NOTICES: Record<string, { tone: "error" | "success" | "info"; text: string }> = {
   connected: { tone: "success", text: "Google Drive is connected." },
   disconnected: { tone: "info", text: "Google Drive is disconnected. GroupSplit can no longer open your files." },
+  demo: { tone: "info", text: "Nothing was connected." },
   denied: { tone: "info", text: "Google Drive wasn’t connected. You can try again whenever you’re ready." },
   bad_state: { tone: "error", text: "That try took too long or got mixed up with another one. Please connect again." },
   missing_scope: {
@@ -23,6 +24,7 @@ const NOTICES: Record<string, { tone: "error" | "success" | "info"; text: string
 };
 
 export function ConnectorsPage({
+  isDemo,
   drive,
   files,
   notice,
@@ -30,6 +32,7 @@ export function ConnectorsPage({
   backHref,
   disconnectAction,
 }: {
+  isDemo: boolean;
   drive: DriveView;
   // Files the viewer linked. Null when they couldn't be loaded.
   files: OwnFileView[] | null;
@@ -68,11 +71,17 @@ export function ConnectorsPage({
             <h2 id="drive-heading" className={sectionHeading}>
               Google Drive
             </h2>
-            <ConnectionStatus drive={drive} />
+            {isDemo ? (
+              <p className="mt-1 text-muted">Your project is made up, so there is no Google Drive to connect.</p>
+            ) : (
+              <ConnectionStatus drive={drive} />
+            )}
           </div>
-          <a href={connectHref} className={drive.connected && drive.health === "ok" ? secondaryButton : primaryButton}>
-            {drive.connected ? "Reconnect" : "Connect"}
-          </a>
+          {!isDemo && (
+            <a href={connectHref} className={drive.connected && drive.health === "ok" ? secondaryButton : primaryButton}>
+              {drive.connected ? "Reconnect" : "Connect"}
+            </a>
+          )}
         </div>
 
         {drive.connected && (
@@ -148,7 +157,7 @@ function Disconnect({ files, action }: { files: OwnFileView[] | null; action: st
       <summary className="w-fit py-1.5 font-semibold text-muted hover:text-foreground">Disconnect Google Drive</summary>
       <p className="mt-1">
         {files?.length === 0
-          ? "You haven’t linked any files, so nothing else changes. You can connect again whenever you like."
+          ? "No open project uses a file you linked, so nothing else changes. You can connect again whenever you like."
           : `${files?.length === 1 ? "The file you linked" : "The files you linked"} will stop being tracked for your whole group, until you reconnect or a teammate links ${files?.length === 1 ? "it" : "them"} again. That time shows as “not tracked”, never as nobody working.`}
       </p>
       <form action={action} method="post" className="mt-3">
@@ -198,11 +207,11 @@ function OwnFiles({ files }: { files: OwnFileView[] }) {
       </h2>
       {files.length === 0 ? (
         <p className="mt-3 text-muted">
-          None yet. Open one of{" "}
+          None right now. Open one of{" "}
           <Link href="/projects" className={`${textLink} text-foreground`}>
             your projects
           </Link>{" "}
-          and go to Files to link the first one.
+          and go to Files to link one.
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-border">

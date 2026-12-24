@@ -22,19 +22,22 @@ export class QuotaExceededError extends Error {
 export type StoredFile = {
   id: string;
   projectId: string | null;
-  userId: string;
+  // Null for the PDFs of a finished project, which belong to the project.
+  userId: string | null;
 };
 
 type StoredFileRow = {
   id: string;
   project_id: string | null;
-  user_id: string;
+  user_id: string | null;
   provider: StorageProviderId;
   object_key: string;
 };
 
 export async function storeFile(input: {
-  userId: string;
+  // Null for a file that belongs to the project. It takes up nobody's space, so
+  // quotaBytes is then only the limit for this one file.
+  userId: string | null;
   projectId: string;
   body: Uint8Array;
   contentType: string;
@@ -83,6 +86,21 @@ export async function removeStoredFile(fileId: string): Promise<void> {
   // File first: if this fails, the row stays and the delete can be retried.
   await providerFor(row.provider).remove(row.object_key);
   await deleteRow(row.id);
+}
+
+// PDFs that nothing points to any more. In an open project there shouldn't be
+// any: it was taken back, or turning it in stopped halfway.
+export async function listLeftoverPdfs(storedBefore: Date): Promise<string[]> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("stored_files")
+    .select("id, projects!inner(status)")
+    .is("user_id", null)
+    .eq("projects.status", "active")
+    .lt("created_at", storedBefore.toISOString())
+    .limit(50)
+    .returns<{ id: string }[]>();
+  if (error) throw new Error(`Could not look for leftover PDFs: ${error.message}`);
+  return (data ?? []).map((row) => row.id);
 }
 
 export async function storageUsedBytes(userId: string): Promise<number> {

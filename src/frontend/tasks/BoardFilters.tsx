@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isFree } from "@/middle/tasks/autoSplit";
 import { boardHref, filterTasks } from "@/middle/tasks/board";
 import type { BoardFilter, BoardTask, TaskBoard } from "@/middle/tasks/types";
 import { smallPrimaryButton, textLink } from "@/frontend/shared/styles";
@@ -55,18 +56,23 @@ export function AgreeToAll({ tasks, projectId }: { tasks: BoardTask[]; projectId
 
 // Shown instead of three empty columns.
 export function EmptyList({ board, filter }: { board: TaskBoard; filter: BoardFilter }) {
-  const someAreFree = board.tasks.some((task) => task.ownerId === null && task.status !== "done");
+  const isOpen = board.project.status === "active";
+  const someAreFree = board.tasks.some(isFree);
   const { title, text } =
     filter === "mine"
       ? {
-          title: "You don’t have a task yet",
-          text: someAreFree
-            ? "Some tasks have nobody yet. Press “Take it” on one and it shows up here."
-            : "Ask your group what you can take on, or add a task for yourself.",
+          title: isOpen ? "You don’t have a task yet" : "No task has your name on it",
+          text: !isOpen
+            ? "Nobody can take or add a task anymore."
+            : someAreFree
+              ? "Some tasks have nobody yet. Press “Take it” on one and it shows up here."
+              : "Ask your group what you can take on, or add a task for yourself.",
         }
       : {
           title: "Nothing is waiting for you",
-          text: "You’ve agreed to every task. If someone changes one, it comes back here.",
+          text: isOpen
+            ? "You’ve agreed to every task. If someone changes one, it comes back here."
+            : "Nobody can agree to a task anymore.",
         };
 
   return (

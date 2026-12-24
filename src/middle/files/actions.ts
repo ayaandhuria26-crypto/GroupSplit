@@ -11,26 +11,37 @@ import { requireUser } from "@/middle/auth/session";
 import { isUuid } from "@/middle/projects/validation";
 import { runSnapshotJob } from "@/middle/snapshots/runner";
 import { failure, googleAccess, linkFiles, makeFile, type Failure, type LinkFilesResult, type NewFileResult } from "./linking";
-import { actionProblemMessage, canUnlink, checkFileName, isFileKind, pickedFileIds, type UnlinkFailure } from "./rules";
+import {
+  actionProblemMessage,
+  canUnlink,
+  checkFileName,
+  closedProblem,
+  isFileKind,
+  pickedFileIds,
+  type UnlinkFailure,
+} from "./rules";
 import { filesPath } from "./service";
 
 export type PickerSession = { ok: true; accessToken: string; apiKey: string; appId: string } | Failure;
 
+// Everything here writes with the secret key, so the database's own rule that a
+// project can't change once it is turned in doesn't stop it. This does. It also
+// keeps real Google files out of the demo.
 async function requireMember(projectId: string) {
   const user = await requireUser(filesPath(projectId));
-  if (!isUuid(projectId)) return null;
+  if (!isUuid(projectId)) return { problem: "not_member" as const };
 
   const supabase = await createSupabaseServerClient();
   const access = await findProjectAccess(supabase, projectId, user.id);
-  if (!access?.isMember) return null;
-  return { user, access };
+  if (!access?.isMember) return { problem: "not_member" as const };
+  return { problem: closedProblem(access), user, access };
 }
 
 // Hands the Picker a short-lived access token. The refresh token never leaves
 // the server, and the token only goes to the signed-in member who owns it.
 export async function startPickerSession(projectId: string): Promise<PickerSession> {
   const member = await requireMember(projectId);
-  if (!member) return failure("not_member");
+  if (member.problem) return failure(member.problem);
 
   const access = await googleAccess(member.user.id);
   if (!access.ok) return access;
@@ -44,7 +55,7 @@ export async function startPickerSession(projectId: string): Promise<PickerSessi
 
 export async function linkPickedFiles(projectId: string, fileIds: unknown): Promise<LinkFilesResult> {
   const member = await requireMember(projectId);
-  if (!member) return failure("not_member");
+  if (member.problem) return failure(member.problem);
   const ids = pickedFileIds(fileIds);
   if (!ids) return failure("invalid_file");
 
@@ -60,7 +71,9 @@ export async function makeLinkedFile(
   rawName: unknown,
 ): Promise<NewFileResult | { outcome: "bad_name"; message: string }> {
   const member = await requireMember(projectId);
-  if (!member) return { outcome: "not_made", problem: "not_member", message: actionProblemMessage("not_member") };
+  if (member.problem) {
+    return { outcome: "not_made", problem: member.problem, message: actionProblemMessage(member.problem) };
+  }
   if (!isFileKind(kind)) {
     return { outcome: "not_made", problem: "unavailable", message: actionProblemMessage("unavailable") };
   }
@@ -98,9 +111,9 @@ export async function unlinkFile(formData: FormData): Promise<void> {
   const linkId = field(formData, "linkId");
 
   const member = await requireMember(projectId);
-  if (!member) redirect("/projects");
+  if (member.problem === "not_member") redirect("/projects");
 
-  const outcome = await tryUnlink(member.user.id, member.access.isCreator, projectId, linkId);
+  const outcome = member.problem ?? (await tryUnlink(member.user.id, member.access.isCreator, projectId, linkId));
   revalidatePath(filesPath(projectId));
   redirect(`${filesPath(projectId)}?${outcome === "ok" ? "unlinked=1" : `unlink_error=${outcome}`}`);
 }

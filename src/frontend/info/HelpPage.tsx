@@ -42,7 +42,7 @@ export function HelpPage({ signedIn }: { signedIn: boolean }) {
 // The title links to itself, so the address in the browser can be sent to a teammate.
 function Question({ question: { id, title, words, answer } }: { question: HelpQuestion }) {
   return (
-    <div id={id} data-question={words} className="group mt-10 scroll-mt-8">
+    <div id={id} data-question={words} className="info-question group mt-10 scroll-mt-8">
       <h3 className="text-xl leading-snug font-bold">
         <a href={`#${id}`} className="rounded-sm group-target:bg-highlight hover:underline">
           {title}

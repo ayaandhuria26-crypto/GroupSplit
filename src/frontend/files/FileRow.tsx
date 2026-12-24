@@ -10,18 +10,23 @@ import { SubmitButton } from "@/frontend/shared/SubmitButton";
 
 export function FileRow({ file, projectId, connectHref }: { file: LinkedFileView; projectId: string; connectHref: string }) {
   const Icon = file.kind === "presentation" ? GoogleSlidesIcon : GoogleDocsIcon;
+  const title = <span className="line-clamp-2">{file.title}</span>;
 
   return (
-    <li className="flex items-start gap-4 py-5">
+    <li id={`file-${file.id}`} className="flex items-start gap-4 py-5">
       <Icon className="mt-1 h-10" />
       <div className="min-w-0 flex-1">
         <h3 className="text-lg leading-snug font-bold break-words">
-          <a href={file.openUrl} target="_blank" rel="noopener noreferrer" className="-my-2 block py-2 hover:underline">
-            <span className="line-clamp-2">{file.title}</span>
-            <span className="sr-only"> (opens in Google)</span>
-          </a>
+          {file.openUrl ? (
+            <a href={file.openUrl} target="_blank" rel="noopener noreferrer" className="-my-2 block py-2 hover:underline">
+              {title}
+              <span className="sr-only"> (opens in Google)</span>
+            </a>
+          ) : (
+            title
+          )}
         </h3>
-        <Status status={file.status} connectHref={connectHref} />
+        {file.status && <Status status={file.status} connectHref={connectHref} />}
         <p className="mt-1 text-sm text-muted">
           {file.kindLabel}, linked by {linkerName(file.linker)} on {formatDay(new Date(file.linkedAt))}
         </p>
@@ -43,9 +48,11 @@ export function FileRow({ file, projectId, connectHref }: { file: LinkedFileView
 
       {file.unlink && (
         <Menu label={`More for ${file.title}`} trigger={<DotsIcon />}>
-          <a href={file.openUrl} target="_blank" rel="noopener noreferrer" className={menuItem}>
-            Open in Google
-          </a>
+          {file.openUrl && (
+            <a href={file.openUrl} target="_blank" rel="noopener noreferrer" className={menuItem}>
+              Open in Google
+            </a>
+          )}
           <Unlink file={file} projectId={projectId} />
         </Menu>
       )}

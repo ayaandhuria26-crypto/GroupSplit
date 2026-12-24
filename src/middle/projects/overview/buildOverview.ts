@@ -1,7 +1,7 @@
 import type { FileTracking } from "@/backend/files/queries";
 import type { TaskChangeEntry } from "@/backend/projects/overview";
 import type { ProjectDetail, ProjectStatus, ProjectTask } from "@/backend/projects/queries";
-import { fileKind, openInGoogleUrl, type FileKind } from "@/middle/files/rules";
+import { fileKind, linkedFileUrl, type FileKind } from "@/middle/files/rules";
 import { trackingStatus } from "@/middle/files/tracking";
 import { countTasks, type TaskCounts } from "../progress";
 import { attentionItems, type AttentionItem } from "./attention";
@@ -10,7 +10,7 @@ import { openTasksByDate } from "./openTasks";
 import { schoolDay } from "../schoolDay";
 import { taskChanges, type TaskChange } from "./taskChanges";
 
-export type OverviewFile = { id: string; title: string; kind: FileKind | null; openUrl: string };
+export type OverviewFile = { id: string; title: string; kind: FileKind | null; openUrl: string | null };
 
 export type ProjectOverview = {
   id: string;
@@ -59,7 +59,7 @@ export function buildOverview({
       id: file.id,
       title: file.title ?? "Untitled file",
       kind,
-      openUrl: openInGoogleUrl(kind, file.externalId),
+      openUrl: linkedFileUrl(kind, file.externalId),
       tracking: trackingStatus(checks?.lastCheckedAt ?? null, checks?.openGapReason ?? null, now),
     };
   });

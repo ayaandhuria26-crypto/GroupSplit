@@ -34,7 +34,7 @@ export function trackingStatus(
 export type Linker = { who: "viewer" } | { who: "teammate"; name: string } | { who: "former member" };
 
 export type FileStatus = {
-  tone: TrackingTone | "late";
+  tone: TrackingTone | "late" | "demo";
   text: string;
   // What to do about it and who can do it. Null when there's nothing to do.
   advice: string | null;
@@ -48,6 +48,7 @@ const FIRST_COPY_MS = 45_000;
 // The full version, for the Files page.
 export function fileStatus(
   file: {
+    isDemo: boolean;
     linkedAt: string;
     linkedBy: string | null;
     linker: Linker;
@@ -57,6 +58,9 @@ export function fileStatus(
   now: Date = new Date(),
 ): FileStatus {
   const { openGap, lastCheckedAt } = file;
+
+  // Nobody can change it, so a demo is never checked.
+  if (file.isDemo) return { tone: "demo", text: "Made up for this demo.", advice: null, reconnect: false };
 
   if (openGap) {
     // The gap belongs to the person whose connection failed. If it's someone
@@ -93,6 +97,8 @@ export function trackingSummary(statuses: FileStatus[]): string {
   const problems = count("problem");
   const toCheck = count("waiting");
   const late = count("late") > 0;
+
+  if (count("demo") > 0) return "This is a demo, so there are no new edits to check.";
 
   if (statuses.length === 1) {
     if (problems) return "It isn’t tracked right now.";
@@ -142,9 +148,12 @@ export function gapReasonText(reason: string): string {
   return PAST_GAP_TEXT[reason] ?? "tracking was interrupted";
 }
 
-export function pastGapText(gap: { from: string; to: string; reason: string }): string {
-  const [from, to] = [gap.from, gap.to].map((moment) => momentFormat.format(new Date(moment)));
-  return `${from} to ${to}: ${gapReasonText(gap.reason)}`;
+// "Jan 5, 4:10 PM to Jan 5, 6:00 PM: Google Drive was disconnected". A gap that
+// isn't over yet has no end.
+export function gapText(gap: { from: string; to: string | null; reason: string }): string {
+  const from = momentFormat.format(new Date(gap.from));
+  const when = gap.to ? `${from} to ${momentFormat.format(new Date(gap.to))}` : `Since ${from}`;
+  return `${when}: ${gapReasonText(gap.reason)}`;
 }
 
 const momentFormat = new Intl.DateTimeFormat("en-US", {

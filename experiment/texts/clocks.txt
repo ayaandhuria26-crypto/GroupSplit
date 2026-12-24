@@ -1,0 +1,49 @@
+[title]
+How People Learned to Tell Time
+
+[intro]
+We look at a clock dozens of times a day without thinking about it. But for most of history,
+nobody knew exactly what time it was. People ate when they were hungry and worked while it was
+light. This report tells how we got from watching shadows to clocks that are never wrong by more
+than a tiny part of a second.
+
+[sun]
+The first clock was the sun. In Egypt people used tall stone pillars more than 3,000 years ago
+and watched how the shadow moved. A sundial works in the same way. It has two problems. It is
+useless at night and on cloudy days, and an hour in summer was longer than an hour in winter,
+because the day was simply cut into twelve parts.
+
+[water]
+Water clocks did not need the sun. In the simplest kind, water drips out of a bowl with marks on
+the inside. When the water reaches the next mark, a certain time has passed. Greek courts used
+them to make sure that every speaker got the same time. In winter they could freeze, so people
+also used candles with marks and glasses filled with sand.
+
+[gears]
+Around 1300 the first big mechanical clocks appeared in European churches. A heavy weight pulled
+on a rope and turned the gears, and a small part stopped them again and again, so that they
+moved in even steps. That is the tick you hear. These clocks had no face at first. They only
+rang a bell, and they could be wrong by 15 minutes or more every day.
+
+[pendulum]
+In 1656 the Dutch scientist Christiaan Huygens built the first good pendulum clock. A pendulum
+of the same length always takes the same time for one swing, even if it swings a little wider.
+That made clocks a hundred times better. Suddenly they were wrong by only about 15 seconds a
+day, and people began to add a second hand.
+
+[sea]
+Sailors needed clocks more than anyone else. To know how far east or west they were, they had to
+compare the time on board with the time at home. A pendulum does not work on a rolling ship.
+John Harrison, an English carpenter, spent about thirty years on the problem and built a watch
+that lost only five seconds on a trip to Jamaica in 1761.
+
+[quartz]
+Most clocks today use a crystal called quartz. When electricity goes through it, it shakes
+exactly 32,768 times a second, and a tiny chip counts. The best clocks of all are atomic clocks.
+They count the waves that come from atoms, and they would be wrong by less than a second after
+millions of years.
+
+[end]
+Every new clock solved a problem of the one before it: no sun, no frost, no steady ground. Today
+satellites carry atomic clocks, and our phones use them to find out where we are. Telling time
+has become a way of finding places.

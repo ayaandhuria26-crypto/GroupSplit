@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/frontend/shared/Logo";
 import { PageTitle } from "@/frontend/shared/PageTitle";
 import { SiteFooter } from "./SiteFooter";
+import "./info.css";
 
 // For pages anyone can read, signed in or not.
 export function InfoShell({

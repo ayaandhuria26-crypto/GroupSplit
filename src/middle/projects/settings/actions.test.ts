@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProjectDetail } from "@/backend/projects/queries";
+import type { ProjectDetail, ProjectStatus } from "@/backend/projects/queries";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const MAYA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -40,12 +40,14 @@ vi.mock("@/backend/projects/queries", async (original) => ({
 }));
 vi.mock("@/backend/projects/settings", async (original) => ({ ...(await original<object>()), ...backend }));
 
-const { deleteProjectAction, leaveProjectAction, removePersonAction } = await import("./actions");
+const { deleteProjectAction, leaveProjectAction, newInviteCodeAction, removePersonAction, saveDetailsAction } =
+  await import("./actions");
 
-function signIn(viewer: string, people: string[], createdBy: string | null) {
+function signIn(viewer: string, people: string[], createdBy: string | null, status: ProjectStatus = "active") {
   state.viewer = viewer;
   state.people = people;
   state.project = {
+    status,
     createdBy,
     members: people.map((userId) => ({ userId, joinedAt: "2027-01-10T15:00:00Z" })),
   } as Partial<ProjectDetail>;
@@ -143,5 +145,45 @@ describe("removing someone", () => {
     signIn(MAYA, [MAYA, LEO], MAYA);
     await expect(removePersonAction(form({ userId: LEO }))).rejects.toThrow("done=removed");
     expect(backend.removeFromProject).toHaveBeenCalledWith({}, PROJECT, LEO);
+  });
+});
+
+describe("a project that is turned in or archived", () => {
+  const DETAILS = { name: "Rivers", className: "", dueDate: "" };
+
+  it("can be changed while it is open", async () => {
+    signIn(MAYA, [MAYA, LEO], MAYA);
+    expect(await saveDetailsAction({}, form(DETAILS))).toMatchObject({ saved: true });
+    await expect(newInviteCodeAction(form())).rejects.toThrow("done=new_code");
+  });
+
+  it("says why its details stay the same, and keeps what was typed", async () => {
+    signIn(MAYA, [MAYA, LEO], MAYA, "submitted");
+    expect(await saveDetailsAction({}, form(DETAILS))).toEqual({
+      error: expect.stringMatching(/turned in.*take it back/),
+      values: DETAILS,
+    });
+    signIn(MAYA, [MAYA, LEO], MAYA, "archived");
+    expect(await saveDetailsAction({}, form(DETAILS))).toMatchObject({ error: expect.stringMatching(/archived/) });
+    expect(backend.updateProjectDetails).not.toHaveBeenCalled();
+  });
+
+  it("gets no new invite code", async () => {
+    signIn(MAYA, [MAYA, LEO], MAYA, "submitted");
+    await expect(newInviteCodeAction(form())).rejects.toThrow("error=turned_in");
+    signIn(MAYA, [MAYA, LEO], MAYA, "archived");
+    await expect(newInviteCodeAction(form())).rejects.toThrow("error=archived");
+    expect(backend.replaceInviteCode).not.toHaveBeenCalled();
+  });
+
+  it("can still be left, and deleted with its PDFs", async () => {
+    signIn(LEO, [MAYA, LEO], MAYA, "submitted");
+    await expect(leaveProjectAction(form())).rejects.toThrow("redirect /projects?done=left");
+
+    signIn(MAYA, [MAYA, LEO], MAYA, "submitted");
+    backend.listProjectFileIds.mockResolvedValueOnce(["pdf-1"]);
+    await expect(deleteProjectAction({}, form({ confirm: "DELETE" }))).rejects.toThrow("redirect /projects?done=deleted");
+    expect(backend.removeStoredFile).toHaveBeenCalledWith("pdf-1");
+    expect(backend.deleteProject).toHaveBeenCalledOnce();
   });
 });

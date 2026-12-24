@@ -142,6 +142,7 @@ select throws_ok(
   $$ insert into public.members (project_id, invited_email, role) values ('a1000000-0000-0000-0000-000000000001', 'x@school.test', 'creator') $$,
   '42501', null, 'an invite cannot come with the creator role'
 );
+reset role;
 select throws_ok(
   $$ update public.projects set scoring_weights = '{"content": -5}' where id = 'a1000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'weights must cover all five signals and total 100'
@@ -151,6 +152,7 @@ select lives_ok(
      where id = 'a1000000-0000-0000-0000-000000000001' $$,
   'another preset is accepted'
 );
+set local role authenticated;
 
 -- =====================================================================
 -- Feedback

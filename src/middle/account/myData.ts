@@ -1,6 +1,6 @@
 import type { OwnRows } from "@/backend/account/queries";
 import type { SessionUser } from "@/middle/auth/session";
-import { fileKind, fileKindLabel, openInGoogleUrl } from "@/middle/files/rules";
+import { fileKind, fileKindLabel, linkedFileUrl } from "@/middle/files/rules";
 import type { DriveStatus } from "@/middle/google/driveConnection";
 
 const SIZES = { S: "Small", M: "Medium", L: "Large" };
@@ -16,6 +16,8 @@ const TASK_CHANGES: Record<string, string> = {
   task_reassigned: "Changed who does a task",
   task_reopened: "Reopened a finished task",
   task_deleted: "Deleted a task",
+  project_submitted: "Turned in the project",
+  project_taken_back: "Took the project back",
 };
 
 export type MyData = ReturnType<typeof buildMyData>;
@@ -45,7 +47,8 @@ export function buildMyData({
     about: "This is what GroupSplit keeps about you. Your teammates' names, emails and work are left out.",
     madeAt: now.toISOString(),
     notInThisFile: [
-      "Saved copies of linked files. They hold your whole group's writing. The files themselves are in Google Drive.",
+      "Saved copies of linked files, and the report. They hold your whole group's writing. The files are in Google Drive, and you can print the report in your project.",
+      "The points your teammates gave you. Those are private.",
       "Feedback you sent. The site can send it but can't read it back.",
       "The key to the Google files you picked, because it works like a password.",
       "The ID number and picture link Google sends when you sign in.",
@@ -89,7 +92,7 @@ export function buildMyData({
           project: projectName(row.project_id),
           title: row.title,
           type: fileKindLabel(kind),
-          link: openInGoogleUrl(kind, row.external_id),
+          link: linkedFileUrl(kind, row.external_id),
           linkedAt: row.linked_at,
         };
       }),
@@ -110,6 +113,24 @@ export function buildMyData({
         task: row.details.title ?? null,
         what: TASK_CHANGES[row.action] ?? row.action,
         at: row.created_at,
+      })),
+    // Without the teammate each number was for.
+    pointsYouGave: [...Map.groupBy(rows.ratings.filter((row) => isMine(row.rater_id)), (row) => row.project_id)].map(
+      ([projectId, given]) => ({
+        project: projectName(projectId),
+        points: given.map((row) => row.points).sort((a, b) => b - a),
+        at: given[0].created_at,
+      }),
+    ),
+    commentsOnReports: rows.comments
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({ project: projectName(row.project_id), comment: row.body, at: row.created_at })),
+    reportsYouConfirmed: rows.confirmations
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        yourPercentThen: row.shares[user.id] ?? null,
+        at: row.confirmed_at,
       })),
   };
 }

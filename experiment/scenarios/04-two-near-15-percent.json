@@ -1,0 +1,46 @@
+{
+  "id": "04-two-near-15-percent",
+  "title": "Two people just below the fair range",
+  "about": "C and D each do about 15%, a little below the range, and rate each other as friends. The edge is where a small error matters most.",
+  "half": "first",
+  "days": 6,
+  "members": {
+    "A": "Writes the most.",
+    "B": "Writes about two kinds of bridges.",
+    "C": "Tests paper bridges and writes one paragraph about it.",
+    "D": "Writes one paragraph about a famous bridge."
+  },
+  "tasks": [
+    { "id": "T1", "title": "Write the introduction", "owner": "A", "size": "Simple", "writing": true, "minutes": 20, "due_day": 1, "done_day": 1 },
+    { "id": "T2", "title": "Explain pushing and pulling", "owner": "A", "size": "Moderate", "writing": true, "minutes": 34, "due_day": 2, "done_day": 2 },
+    { "id": "T3", "title": "Explain beam bridges", "owner": "B", "size": "Moderate", "writing": true, "minutes": 34, "due_day": 3, "done_day": 3 },
+    { "id": "T4", "title": "Explain arch bridges", "owner": "B", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 4, "done_day": 4 },
+    { "id": "T5", "title": "Test bridges made of paper and write down what happens", "owner": "C", "size": "Moderate", "writing": true, "minutes": 32, "due_day": 4, "done_day": 4 },
+    { "id": "T6", "title": "Write about one famous bridge", "owner": "D", "size": "Moderate", "writing": true, "minutes": 30, "due_day": 5, "done_day": 5 },
+    { "id": "T7", "title": "Write the ending", "owner": "A", "size": "Simple", "writing": true, "minutes": 20, "due_day": 6, "done_day": 6 }
+  ],
+  "ratings": { "A": "fair", "B": "kind", "C": "friend of D", "D": "friend of C" },
+  "communication": { "A": "active", "B": "quiet", "C": "active", "D": "quiet" },
+  "days_script": {
+    "1": [
+      [{ "who": "A", "write": ["@bridges/title", "@bridges/intro"] }]
+    ],
+    "2": [
+      [{ "who": "A", "write": "@bridges/forces" }]
+    ],
+    "3": [
+      [{ "who": "B", "write": "@bridges/beam" }]
+    ],
+    "4": [
+      [{ "who": "B", "write": "@bridges/arch" }],
+      [{ "who": "C", "write": "@bridges/test" }]
+    ],
+    "5": [
+      [{ "who": "D", "write": "@bridges/famous", "before": "We tested the shapes" }]
+    ],
+    "6": [
+      [{ "who": "A", "write": "@bridges/end" }],
+      [{ "who": "B", "change": "for example a log across a stream", "to": "for example a log that lies across a stream" }]
+    ]
+  }
+}

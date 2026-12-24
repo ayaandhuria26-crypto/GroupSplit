@@ -1,7 +1,10 @@
+import { closedProjectMessage } from "@/middle/projects/closed";
 import type { ProjectSettings } from "@/middle/projects/settings/buildSettings";
 import { leaveProjectAction, newInviteCodeAction } from "@/middle/projects/settings/actions";
+import type { ProjectStatus } from "@/middle/projects/types";
 import { formatDueDate } from "@/frontend/shared/formatDate";
 import { Notice } from "@/frontend/shared/Notice";
+import { personClass } from "@/frontend/shared/people";
 import { SettingsSection } from "@/frontend/shared/SettingsSection";
 import { SubmitButton } from "@/frontend/shared/SubmitButton";
 import { dangerButton } from "@/frontend/shared/styles";
@@ -11,7 +14,7 @@ import { AskFirst } from "./AskFirst";
 import { DeleteProjectForm } from "./DeleteProjectForm";
 import { DetailsForm } from "./DetailsForm";
 import { PeopleList } from "./PeopleList";
-import { goodbyeEffects } from "./goodbyeEffects";
+import { comingBack, goodbyeEffects } from "./goodbyeEffects";
 
 export function ProjectSettingsPage({
   settings,
@@ -22,8 +25,10 @@ export function ProjectSettingsPage({
   done: string | null;
   error: string | null;
 }) {
-  const { id, people, viewerStartedIt, viewerIsLast } = settings;
+  const { id, status, people, viewerStartedIt, viewerIsLast } = settings;
+  const canEdit = viewerStartedIt && status === "active";
   const viewer = people.find((person) => person.isViewer);
+  const color = personClass(people.findIndex((person) => person.isViewer));
 
   return (
     <ProjectShell id={id} name={settings.name} current="settings">
@@ -35,14 +40,14 @@ export function ProjectSettingsPage({
 
       <div>
         <SettingsSection id="details" title="Details">
-          {viewerStartedIt ? <DetailsForm settings={settings} /> : <Details settings={settings} />}
+          {canEdit ? <DetailsForm settings={settings} color={color} /> : <Details settings={settings} />}
         </SettingsSection>
 
         <SettingsSection id="people" title="People">
           <PeopleList settings={settings} />
         </SettingsSection>
 
-        {viewerStartedIt && (
+        {canEdit && (
           <SettingsSection id="invite-code" title="Invite code">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <p className="display text-3xl tracking-wide">{settings.inviteCode}</p>
@@ -72,7 +77,7 @@ export function ProjectSettingsPage({
           <SettingsSection id="leave" title="Leave">
             <AskFirst label="Leave this project">
               <ul className="grid gap-2">
-                {goodbyeEffects(viewer, "you").map((effect) => (
+                {goodbyeEffects(viewer, "you", status).map((effect) => (
                   <li key={effect}>{effect}</li>
                 ))}
                 {viewerStartedIt && (
@@ -81,7 +86,7 @@ export function ProjectSettingsPage({
                     delete it.
                   </li>
                 )}
-                <li>You can come back later with the invite code.</li>
+                <li>{comingBack("you", status)}</li>
               </ul>
               <form action={leaveProjectAction} className="mt-4">
                 <input type="hidden" name="projectId" value={id} />
@@ -105,9 +110,9 @@ export function ProjectSettingsPage({
   );
 }
 
-// What everyone else sees instead of the form.
+// What everyone sees instead of the form when they can't change these.
 function Details({ settings }: { settings: ProjectSettings }) {
-  const { name, className, dueDate, starterName } = settings;
+  const { name, className, dueDate, status, starterName } = settings;
   return (
     <>
       <dl className="grid gap-4">
@@ -115,13 +120,16 @@ function Details({ settings }: { settings: ProjectSettings }) {
         <Detail label="Class" value={className ?? "Not set"} />
         <Detail label="Due date" value={dueDate ? formatDueDate(dueDate) : "Not set"} />
       </dl>
-      <p className="mt-6 text-muted">
-        {starterName
-          ? `${starterName} started this project, so only they can change these.`
-          : "The person who started this project has left, so these can’t be changed."}
-      </p>
+      <p className="mt-6 text-muted">{whyFixed(status, starterName)}</p>
     </>
   );
+}
+
+function whyFixed(status: ProjectStatus, starterName: string | null): string {
+  if (status !== "active") return closedProjectMessage(status, "details");
+  return starterName
+    ? `${starterName} started this project, so only they can change these.`
+    : "The person who started this project has left, so these can’t be changed.";
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
