@@ -33,6 +33,14 @@ describe("workloadByPerson", () => {
     expect(loads[2]).toEqual({ userId: "gone", name: "Sam", points: 1, percent: 100 });
   });
 
+  it("never gives away more than 100 percent", () => {
+    const percents = (tasks: ReturnType<typeof task>[]) => workloadByPerson(tasks, []).map((load) => load.percent);
+    // Rounded one by one, these would be 17, 17 and 67.
+    expect(percents([task("S", "a"), task("S", "b"), task("L", "c"), task("S", "c")])).toEqual([17, 17, 66]);
+    // And these eight times 13. Equal parts always get equal numbers.
+    expect(percents([..."abcdefgh"].map((id) => task("M", id)))).toEqual(Array(8).fill(12));
+  });
+
   it("handles a project with no tasks", () => {
     expect(workloadByPerson([], members).every((load) => load.percent === 0)).toBe(true);
   });

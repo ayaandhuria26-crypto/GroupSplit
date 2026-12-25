@@ -1,9 +1,11 @@
 import Link from "next/link";
+import type { DemoMode } from "@/middle/demo/password";
+import { DemoButton } from "@/frontend/auth/DemoButton";
 import { GoogleMark } from "@/frontend/auth/GoogleMark";
 import { SiteFooter } from "@/frontend/info/SiteFooter";
 import { GoogleDocsIcon, GoogleSlidesIcon } from "@/frontend/shared/brandIcons";
 import { Logo } from "@/frontend/shared/Logo";
-import { primaryButton } from "@/frontend/shared/styles";
+import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
 import { CountingRules } from "./CountingRules";
 import { CreditDemo } from "./CreditDemo";
 import { SampleReport } from "./SampleReport";
@@ -11,7 +13,7 @@ import "./landing.css";
 
 const container = "mx-auto max-w-6xl px-4 sm:px-8";
 
-export function LandingPage() {
+export function LandingPage({ demo }: { demo: DemoMode }) {
   return (
     <>
       <header className="bg-band text-band-foreground">
@@ -27,14 +29,14 @@ export function LandingPage() {
       </header>
 
       <main>
-        <Opening />
+        <Opening demo={demo} />
         <TryIt />
         <div className={`${container} py-20 sm:py-28`}>
           <CountingRules />
         </div>
         <Limits />
         <Status />
-        <Closing />
+        <Closing demo={demo} />
       </main>
 
       <SiteFooter />
@@ -42,7 +44,13 @@ export function LandingPage() {
   );
 }
 
-function Opening() {
+const DEMO_NOTES: Record<DemoMode, string> = {
+  off: "",
+  password: "The demo is a made-up project, and you need a password for it.",
+  open: "The demo is a made-up project. It opens in a few seconds, and you don’t have to sign in.",
+};
+
+function Opening({ demo }: { demo: DemoMode }) {
   return (
     <section className="bg-band text-band-foreground">
       <div className={`${container} pt-4 lg:pt-6`}>
@@ -54,11 +62,13 @@ function Opening() {
         <div className="grid grid-cols-1 gap-10 pt-6 lg:grid-cols-[5fr_7fr] lg:gap-14 lg:pt-10">
           <div>
             <p className="mb-6 max-w-lg text-lg text-pretty text-band-muted sm:text-xl">
-              GroupSplit follows the Google Docs and Slides your group already writes in, and keeps a record of who
-              wrote what. Tasks and deadlines live right next to it.
+              GroupSplit reads the version history of your group&rsquo;s Google Docs and Slides, and shows who really did
+              what. Your teacher gets one fair report instead of four different stories.
             </p>
-            <SignInButton />
-            <p className="mt-3 text-sm text-band-muted">It only opens the files your group picks.</p>
+            <Ways demo={demo} />
+            <p className="mt-3 max-w-lg text-sm text-band-muted">
+              It only opens the files your group picks. {DEMO_NOTES[demo]}
+            </p>
           </div>
           <div className="-mb-24">
             <SampleReport />
@@ -104,8 +114,8 @@ function Limits() {
             Not all work is typing. GroupSplit only knows the words in the files your group links.
           </p>
           <p className="mt-4 text-lg sm:text-xl">
-            Ideas said out loud, research in a notebook, a poster made by hand: put those on the task board, so
-            they&rsquo;re on the record too.
+            Ideas said out loud, research in a notebook, a poster made by hand: put those on the task board, and add a
+            photo, so they&rsquo;re on the record too.
           </p>
         </section>
         <section aria-labelledby="private-heading">
@@ -115,7 +125,7 @@ function Limits() {
           <ul className="mt-6 grid gap-4 text-lg sm:text-xl">
             <li>The rest of your Drive. It only opens files your group picks.</li>
             <li>Your phone number or where you are. It never asks.</li>
-            <li>Your writing, for anything else. No ads, nothing sold, and no AI reads it.</li>
+            <li>Your writing, for anything else. No ads, nothing sold, and nothing goes to an AI company.</li>
           </ul>
         </section>
       </div>
@@ -130,9 +140,9 @@ function Status() {
         Where it&rsquo;s at
       </h2>
       <div className="mt-10 grid gap-12 text-lg lg:grid-cols-3">
-        <div>
+        <div className="lg:col-span-2">
           <h3 className="display text-2xl">Works today</h3>
-          <ul className="mt-4 grid gap-4">
+          <ul className="mt-4 grid gap-x-12 gap-y-4 sm:grid-cols-2">
             <li>A task board where the whole group agrees on who does how much</li>
             <li>
               Google Docs and Slides, linked and saved as you write
@@ -145,18 +155,16 @@ function Status() {
               A report of who did what, like the essay at the top. Anyone in the group can say if it looks wrong
             </li>
             <li>Turning in the finished project with one link for your teacher</li>
+            <li>A group chat, check-ins, a time to meet, and reminders that never come at night</li>
+            <li>Tasks made from your teacher&rsquo;s rubric, and a small AI that says how big each one is</li>
+            <li>A help chat that answers your questions about the site, with a small AI of its own</li>
+            <li>Photos of what you made by hand, and shared credit when one person typed for everyone</li>
+            <li>A page where teachers see all their groups</li>
             <li>Invite links and codes, so nobody has to share a phone number</li>
           </ul>
         </div>
         <div>
-          <h3 className="display text-2xl">Being built</h3>
-          <ul className="mt-4 grid gap-4 text-muted">
-            <li>Group chat and check-ins</li>
-            <li>A page where teachers see all their groups</li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="display text-2xl">Then the experiment</h3>
+          <h3 className="display text-2xl">Next, the experiment</h3>
           <p className="mt-4 text-muted">
             GroupSplit will run on group projects where the real split is already known, to see how close it gets.
           </p>
@@ -166,14 +174,14 @@ function Status() {
   );
 }
 
-function Closing() {
+function Closing({ demo }: { demo: DemoMode }) {
   return (
     <section aria-labelledby="start-heading" className="closing-band bg-band text-band-foreground">
       <div className={`${container} py-20 sm:py-28`}>
         <h2 id="start-heading" className="display mb-10 max-w-4xl text-5xl sm:text-7xl">
           Use it for your next group project.
         </h2>
-        <SignInButton />
+        <Ways demo={demo} />
         <p className="mt-3 max-w-md text-band-muted">
           It&rsquo;s a research prototype, so for now it&rsquo;s only open to test accounts and volunteers.
         </p>
@@ -182,11 +190,22 @@ function Closing() {
   );
 }
 
-function SignInButton() {
+// Into the site: with an own group, or into the demo to look around. When
+// everybody can open the demo, it comes first.
+function Ways({ demo }: { demo: DemoMode }) {
+  const large = "min-h-14 px-6 text-lg";
   return (
-    <Link href="/signin" className={`${primaryButton} min-h-14 px-6 text-lg`}>
-      <GoogleMark />
-      Sign in with Google
-    </Link>
+    <div className="flex flex-wrap items-start gap-3">
+      {demo === "open" && <DemoButton className={`${primaryButton} ${large}`}>Try the demo</DemoButton>}
+      <Link href="/signin" className={`${demo === "open" ? secondaryButton : primaryButton} ${large}`}>
+        <GoogleMark />
+        Sign in with Google
+      </Link>
+      {demo === "password" && (
+        <Link href="/signin/demo" className={`${secondaryButton} ${large}`}>
+          Try the demo
+        </Link>
+      )}
+    </div>
   );
 }

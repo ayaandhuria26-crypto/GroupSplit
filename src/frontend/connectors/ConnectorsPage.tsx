@@ -13,14 +13,14 @@ const NOTICES: Record<string, { tone: "error" | "success" | "info"; text: string
   disconnected: { tone: "info", text: "Google Drive is disconnected. GroupSplit can no longer open your files." },
   demo: { tone: "info", text: "Nothing was connected." },
   denied: { tone: "info", text: "Google Drive wasn’t connected. You can try again whenever you’re ready." },
-  bad_state: { tone: "error", text: "That try took too long or got mixed up with another one. Please connect again." },
+  bad_state: { tone: "error", text: "That try took too long or got mixed up with another one. Try connecting again." },
   missing_scope: {
     tone: "error",
-    text: "Google didn’t give file access. On Google’s screen, keep the box for “files you use with this app” ticked.",
+    text: "Google didn’t give file access. On Google’s screen, leave the box for “files you use with this app” checked.",
   },
-  too_broad: { tone: "error", text: "Google gave more access than GroupSplit asks for, so we refused it. Please try again." },
-  exchange_failed: { tone: "error", text: "We couldn’t finish connecting to Google. Please try again." },
-  unavailable: { tone: "error", text: "Connecting to Google isn’t possible right now. Please try again later." },
+  too_broad: { tone: "error", text: "Google gave more access than GroupSplit asks for, so we refused it. Try again." },
+  exchange_failed: { tone: "error", text: "We couldn’t finish connecting to Google. Try again." },
+  unavailable: { tone: "error", text: "Connecting to Google isn’t possible right now. Try again later." },
 };
 
 export function ConnectorsPage({
@@ -87,16 +87,20 @@ export function ConnectorsPage({
         {drive.connected && (
           <>
             {drive.health !== "ok" && <p className="mt-5">{reconnectAdvice(drive.health, files)}</p>}
-            <details className="mt-5 text-sm">
-              <summary className="w-fit py-1.5 font-semibold text-muted hover:text-foreground">
-                Why does the connection run out?
-              </summary>
-              <p className="mt-1">
-                GroupSplit is still being tested, and Google ends every connection to an app in testing after 7 days.
-                Reconnecting takes a few seconds, and your files stay linked.
-              </p>
-            </details>
-            <Disconnect files={files} action={disconnectAction} />
+            <div className="mt-5">
+              {drive.end && (
+                <details className="text-sm">
+                  <summary className="w-fit py-1.5 font-semibold text-muted hover:text-foreground">
+                    Why does the connection run out?
+                  </summary>
+                  <p className="mt-1">
+                    GroupSplit is still being tested, and Google ends every connection to an app in testing after 7
+                    days. Reconnecting takes a few seconds, and your files stay linked.
+                  </p>
+                </details>
+              )}
+              <Disconnect files={files} action={disconnectAction} />
+            </div>
           </>
         )}
       </section>
@@ -126,6 +130,14 @@ export function ConnectorsPage({
 function ConnectionStatus({ drive }: { drive: DriveView }) {
   if (!drive.connected) {
     return <p className="mt-1 text-muted">Not connected. You need it to link Google Docs and Slides.</p>;
+  }
+  if (!drive.end) {
+    return (
+      <p className="mt-1 flex items-start gap-1.5 font-semibold text-good">
+        <CheckIcon className="mt-1 h-4 w-4" />
+        Connected since {formatDay(drive.connectedAt)}
+      </p>
+    );
   }
   const expired = drive.health === "expired";
   return (

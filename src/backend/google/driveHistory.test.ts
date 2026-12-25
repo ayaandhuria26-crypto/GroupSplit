@@ -33,13 +33,34 @@ describe("readFileText", () => {
     expect(url.searchParams.get("includeTabsContent")).toBe("true");
   });
 
-  it("asks Drive for the plain text of Slides", async () => {
-    const google = answerWith(200, "Slide 1\r\nNotes");
-    expect(await readFileText("token-1", "deck", SLIDES)).toBe("Slide 1\r\nNotes");
+  it("reads Slides one by one", async () => {
+    const slide = (content: string) => ({ pageElements: [{ shape: { text: { textElements: [{ textRun: { content } }] } } }] });
+    const google = answerWith(200, { slides: [slide("Trees\n"), slide("Roofs\n")] });
+    expect(await readFileText("token-1", "deck/1", SLIDES)).toBe("Trees\n\f\nRoofs");
 
     const url = askedAddress(google);
+    expect(url.origin + url.pathname).toBe("https://slides.googleapis.com/v1/presentations/deck%2F1");
+  });
+
+  it.each([
+    { errors: [{ reason: "accessNotConfigured" }] },
+    { status: "PERMISSION_DENIED", details: [{ "@type": "Help" }, { reason: "SERVICE_DISABLED" }] },
+  ])("asks Drive for the text of Slides while the Slides API is switched off", async (error) => {
+    const google = vi.fn<typeof fetch>(async (address) =>
+      String(address).startsWith("https://slides.") ? Response.json({ error }, { status: 403 }) : new Response("Trees\r\nRoofs"),
+    );
+    vi.stubGlobal("fetch", google);
+    expect(await readFileText("token-1", "deck", SLIDES)).toBe("Trees\r\nRoofs");
+
+    const url = new URL(String(google.mock.calls[1][0]));
     expect(url.origin + url.pathname).toBe("https://www.googleapis.com/drive/v3/files/deck/export");
     expect(url.searchParams.get("mimeType")).toBe("text/plain");
+  });
+
+  it("doesn’t switch to Drive’s text when Google only has a problem right now", async () => {
+    const google = answerWith(503, { error: { status: "UNAVAILABLE" } });
+    await expect(readFileText("token-1", "deck", SLIDES)).rejects.toMatchObject({ status: 503 });
+    expect(google).toHaveBeenCalledTimes(1);
   });
 
   it("passes on what Google said when it refuses", async () => {

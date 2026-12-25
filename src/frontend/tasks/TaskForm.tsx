@@ -6,13 +6,13 @@ import { useFormStatus } from "react-dom";
 import type { TaskFormState } from "@/middle/tasks/actions";
 import { canChangeSize } from "@/middle/tasks/permissions";
 import type { BoardFilter, JoinedMember, Task } from "@/middle/tasks/types";
+import { isTaskSize } from "@/middle/tasks/validation";
 import { CheckIcon } from "@/frontend/shared/icons";
 import { Notice } from "@/frontend/shared/Notice";
 import { fieldError, fieldLabel, primaryButton, secondaryButton, textInput, textLink } from "@/frontend/shared/styles";
-import { SIZE_LABELS } from "./labels";
+import { NameAndSize } from "./NameAndSize";
 
 const INITIAL_STATE: TaskFormState = {};
-const SIZES = ["S", "M", "L"] as const;
 
 export function TaskForm({
   action,
@@ -45,6 +45,8 @@ export function TaskForm({
     ownerId: task?.ownerId ?? "",
     dueDate: task?.dueDate ?? "",
   };
+  // "Add and start another" fills these two in again, which is easy to miss.
+  const kept = state.added ? [values.ownerId && "the person", values.dueDate && "the date"].filter(Boolean) : [];
   // Without this choice, saving would take a finished task away from someone who left.
   const ownerLeft = task?.ownerId && !members.some((member) => member.userId === task.ownerId);
 
@@ -55,7 +57,10 @@ export function TaskForm({
         {state.added && (
           <p key={state.round} className="mt-6 flex items-start gap-3 rounded-lg bg-good/10 px-4 py-3 font-medium text-good">
             <CheckIcon className="mt-0.5 h-5 w-5" />
-            <span className="min-w-0 break-words">{state.added} is added. What&rsquo;s the next task?</span>
+            <span className="min-w-0 break-words">
+              {state.added} is added. What&rsquo;s the next task?
+              {kept.length > 0 && ` Check ${kept.join(" and ")}: still the same as before.`}
+            </span>
           </p>
         )}
       </div>
@@ -68,66 +73,13 @@ export function TaskForm({
 
         {state.error && <Notice tone="error">{state.error}</Notice>}
 
-        <div>
-          <label htmlFor="title" className={fieldLabel}>
-            Task
-          </label>
-          <input
-            id="title"
-            name="title"
-            type="text"
-            required
-            maxLength={200}
-            autoComplete="off"
-            autoFocus={!task}
-            defaultValue={values.title}
-            aria-invalid={errors.title ? true : undefined}
-            aria-describedby={errors.title ? "title-error" : undefined}
-            placeholder="Research sources for the intro"
-            className={`mt-2 ${textInput}`}
-          />
-          {errors.title && (
-            <p id="title-error" className={fieldError}>
-              {errors.title}
-            </p>
-          )}
-        </div>
-
-        {task && !canChangeSize(task) ? (
-          <div>
-            <p className={fieldLabel}>Size</p>
-            <input type="hidden" name="size" value={task.size} />
-            <p className="mt-1">
-              {SIZE_LABELS[task.size].name}, {SIZE_LABELS[task.size].points}.{" "}
-              <span className="text-muted">Your teacher set this, so it can&rsquo;t be changed here.</span>
-            </p>
-          </div>
-        ) : (
-          <fieldset aria-invalid={errors.size ? true : undefined} aria-describedby={errors.size ? "size-error" : undefined}>
-            <legend className={fieldLabel}>Size</legend>
-            <p className="mt-1 text-sm text-muted">The whole group has to agree to it.</p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {SIZES.map((size) => (
-                <label
-                  key={size}
-                  className="size-card flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-input px-2 py-3 has-checked:border-foreground has-checked:bg-highlight has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:flex-row sm:gap-4 sm:px-4"
-                >
-                  <input type="radio" name="size" value={size} defaultChecked={values.size === size} className="sr-only" />
-                  <span className="display text-2xl sm:w-6">{size}</span>
-                  <span className="text-center text-sm sm:text-left">
-                    <span className="block font-semibold">{SIZE_LABELS[size].name}</span>
-                    <span className="block text-muted">{SIZE_LABELS[size].points}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            {errors.size && (
-              <p id="size-error" className={fieldError}>
-                {errors.size}
-              </p>
-            )}
-          </fieldset>
-        )}
+        <NameAndSize
+          title={values.title}
+          size={isTaskSize(values.size) ? values.size : "M"}
+          isNew={!task}
+          isSizeFixed={task !== null && !canChangeSize(task)}
+          errors={errors}
+        />
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-4">
           <div>
@@ -207,7 +159,11 @@ export function TaskForm({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <SaveButtons isNew={!task} />
-          <Link href={backHref} className={`${textLink} flex min-h-11 items-center justify-center sm:px-3`}>
+          <Link
+            href={backHref}
+            transitionTypes={["back"]}
+            className={`${textLink} flex min-h-11 items-center justify-center sm:px-3`}
+          >
             {state.added ? "Back to the board" : "Cancel"}
           </Link>
         </div>

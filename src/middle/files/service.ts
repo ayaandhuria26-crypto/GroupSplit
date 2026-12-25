@@ -10,10 +10,18 @@ import {
 import type { ProjectStatus } from "@/backend/projects/queries";
 import { createSupabaseAdminClient } from "@/backend/supabase/admin";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
+import { findTaskProject } from "@/backend/tasks/queries";
+import { listTogetherTags } from "@/backend/together/queries";
+import { listUploads } from "@/backend/uploads/queries";
 import { requireUser } from "@/middle/auth/session";
 import { isDemoFileId } from "@/middle/demo/fileIds";
 import { loadDriveView, type DriveView } from "@/middle/google/driveConnection";
+import { schoolDay } from "@/middle/projects/schoolDay";
 import { isUuid } from "@/middle/projects/validation";
+import { shortNames } from "@/middle/tasks/names";
+import { tagViews, type TagView } from "@/middle/together/view";
+import { uploadsPath } from "@/middle/uploads/open";
+import { uploadViews, type UploadView } from "@/middle/uploads/view";
 import { canUnlink, fileKind, fileKindLabel, linkedFileUrl, type FileKind } from "./rules";
 import { fileStatus, gapText, type FileStatus, type Linker } from "./tracking";
 
@@ -41,6 +49,11 @@ export type FilesPageData = {
   drive: DriveView;
   connectHref: string;
   files: LinkedFileView[];
+  uploads: UploadView[];
+  tags: TagView[];
+  // The others, for saying who worked together.
+  teammates: { userId: string; name: string }[];
+  today: string;
 };
 
 export function filesPath(projectId: string): string {
@@ -62,12 +75,16 @@ export async function loadFilesPage(projectId: string): Promise<FilesPageData | 
   const access = await findProjectAccess(supabase, projectId, user.id);
   if (!access?.isMember) return null;
 
-  const [links, tracking, withHistory, drive] = await Promise.all([
+  const [links, tracking, withHistory, drive, uploads, tags, project] = await Promise.all([
     listLinkedFiles(supabase, projectId),
     listFileTracking(supabase, projectId),
     filesWithHistory(projectId),
     loadDriveView(user.id),
+    listUploads(supabase, projectId),
+    listTogetherTags(supabase, projectId),
+    findTaskProject(supabase, projectId),
   ]);
+  const members = project?.members ?? [];
 
   const isOpen = access.status === "active";
   const files = links.map((file): LinkedFileView => {
@@ -111,6 +128,10 @@ export async function loadFilesPage(projectId: string): Promise<FilesPageData | 
     drive,
     connectHref: connectDriveHref(projectId),
     files: [...files.filter(needsSomeone), ...files.filter((file) => !needsSomeone(file))],
+    uploads: uploadViews(uploads, members, user.id, uploadsPath(projectId)),
+    tags: tagViews(tags, files, members, user.id),
+    teammates: shortNames(members, user.id).filter(({ userId }) => userId !== user.id),
+    today: schoolDay(new Date()),
   };
 }
 

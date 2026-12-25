@@ -17,9 +17,9 @@ describe("flagView", () => {
     );
   });
 
-  it("gives moments in school time", () => {
+  it("gives the day in school time, and never the time of day", () => {
     expect(text({ member: "maya", type: "last_day", evidence: { first: "2027-01-15T01:10:00.000Z" } })).toBe(
-      "The first edit or finished task was on Jan 14, 8:10 PM.",
+      "The first edit or finished task was on Jan 14.",
     );
   });
 

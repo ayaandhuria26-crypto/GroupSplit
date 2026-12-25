@@ -7,8 +7,17 @@ import { createHash, timingSafeEqual } from "node:crypto";
 // Anything shorter could be guessed, so it counts as not set.
 const SHORTEST = 12;
 
+export type DemoMode = "off" | "password" | "open";
+
+// With DEMO_OPEN=yes nobody has to type the password, for example while
+// hackathon judges look at the site.
+export function demoMode(): DemoMode {
+  if (demoPassword() === null) return "off";
+  return process.env.DEMO_OPEN?.trim().toLowerCase() === "yes" ? "open" : "password";
+}
+
 export function isDemoOn(): boolean {
-  return demoPassword() !== null;
+  return demoMode() !== "off";
 }
 
 // Takes the same time for every wrong password, so the time says nothing about

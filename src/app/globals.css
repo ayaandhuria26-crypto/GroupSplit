@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./transitions.css";
+@import "./motion.css";
 
 :root {
   color-scheme: light dark;

@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 type Row = { name: string; cells: readonly ReactNode[] };
 
 // A table on wide screens. On a phone each row becomes a small block of its own,
-// because the columns don't fit there. With shortCells, a row's answers stand
-// next to each other in that block.
+// because the columns don't fit there. With shortCells they do fit.
 export function FactTable({
   caption,
   columns: [nameColumn, ...columns],
@@ -16,20 +15,20 @@ export function FactTable({
   rows: readonly Row[];
   shortCells?: boolean;
 }) {
-  // Two columns of text need more of the width than one, or than a yes or no.
-  const nameWidth = columns.length > 1 && !shortCells ? "w-[26%]" : "w-[36%]";
+  const nameWidth = shortCells ? "w-1/2" : columns.length > 1 ? "w-[26%]" : "w-[36%]";
+  const space = "pr-3 last:pr-0 sm:pr-5";
 
   return (
     <>
-      <table className="hidden w-full border-b border-border text-left sm:table">
+      <table className={`w-full border-b border-border text-left ${shortCells ? "" : "hidden sm:table"}`}>
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b-2 border-foreground align-bottom">
-            <th scope="col" className={`${nameWidth} py-3 pr-5 font-bold`}>
+            <th scope="col" className={`${nameWidth} ${space} py-3 font-bold`}>
               {nameColumn}
             </th>
             {columns.map((column) => (
-              <th key={column} scope="col" className="py-3 pr-5 font-bold last:pr-0">
+              <th key={column} scope="col" className={`${space} py-3 font-bold`}>
                 {column}
               </th>
             ))}
@@ -38,11 +37,11 @@ export function FactTable({
         <tbody className="divide-y divide-border">
           {rows.map(({ name, cells }) => (
             <tr key={name} className="align-top">
-              <th scope="row" className="py-3.5 pr-5 font-bold">
+              <th scope="row" className={`${space} py-3 font-bold sm:py-3.5`}>
                 {name}
               </th>
               {cells.map((cell, index) => (
-                <td key={columns[index]} className="py-3.5 pr-5 last:pr-0">
+                <td key={columns[index]} className={`${space} py-3 sm:py-3.5`}>
                   {cell}
                 </td>
               ))}
@@ -51,25 +50,27 @@ export function FactTable({
         </tbody>
       </table>
 
-      <ul aria-label={caption} className="divide-y divide-border border-y border-border sm:hidden">
-        {rows.map(({ name, cells }) => (
-          <li key={name} className="py-4">
-            <p className="font-bold">{name}</p>
-            {columns.length === 1 ? (
-              <div className="mt-1">{cells[0]}</div>
-            ) : (
-              <dl className={`mt-1.5 grid gap-x-4 gap-y-3 ${shortCells ? "grid-cols-3" : "grid-cols-1"}`}>
-                {cells.map((cell, index) => (
-                  <div key={columns[index]}>
-                    <dt className={`text-muted ${shortCells ? "text-sm" : ""}`}>{columns[index]}</dt>
-                    <dd>{cell}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </li>
-        ))}
-      </ul>
+      {!shortCells && (
+        <ul aria-label={caption} className="divide-y divide-border border-y border-border sm:hidden">
+          {rows.map(({ name, cells }) => (
+            <li key={name} className="py-4">
+              <p className="font-bold">{name}</p>
+              {columns.length === 1 ? (
+                <div className="mt-1">{cells[0]}</div>
+              ) : (
+                <dl className="mt-1.5 grid grid-cols-1 gap-3">
+                  {cells.map((cell, index) => (
+                    <div key={columns[index]}>
+                      <dt className="text-muted">{columns[index]}</dt>
+                      <dd>{cell}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

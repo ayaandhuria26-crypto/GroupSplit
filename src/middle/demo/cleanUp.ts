@@ -5,8 +5,10 @@ import { listDemoProjects } from "@/backend/demo/project";
 import { listProjectFileIds } from "@/backend/projects/settings";
 import { removeStoredFile } from "@/backend/storage/files";
 import { firstAddressOf } from "./addresses";
+import { PEOPLE } from "./story";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 // Ten demos. The job runs every two minutes, so a longer list is soon done.
 const ACCOUNTS_AT_ONCE = 40;
@@ -16,6 +18,14 @@ export async function removeOldDemos(now: Date): Promise<void> {
   const dayAgo = new Date(now.getTime() - DAY_MS);
   await removeDemos(await listOldDemoAccounts(dayAgo, ACCOUNTS_AT_ONCE));
   await forgetAddressesBefore(firstAddressOf(dayAgo));
+}
+
+// Makes room for a new demo a little early. False when even the oldest one was
+// opened in the last two hours, because somebody may still be looking at it.
+export async function removeOldestDemo(now: Date): Promise<boolean> {
+  const oldest = await listOldDemoAccounts(new Date(now.getTime() - 2 * HOUR_MS), PEOPLE.length);
+  await removeDemos(oldest);
+  return oldest.length > 0;
 }
 
 // Removes demo accounts and every project they started. Something that can't be

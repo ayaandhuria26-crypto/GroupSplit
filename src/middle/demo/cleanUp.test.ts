@@ -6,7 +6,7 @@ import { listProjectFileIds } from "@/backend/projects/settings";
 import { removeStoredFile } from "@/backend/storage/files";
 import { PEOPLE } from "./story";
 import { newAddresses } from "./addresses";
-import { removeOldDemos } from "./cleanUp";
+import { removeOldDemos, removeOldestDemo } from "./cleanUp";
 
 vi.mock("@/backend/account/deletion");
 vi.mock("@/backend/demo/accounts");
@@ -59,5 +59,20 @@ describe("removeOldDemos", () => {
 
     expect(madeAt("2027-01-13T23:59:59Z").every((address) => address < limit)).toBe(true);
     expect(madeAt("2027-01-15T11:59:00Z").every((address) => address > limit)).toBe(true);
+  });
+});
+
+describe("removeOldestDemo", () => {
+  it("makes room by removing one demo that is older than two hours", async () => {
+    expect(await removeOldestDemo(now)).toBe(true);
+    expect(listOldDemoAccounts).toHaveBeenCalledWith(new Date("2027-01-15T10:00:00Z"), 4);
+    expect(deletion.deleteProjects).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves demos alone that somebody may still be looking at", async () => {
+    vi.mocked(listOldDemoAccounts).mockResolvedValue([]);
+    vi.mocked(listDemoProjects).mockResolvedValue([]);
+    expect(await removeOldestDemo(now)).toBe(false);
+    expect(deletion.deleteAuthUser).not.toHaveBeenCalled();
   });
 });

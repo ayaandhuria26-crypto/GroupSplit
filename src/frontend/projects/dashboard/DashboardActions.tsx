@@ -5,11 +5,11 @@ import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
 export function DashboardActions() {
   return (
     <>
-      <Link href="/projects/new" className={primaryButton}>
+      <Link href="/projects/new" transitionTypes={["forward"]} className={primaryButton}>
         <PlusIcon />
         New project
       </Link>
-      <Link href="/join" className={secondaryButton}>
+      <Link href="/join" transitionTypes={["forward"]} className={secondaryButton}>
         Join with a code
       </Link>
     </>

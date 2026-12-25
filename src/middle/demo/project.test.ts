@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DemoProject } from "@/backend/demo/project";
 import type { ReportRows } from "@/backend/report/rows";
 import { scoreProject } from "@/backend/scoring/engine";
+import { bestHours, openHours } from "@/middle/meetings/hours";
 import { schoolDay } from "@/middle/projects/schoolDay";
 import { buildReport } from "@/middle/report/buildReport";
 import { groupPercents, numbersChanged } from "@/middle/report/input/confirmations";
@@ -33,6 +34,8 @@ function reportRows(demo: DemoProject): ReportRows {
     checkins: demo.checkins,
     comments: demo.comments,
     nudges: [],
+    // Only what both people confirmed counts, and the visitor hasn't yet.
+    together: [],
   };
 }
 
@@ -103,7 +106,9 @@ describe("the report of the made-up project", () => {
     for (const [ratee_id, points] of Object.entries({ hannah: 34, mateo: 33, owen: 33 })) {
       demo.ratings.push({ rater_id: VISITOR, ratee_id, points, created_at: now.toISOString() });
     }
-    const report = await reportOf(demo);
+    const rows = { ...reportRows(demo), together: demo.together };
+    const record = projectRecord(rows, now);
+    const report = buildReport(rows, record, await scoreProject(record), now);
 
     expect(report.raters).toBe(4);
     expect(report.withRatings?.deductions).toEqual({ owen: expect.any(Number) });
@@ -122,6 +127,17 @@ describe("demoProject", () => {
 
     const isLate = (task: (typeof tasks)[number]) => task.completed_at && schoolDay(new Date(task.completed_at)) > task.due_date;
     expect(titles(tasks.filter(isLate))).toEqual([titleOf("tree")]);
+  });
+
+  it("has an hour that suits all three others, and none of them is over", () => {
+    const { meeting, meetingAnswers } = demoProject(ids, now);
+    const question = { firstDay: meeting.first_day, days: meeting.days, firstHour: meeting.first_hour, lastHour: meeting.last_hour };
+    const answers = meetingAnswers.map(({ user_id, free }) => ({ userId: user_id, free }));
+    const best = bestHours({ ...question, id: "m", topic: "", createdBy: null, picked: null, answers }, PEOPLE, now);
+    expect(best[0].free).toHaveLength(3);
+    expect(answers.map(({ userId }) => userId)).not.toContain(VISITOR);
+    const possible = openHours({ ...question, topic: "" }, now);
+    for (const { free } of answers) expect(possible).toEqual(expect.arrayContaining(free));
   });
 
   it("has a rating of 100 points from everyone but the visitor", () => {

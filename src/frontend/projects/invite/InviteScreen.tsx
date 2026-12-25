@@ -15,6 +15,7 @@ export function InviteScreen({ project }: { project: Pick<ProjectHome, "id" | "n
       <header className="flex min-h-16 items-center">
         <Link
           href={`/projects/${project.id}`}
+          transitionTypes={["back"]}
           className="inline-flex min-h-11 items-center gap-2 rounded-md font-semibold hover:underline"
         >
           <ArrowLeftIcon />

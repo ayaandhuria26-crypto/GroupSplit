@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { TurnedInProject } from "@/middle/submission/page";
 import { CopyButton } from "@/frontend/projects/CopyButton";
 import { ShareButton } from "@/frontend/projects/invite/ShareButton";
@@ -71,39 +72,57 @@ export function TurnedIn({ data }: { data: TurnedInProject & { projectId: string
   );
 }
 
+// Right after turning in, this box is a folder: the files slide into it and it
+// closes (transitions.css). After that the box covers them.
 function TeacherLink({ data }: { data: TurnedInProject & { projectName: string } }) {
   const { teacherLink, teacherPath, teacherEmail, projectName } = data;
+  const sheets = data.files.slice(0, 4);
 
   return (
-    <section aria-labelledby="link-heading" className="rounded-xl bg-highlight p-5 sm:p-6">
-      <h3 id="link-heading" className={sectionHeading}>
-        Send this link to your teacher
-      </h3>
-      <p className="mt-2">It opens the report and the files, without an account. Nothing on it can be changed.</p>
-      <p className="mt-4 font-semibold break-all select-all">{teacherLink}</p>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <CopyButton value={teacherLink} label="Copy link" main />
-        <ShareButton link={teacherLink} text={`Our group project “${projectName}”`} />
-        <a
-          href={teacherPath}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${textLink} inline-flex min-h-11 items-center sm:ml-3`}
-        >
-          See what they get
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+    <section aria-labelledby="link-heading" className="relative isolate">
+      <div aria-hidden="true" className="absolute inset-x-5 top-1 -z-1 print:hidden">
+        {sheets.map(({ id, title }, index) => (
+          <p
+            key={id}
+            // The one on top goes first.
+            style={{ "--turn": sheets.length - 1 - index } as CSSProperties}
+            className="goes-in absolute inset-x-0 h-14 truncate rounded-md border border-ink/15 bg-white px-3 pt-2 text-sm font-semibold text-ink"
+          >
+            {title}
+          </p>
+        ))}
       </div>
-      <p className="mt-4 break-words">
-        {teacherEmail ? (
-          <>
-            Whoever signs in as <strong>{teacherEmail}</strong> also sees each person&rsquo;s numbers and days. Is that
-            address wrong? Take the project back and turn it in again.
-          </>
-        ) : (
-          "You didn’t give your teacher’s address, so the link doesn’t show each person’s numbers and days."
-        )}
-      </p>
+
+      <div className="closes rounded-xl bg-highlight p-5 sm:p-6">
+        <h3 id="link-heading" className={sectionHeading}>
+          Send this link to your teacher
+        </h3>
+        <p className="mt-2">It opens the report and the files, without an account. Nothing on it can be changed.</p>
+        <p className="mt-4 font-semibold break-all select-all">{teacherLink}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <CopyButton value={teacherLink} label="Copy link" main />
+          <ShareButton link={teacherLink} text={`Our group project “${projectName}”`} />
+          <a
+            href={teacherPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${textLink} inline-flex min-h-11 items-center sm:ml-3`}
+          >
+            See what they get
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </div>
+        <p className="mt-4 break-words">
+          {teacherEmail ? (
+            <>
+              Whoever signs in as <strong>{teacherEmail}</strong> also sees each person&rsquo;s numbers and days. Is that
+              address wrong? Take the project back and turn it in again.
+            </>
+          ) : (
+            "You didn’t give your teacher’s address, so the link doesn’t show each person’s numbers and days."
+          )}
+        </p>
+      </div>
     </section>
   );
 }

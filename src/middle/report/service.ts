@@ -19,8 +19,8 @@ export async function currentReport(projectId: string): Promise<StoredReport> {
   // The same data, code and day give the same report, so it can be reused. The
   // fingerprint is taken first: if something changes right after, the next
   // visitor gets a new report.
-  const fingerprint = [await loadFingerprint(projectId), version, schoolDay(now)].join(" ");
-  const saved = await loadSavedReport(projectId);
+  const [data, saved] = await Promise.all([loadFingerprint(projectId), loadSavedReport(projectId)]);
+  const fingerprint = [data, version, schoolDay(now)].join(" ");
   if (saved?.fingerprint === fingerprint) return saved.report;
 
   const report = await makeReport(projectId, now);

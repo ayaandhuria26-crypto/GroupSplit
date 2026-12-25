@@ -17,6 +17,36 @@ const list = "grid list-disc gap-2 pl-5 marker:text-muted";
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
   {
+    id: "begin",
+    title: "Getting started",
+    questions: [
+      {
+        id: "start",
+        title: "How do we start?",
+        words: "begin first steps new project create set up how it works",
+        answer: (
+          <ol className="grid list-decimal gap-2 pl-5 marker:font-bold">
+            <li>
+              Press <strong>New project</strong>, and give it a name and a due date.
+            </li>
+            <li>Send your group the invite link, or let them scan the QR code.</li>
+            <li>Put the work on the task board, and agree on who does what.</li>
+            <li>Link your Google Doc or Slides before anybody writes in it.</li>
+            <li>Work like you always do. At the end, turn everything in with one link for your teacher.</li>
+          </ol>
+        ),
+      },
+      {
+        id: "free",
+        title: "What does it cost, and who makes it?",
+        words: "free price pay money subscription ads student research",
+        answer: (
+          <p>Nothing. GroupSplit is a student research project. It has no ads and no paid version, and it doesn&rsquo;t sell data.</p>
+        ),
+      },
+    ],
+  },
+  {
     id: "google",
     title: "Signing in and Google Drive",
     questions: [
@@ -47,12 +77,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       },
       {
         id: "reconnect",
-        title: "Why do I have to reconnect Google Drive every week?",
+        title: "Why do I have to reconnect Google Drive?",
         words: "expired runs out 7 days connection again reminder",
         answer: (
           <>
             <p>
-              You did nothing wrong. While GroupSplit is still a test app, Google ends every connection to it after 7 days.
+              You did nothing wrong. While an app is still being tested, Google ends every connection to it after 7 days.
+              The Connectors page says how long yours works.
             </p>
             <DriveWeek />
             <p>
@@ -119,11 +150,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       },
       {
         id: "which-files",
-        title: "Which files can I link?",
-        words: "word docx powerpoint pdf sheets excel type view only edit access",
+        title: "How do I link a file, and which ones work?",
+        words: "word docx powerpoint pdf sheets excel type view only edit access choose pick",
         answer: (
           <>
             <p>
+              Open <strong>Files</strong> in your project and press <strong>Link a Google file</strong>. It works with
               Google Docs and Google Slides that you can edit. &ldquo;View only&rdquo; isn&rsquo;t enough, because Google
               only shows a file&rsquo;s history to people who can edit it.
             </p>
@@ -268,12 +300,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       },
       {
         id: "moved",
-        title: "I moved a paragraph. Does it count as mine?",
-        words: "cut paste copy reorder rearrange put back undo restore",
+        title: "I moved a paragraph or a slide. Does it count as mine?",
+        words: "slides deck order cut paste copy reorder rearrange put back undo restore",
         answer: (
           <p>
             No. Words that move stay with the person who wrote them. The same goes for text that is deleted and then put
-            back. It takes at least 6 words in a row to work, so moving just a few words can still fool it.
+            back. It takes at least 6 words in a row to work, so moving just a few words can still fool it. In Slides you can
+            move whole slides around, and every word on them stays with its writer.
           </p>
         ),
       },
@@ -285,6 +318,30 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
           <p>
             That&rsquo;s fine. GroupSplit looks at the file about every 2 minutes. If two of you changed it between two
             looks, it can&rsquo;t tell who typed which word, so the new words are split evenly between you.
+          </p>
+        ),
+      },
+      {
+        id: "one-typed",
+        title: "One of us typed for the whole group",
+        words: "worked together same computer dictated shared credit screen share call pair helped tag confirm",
+        answer: (
+          <p>
+            Open <strong>Files</strong> and choose <strong>We worked on something together</strong>. Say which file, which
+            day and who was there. Once they confirm it, all of you share the credit for what you wrote in that file that
+            day.
+          </p>
+        ),
+      },
+      {
+        id: "by-hand",
+        title: "We made something by hand",
+        words: "poster model paper photo picture upload pdf video drawing build notebook work outside google",
+        answer: (
+          <p>
+            Take a photo and add it under <strong>Files</strong>, <strong>Work outside Google</strong>, and say what you did.
+            Your group sees it, and your teacher gets it with the report. A photo doesn&rsquo;t change anyone&rsquo;s
+            percent, so make a task for the work too. A finished task that everyone agreed to does count.
           </p>
         ),
       },
@@ -378,12 +435,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
                 <strong>Days active, 10.</strong> On how many days you worked in a linked file, not how long.
               </li>
               <li>
-                <strong>Staying in touch, 5.</strong> Check-ins and comments on tasks. Those aren&rsquo;t built yet.
+                <strong>Staying in touch, 5.</strong> Check-ins, answers to reminders and comments on tasks. The group&rsquo;s
+                chat doesn&rsquo;t count.
               </li>
             </ul>
             <p>
               When there&rsquo;s nothing to go on for one of them, it&rsquo;s left out and the others count more. These
-              numbers are a starting point that the research will test.
+              numbers are a starting point that the research will test. In a teacher&rsquo;s class, the teacher can choose
+              other ones.
             </p>
           </>
         ),
@@ -459,19 +518,54 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ),
       },
       {
+        id: "class-code",
+        title: "Our teacher gave us a class code",
+        words: "join class code teacher period add project settings leave class",
+        answer: (
+          <>
+            <p>
+              Whoever started the project opens <strong>Settings</strong>, then <strong>Class</strong>, and types it in. Then
+              your teacher can open your project&rsquo;s report while you work, not only at the end. They also see how many
+              tasks are done, the photos and files you added, and the days off you wrote down.
+            </p>
+            <p>They can&rsquo;t read your chat or your check-ins. Everyone in the group sees that the project is in a class.</p>
+          </>
+        ),
+      },
+      {
+        id: "teachers",
+        title: "I’m a teacher. How do I see all my groups?",
+        words: "teacher class overview all groups dashboard students weights deduction confirm",
+        answer: (
+          <>
+            <p>
+              Sign in, press your initials at the top right and choose <strong>Classes</strong>. Make a class and give your
+              students its code. Every group that types it in shows up there.
+            </p>
+            <p>
+              You choose what counts the most, confirm days off, and decide whether to use a suggested deduction. GroupSplit
+              never changes a grade by itself.
+            </p>
+          </>
+        ),
+      },
+      {
         id: "teacher-sees",
         title: "What does my teacher see?",
         words: "teacher link email sign in details account view",
         answer: (
           <>
             <p>
-              Nothing, until your group turns the project in. Then your teacher&rsquo;s link shows the files, everyone&rsquo;s
-              share, who wrote which words and your comments. Anyone who has the link can open it, so only give it to your
-              teacher.
+              Nothing, until your group turns the project in, unless the project is in{" "}
+              <Link href="/help#class-code" className={textLink}>
+                a teacher&rsquo;s class
+              </Link>
+              . Then your teacher&rsquo;s link shows the files, everyone&rsquo;s share, who wrote which words and your
+              comments. Anyone who has the link can open it, so only give it to your teacher.
             </p>
             <p>
               Type in your teacher&rsquo;s school email address when you turn the project in. Whoever signs in with that
-              address also sees how each share was worked out.{" "}
+              address also sees how each share was worked out, and can get questions to ask you about sentences you wrote.{" "}
               <Link href="/privacy#who-sees-what" className={textLink}>
                 Here&rsquo;s the whole list
               </Link>
@@ -510,6 +604,24 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ),
       },
       {
+        id: "change-task",
+        title: "How do I change a task, or mark it as done?",
+        words: "start finish complete reopen edit rename owner swap give delete add due date",
+        answer: (
+          <>
+            <p>
+              On the board, press <strong>Start</strong> when you begin a task, and <strong>Mark done</strong> when it&rsquo;s
+              finished.
+            </p>
+            <p>
+              For everything else, open the three dots on the task. There you can delete it, or choose <strong>Edit</strong> to
+              change its name, size, due date and who does it. Once a task is done, only the person who did it and whoever
+              started the project can change it.
+            </p>
+          </>
+        ),
+      },
+      {
         id: "sizes",
         title: "What do small, medium and large mean?",
         words: "S M L points size weight how big fair split",
@@ -519,6 +631,40 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
             <SizeExamples />
             <p>GroupSplit adds up everyone&rsquo;s points, so you can see if the split is fair before you start.</p>
           </>
+        ),
+      },
+      {
+        id: "size-ai",
+        title: "How does the AI pick a size?",
+        words: "suggest suggestion guess automatic artificial intelligence machine learning model small medium large",
+        answer: (
+          <>
+            <p>
+              It compares the name of your task with about 800 example tasks that we made up. “Whole” and “build” are mostly in
+              large ones, “print” and “title” in small ones. It marks the words that made it decide, and says nothing when it
+              isn&rsquo;t sure.
+            </p>
+            <p>
+              It can be wrong, so pick another size if that fits better. When a size looks far off, like a large title slide, it
+              says so before the others agree. Your group always has the last word.
+            </p>
+            <p>
+              The AI is our own and part of the site, so nothing is sent to an AI company. It has never learned from anything a
+              student wrote.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "auto-split",
+        title: "What does Auto-split do?",
+        words: "share out divide assign distribute automatic fair undo tasks nobody has taken",
+        answer: (
+          <p>
+            It shares out the tasks nobody has taken. The biggest ones go first, each to whoever has the fewest points at that
+            moment. You see who would get what before anything changes, and you can undo it. Everyone still has to agree to
+            the tasks.
+          </p>
         ),
       },
       {
@@ -551,10 +697,104 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
             <ul className={list}>
               <li>Agree on one small task, put their name on it and pick a due date.</li>
               <li>Check that they write in the linked file, from the account they sign in with.</li>
+              <li>
+                Is their task late, or due in 2 days and not started? Press <strong>Ping</strong> on it. They see it the next
+                time they open GroupSplit.
+              </li>
               <li>Still stuck? Tell your teacher early, not the night before.</li>
             </ul>
-            <p>GroupSplit doesn&rsquo;t message anyone for you.</p>
           </>
+        ),
+      },
+      {
+        id: "reminders",
+        title: "When does GroupSplit remind me?",
+        words: "reminder ping nudge notification stop annoying quiet hours sick away day off answer late email",
+        answer: (
+          <>
+            <p>
+              The day before a task is due if you haven&rsquo;t started it, and then once a day from the day it&rsquo;s due.
+              After 3 reminders without an answer it stops. You see them when you open GroupSplit, or right away if you{" "}
+              <Link href="/help#notifications" className={textLink}>
+                turn on notifications
+              </Link>
+              . It doesn&rsquo;t send emails.
+            </p>
+            <p>
+              Nobody can ping you between 9 at night and 8 in the morning, or more than twice a day. Sick or away? Write the
+              days down in the project&rsquo;s <strong>Settings</strong>, under <strong>Days off</strong>, and it leaves you
+              alone.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "check-ins",
+        title: "What is a check-in?",
+        words: "check in how is it going update stuck progress question",
+        answer: (
+          <p>
+            Two short questions: what you did, and whether something is in the way. They come two or three times in a project,
+            or once a week when it has no due date. Your group sees your answer. It helps you notice early when someone is
+            stuck.
+          </p>
+        ),
+      },
+      {
+        id: "stuck",
+        title: "I’m stuck, or I have no time this week",
+        words: "help stuck busy status sick game exam test no time tell group blocked",
+        answer: (
+          <p>
+            Tell your group on the project&rsquo;s <strong>Overview</strong>, under <strong>Meet, or ask for help</strong>.
+            Everyone sees it next to your name until you take it back, or until the day you&rsquo;re free again. Your teacher
+            doesn&rsquo;t see it, and it doesn&rsquo;t change your share.
+          </p>
+        ),
+      },
+      {
+        id: "meet",
+        title: "How do we find a time to meet?",
+        words: "meeting call schedule when free calendar time availability poll when2meet",
+        answer: (
+          <p>
+            Press <strong>Find a time to meet</strong> on the project&rsquo;s <strong>Overview</strong>. Everyone marks the
+            hours they&rsquo;re free, GroupSplit shows which hours work for the most people, and one of you picks. Then you can
+            put it in your own calendar.
+          </p>
+        ),
+      },
+      {
+        id: "rubric",
+        title: "Can it make tasks from our rubric?",
+        words: "rubric assignment sheet instructions criteria import paste tasks automatically",
+        answer: (
+          <>
+            <p>
+              Yes. On the task board, choose <strong>Start from a rubric</strong>, or{" "}
+              <strong>Add tasks from a rubric</strong> once you have some, and paste the text. You get one task for each part,
+              and you can change or leave out any of them before they&rsquo;re added.
+            </p>
+            <p>
+              Your rubric isn&rsquo;t sent anywhere. Only the tasks you add from it are saved. The points decide how big a task
+              is. Where there are none,{" "}
+              <Link href="/help#size-ai" className={textLink}>
+                GroupSplit&rsquo;s AI
+              </Link>{" "}
+              picks a size. It can miss something, so check the list.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "chat",
+        title: "Who can read our chat?",
+        words: "messages group chat private delete teacher mention comment",
+        answer: (
+          <p>
+            Only the people in your group. Your teacher can&rsquo;t, and it doesn&rsquo;t count for your share. Comments on a
+            task do count a little, because they show that you stay in touch, but only that you wrote one.
+          </p>
         ),
       },
       {
@@ -608,6 +848,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ),
       },
       {
+        id: "change-project",
+        title: "How do I change or delete our project?",
+        words: "rename name class due date deadline details settings delete days off",
+        answer: (
+          <p>
+            Open the project and go to <strong>Settings</strong>. The person who started it can change its name, class and due
+            date there, or delete it for everyone. You also find <strong>Days off</strong> there.
+          </p>
+        ),
+      },
+      {
         id: "my-data",
         title: "How do I get my data, or delete my account?",
         words: "download export erase remove account forget name change",
@@ -653,6 +904,25 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ),
       },
       {
+        id: "notifications",
+        title: "Can I get notifications?",
+        words: "notification push alert buzz phone turn on off sound message lock screen",
+        answer: (
+          <>
+            <p>
+              Yes. Press your initials at the top right, choose <strong>Your account</strong> and look for{" "}
+              <strong>Notifications</strong>. Turn them on for each phone or laptop you want them on. You get one when a
+              teammate asks about your task, mentions you or is stuck, when a task is due, and when your group looks for a time
+              to meet or picks one. Never at night.
+            </p>
+            <p>
+              On an iPhone or iPad, add GroupSplit to your home screen first. On a shared laptop, sign out when you&rsquo;re
+              done: that turns them off there.
+            </p>
+          </>
+        ),
+      },
+      {
         id: "offline",
         title: "Does it work without internet?",
         words: "wifi no connection plane bus offline",
@@ -673,16 +943,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         id: "missing",
         title: "What can’t GroupSplit do yet?",
         words:
-          "teacher class overview chat message check-in reminder notification upload photo github missing coming soon",
+          "word powerpoint microsoft excel sheets github video email missing coming soon",
         answer: (
           <>
-            <p>It&rsquo;s still being built. If you were looking for one of these, you didn&rsquo;t miss a button:</p>
+            <p>If you were looking for one of these, you didn&rsquo;t miss a button:</p>
             <ul className={list}>
-              <li>A page where teachers see all their groups</li>
-              <li>Group chat, check-ins and reminders</li>
-              <li>Uploading photos, videos or PDFs</li>
-              <li>Writing down days you were sick or away</li>
-              <li>Word, PowerPoint, Google Sheets and GitHub</li>
+              <li>Following who writes what in Word, PowerPoint, Google Sheets or GitHub</li>
+              <li>Uploading videos</li>
+              <li>Sending emails</li>
             </ul>
           </>
         ),

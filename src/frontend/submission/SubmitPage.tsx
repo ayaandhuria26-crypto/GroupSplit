@@ -16,7 +16,7 @@ const HEADINGS: Record<SubmitPageData["status"], string> = {
 export function SubmitPage({ data }: { data: SubmitPageData }) {
   return (
     <ProjectShell id={data.projectId} name={data.projectName} current="submit">
-      <StateHeading text={HEADINGS[data.status]} />
+      <StateHeading text={HEADINGS[data.status]} groupSize={data.status === "turned in" ? data.groupSize : 0} />
 
       {data.status === "open" && (
         <>

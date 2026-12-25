@@ -8,11 +8,12 @@ import { BackLink } from "./PageTitle";
 import { PlaceholderTitle } from "./Placeholder";
 import { useProjectName } from "./rememberedNames";
 
-export type ProjectTab = "overview" | "tasks" | "files" | "report" | "submit" | "settings";
+export type ProjectTab = "overview" | "tasks" | "chat" | "files" | "report" | "submit" | "settings";
 
 const TABS: { tab: ProjectTab; label: string; path: string }[] = [
   { tab: "overview", label: "Overview", path: "" },
   { tab: "tasks", label: "Tasks", path: "/tasks" },
+  { tab: "chat", label: "Chat", path: "/chat" },
   { tab: "files", label: "Files", path: "/files" },
   { tab: "report", label: "Report", path: "/report" },
   { tab: "submit", label: "Submit", path: "/submit" },

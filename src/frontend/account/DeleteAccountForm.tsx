@@ -16,7 +16,7 @@ export function DeleteAccountForm() {
       {state.failure && (
         <div className="mb-6">
           <Notice tone="error">
-            {state.failure} Please try again in a few minutes. If it keeps failing,{" "}
+            {state.failure} Try again in a few minutes. If it keeps failing,{" "}
             <Link href="/feedback" className={textLink}>
               tell us
             </Link>

@@ -1,6 +1,13 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isRatingOn, listConfirmations, listReportComments, loadMyRatings } from "@/backend/report/input";
+import {
+  isRatingOn,
+  listConfirmations,
+  listReportComments,
+  loadMyRatings,
+  type Confirmation,
+  type ReportComment,
+} from "@/backend/report/input";
 import type { StoredReport } from "../types";
 import { groupAnswers, groupPercents, type GroupAnswer, type Percents } from "./confirmations";
 import { groupChangeNote, type Points } from "./ratings";
@@ -43,37 +50,57 @@ export type ReportInput = {
   comments: CommentView[];
 };
 
-export async function loadReportInput({
-  supabase,
-  projectId,
-  isOpen,
-  members,
-  viewerId,
-  report,
-}: {
-  // The caller's own client. Teachers aren't in the group, so the page for
-  // them uses the admin client after checking the link.
-  supabase: SupabaseClient;
-  projectId: string;
-  isOpen: boolean;
-  // In the order that gives everyone their colour.
-  members: Person[];
-  // Null for the teacher.
-  viewerId: string | null;
-  // The report on the page, or null when it couldn't be worked out.
-  report: StoredReport | null;
-}): Promise<ReportInput> {
-  const [rating, confirmations, comments] = await Promise.all([
-    isOpen && viewerId ? loadRating(supabase, projectId, members, viewerId) : null,
+// What it is made from. This doesn't need the report, so a page can load both at
+// the same time.
+export type InputRows = {
+  // What the rater gave. Null when they can't rate.
+  points: Points | null;
+  confirmations: Confirmation[];
+  comments: ReportComment[];
+};
+
+// Takes the caller's own client. Teachers aren't in the group, so the page for
+// them uses the admin client after checking the link, and has no rater.
+export async function loadInputRows(supabase: SupabaseClient, projectId: string, raterId: string | null): Promise<InputRows> {
+  const [points, confirmations, comments] = await Promise.all([
+    raterId === null ? null : loadPoints(supabase, projectId, raterId),
     listConfirmations(supabase, projectId),
     listReportComments(supabase, projectId),
   ]);
+  return { points, confirmations, comments };
+}
+
+async function loadPoints(supabase: SupabaseClient, projectId: string, raterId: string): Promise<Points | null> {
+  const [isOn, points] = await Promise.all([isRatingOn(supabase, projectId), loadMyRatings(supabase, projectId, raterId)]);
+  return isOn ? points : null;
+}
+
+export function reportInput(
+  { points, confirmations, comments }: InputRows,
+  {
+    projectId,
+    isOpen,
+    members,
+    viewerId,
+    report,
+  }: {
+    projectId: string;
+    isOpen: boolean;
+    // In the order that gives everyone their color.
+    members: Person[];
+    // Null for the teacher.
+    viewerId: string | null;
+    // The report on the page, or null when it couldn't be worked out.
+    report: StoredReport | null;
+  },
+): ReportInput {
   const percents = report && groupPercents(report);
+  const teammates = members.map((member, index) => ({ ...member, index })).filter(({ userId }) => userId !== viewerId);
 
   return {
     projectId,
     isOpen,
-    rating: rating && { ...rating, raters: report && report.raters },
+    rating: points && { teammates, points, groupChange: groupChangeNote(points, teammates), raters: report && report.raters },
     percents,
     answers: groupAnswers(members, viewerId, { confirmations, comments, percents }),
     comments: comments.map(({ userId, ...comment }) => {
@@ -86,20 +113,4 @@ export async function loadReportInput({
       };
     }),
   };
-}
-
-async function loadRating(
-  supabase: SupabaseClient,
-  projectId: string,
-  members: Person[],
-  viewerId: string,
-): Promise<Omit<RatingInput, "raters"> | null> {
-  const [isOn, points] = await Promise.all([
-    isRatingOn(supabase, projectId),
-    loadMyRatings(supabase, projectId, viewerId),
-  ]);
-  if (!isOn) return null;
-
-  const teammates = members.map((member, index) => ({ ...member, index })).filter(({ userId }) => userId !== viewerId);
-  return { teammates, points, groupChange: groupChangeNote(points, teammates) };
 }

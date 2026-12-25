@@ -81,6 +81,14 @@ export async function exchangeCodeForIdToken(options: {
   return data.id_token;
 }
 
+// Who the token is about. It came straight from Google, so it can be read before
+// Supabase checks its signature.
+export function emailInIdToken(idToken: string): string | null {
+  const payload = Buffer.from(idToken.split(".")[1], "base64url").toString("utf8");
+  const { email, email_verified: isVerified } = JSON.parse(payload) as { email?: string; email_verified?: boolean };
+  return email && isVerified ? email : null;
+}
+
 export function buildDriveConsentUrl(options: {
   config: GoogleOAuthConfig;
   redirectUri: string;

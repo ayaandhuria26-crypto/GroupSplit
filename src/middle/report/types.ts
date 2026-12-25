@@ -73,6 +73,8 @@ export type ReportFileView = {
   kind: FileKind | null;
   words: number;
   text: TextPiece[][];
+  // Which line of the text each slide starts at. Empty when it isn’t a deck.
+  slides: number[];
   // Sentences like "Jan 5, 4:10 PM to Jan 5, 6:00 PM: Google Drive was disconnected".
   gaps: string[];
 };

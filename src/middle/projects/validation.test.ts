@@ -61,6 +61,11 @@ describe("isValidIsoDate", () => {
     expect(isValidIsoDate("02/21/2027")).toBe(false);
     expect(isValidIsoDate("2027-2-21")).toBe(false);
   });
+
+  it("rejects years that can only be a typing mistake", () => {
+    expect(isValidIsoDate("9999-12-31")).toBe(false);
+    expect(isValidIsoDate("0207-02-21")).toBe(false);
+  });
 });
 
 describe("dueDateShortcuts", () => {

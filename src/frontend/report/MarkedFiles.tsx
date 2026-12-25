@@ -7,7 +7,7 @@ import { GoogleDocsIcon, GoogleSlidesIcon } from "@/frontend/shared/brandIcons";
 import { personClass } from "@/frontend/shared/people";
 import { sectionHeading, smallButton } from "@/frontend/shared/styles";
 import { Edited, Mark, MarkedLine, namesOf } from "./MarkedLine";
-import { partsOf, wordsBy } from "./markedText";
+import { partsOf, slideAbove, wordsBy } from "./markedText";
 import { counted } from "./sentences";
 
 type Writers = ReportView["writers"];
@@ -62,7 +62,7 @@ function NamePicker({
   picked: string | null;
   onPick: (person: string | null) => void;
 }) {
-  const button = "min-h-11 shrink-0 grow cursor-pointer rounded px-2.5 text-left text-sm font-bold lg:px-3 lg:text-base";
+  const button = "min-h-11 shrink-0 grow cursor-pointer rounded px-2 text-left text-sm font-bold lg:px-3 lg:text-base";
 
   return (
     <div
@@ -104,10 +104,10 @@ function Legend({ files, writers }: { files: ReportFileView[]; writers: Writers 
   const isAnyUnmarked = pieces.some(({ by }) => by.every((id) => writers[id].index < 0));
 
   return (
-    <ul className="mt-3 grid gap-2 text-sm text-muted lg:mt-5">
+    <ul className="mt-3 grid break-inside-avoid gap-2 text-sm text-muted lg:mt-5">
       {together && (
         <li>
-          Two colours, like{" "}
+          Two colors, like{" "}
           <span className="text-foreground">
             <Mark by={together.by} writers={writers}>
               {namesOf(together.by, writers)}
@@ -127,13 +127,13 @@ function Legend({ files, writers }: { files: ReportFileView[]; writers: Writers 
           : that person changed a word that someone else wrote.
         </li>
       )}
-      {isAnyUnmarked && <li>No colour: nobody in the group gets credit for it.</li>}
+      {isAnyUnmarked && <li>No color: nobody in the group gets credit for it.</li>}
     </ul>
   );
 }
 
 function MarkedFile({ file, writers, picked }: { file: ReportFileView; writers: Writers; picked: string | null }) {
-  const { id, title, kind, words, text, gaps } = file;
+  const { id, title, kind, words, text, slides, gaps } = file;
   const [isOpen, setIsOpen] = useState(false);
   const continuesHere = useRef<HTMLParagraphElement>(null);
 
@@ -179,21 +179,29 @@ function MarkedFile({ file, writers, picked }: { file: ReportFileView; writers: 
         {picked !== null && isNothingLeft && text.length > 0 && (
           <p className="text-base text-muted print:hidden">Nothing by {writers[picked].name} in this file.</p>
         )}
-        {parts.map((part) => (
+        {parts.map((part, partIndex) => (
           <Fragment key={part.firstLine}>
             {part.isLeftOut && !isNothingLeft && (isComplete || !part.isFolded) && (
               <p className="text-sm text-muted print:hidden">{counted(part.lines.length, "paragraph")} by others</p>
             )}
-            {part.lines.map((line, i) => (
-              <p
-                key={i}
-                ref={part === rest && i === 0 ? continuesHere : undefined}
-                tabIndex={part === rest && i === 0 ? -1 : undefined}
-                className={`break-words outline-none ${part.isLeftOut || (part.isFolded && !isComplete) ? "hidden print:block" : ""}`}
-              >
-                <MarkedLine line={line} writers={writers} picked={picked} />
-              </p>
-            ))}
+            {part.lines.map((line, i) => {
+              const slide = slideAbove(slides, parts, partIndex, i);
+              const hidden = part.isLeftOut || (part.isFolded && !isComplete) ? "hidden print:block" : "";
+              return (
+                <Fragment key={i}>
+                  {slide !== null && (
+                    <h4 className={`mt-3 text-sm font-bold break-after-avoid first:mt-0 ${hidden}`}>Slide {slide}</h4>
+                  )}
+                  <p
+                    ref={part === rest && i === 0 ? continuesHere : undefined}
+                    tabIndex={part === rest && i === 0 ? -1 : undefined}
+                    className={`break-words outline-none ${hidden}`}
+                  >
+                    <MarkedLine line={line} writers={writers} picked={picked} />
+                  </p>
+                </Fragment>
+              );
+            })}
           </Fragment>
         ))}
         {!isComplete && (

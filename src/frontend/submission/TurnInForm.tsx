@@ -94,7 +94,12 @@ export function TurnInForm({ projectId, teacherEmail }: { projectId: string; tea
 
         {/* Opens to ask first. <details> works even before the page's scripts load.
             While it works there is no way back, so "Never mind" is gone. */}
-        <details open={state.problem ? true : undefined} className="group/ask mt-6">
+        <details
+          open={state.problem ? true : undefined}
+          // On a phone, the question opens below the edge of the screen.
+          onToggle={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
+          className="group/ask mt-6 scroll-mb-6"
+        >
           <summary className={isWorking ? "hidden" : "list-none [&::-webkit-details-marker]:hidden"}>
             <span className="block group-open/ask:hidden">
               <span className={`${primaryButton} w-full`}>Turn in the project</span>

@@ -18,10 +18,14 @@ export const supabaseStorage: StorageProvider = {
   async createDownloadUrl(key, { fileName, expiresInSeconds }) {
     const { data, error } = await createSupabaseAdminClient()
       .storage.from(BUCKET)
-      // `download` makes the browser save the file instead of opening it.
-      .createSignedUrl(key, expiresInSeconds, { download: fileName });
+      .createSignedUrl(key, expiresInSeconds);
     if (error) throw new Error(`Could not create a download link: ${error.message}`);
-    return data.signedUrl;
+
+    // `download` makes the browser save the file instead of opening it. Supabase's own
+    // option for it writes "(1)" as "%281%29" in the name.
+    const url = new URL(data.signedUrl);
+    if (fileName) url.searchParams.set("download", fileName);
+    return url.href;
   },
 
   async remove(key) {

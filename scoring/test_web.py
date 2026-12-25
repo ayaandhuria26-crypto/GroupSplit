@@ -33,11 +33,12 @@ def test_it_answers_the_website(ask):
 
 
 def test_nobody_else_gets_an_answer(ask, monkeypatch):
-    assert ask(json.dumps(split)) == (401, {"error": "unauthorized"})
-    assert ask(json.dumps(split), Authorization="Bearer wrong") == (401, {"error": "unauthorized"})
+    # it says no before it reads the question, so there is no question here
+    assert ask("") == (401, {"error": "unauthorized"})
+    assert ask("", Authorization="Bearer wrong") == (401, {"error": "unauthorized"})
     # no secret set up means nobody gets in, not everybody
     monkeypatch.setenv("CRON_SECRET", "")
-    assert ask(json.dumps(split), Authorization="Bearer ") == (401, {"error": "unauthorized"})
+    assert ask("", Authorization="Bearer ") == (401, {"error": "unauthorized"})
 
 
 def test_a_question_it_does_not_understand(ask):

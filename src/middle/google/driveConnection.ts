@@ -13,7 +13,7 @@ import { deleteGoogleTokens, getGoogleConnection, loadGoogleTokens, saveGoogleTo
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import type { SessionUser } from "@/middle/auth/session";
 import { safeNextPath } from "@/middle/auth/redirects";
-import { connectionEndInWords, connectionHealth, type ConnectionHealth } from "./connectionAge";
+import { connectionEndInWords, connectionHealth, connectionsRunOut, type ConnectionHealth } from "./connectionAge";
 
 // Scopes Google may report alongside drive.file. Anything else (full Drive,
 // read-only Drive, metadata...) is broader than we ask for and is refused.
@@ -116,10 +116,10 @@ export async function getDriveStatus(userId: string): Promise<DriveStatus> {
   return { connected: true, connectedAt: connection.connectedAt, tokenExpiresAt: connection.tokenExpiresAt };
 }
 
-// `end` fits after "Works until", for example "Wednesday, Dec 30".
+// `end` fits after "Works until", for example "Wednesday, Dec 30". Null when it doesn't run out.
 export type DriveView =
   | { connected: false }
-  | { connected: true; connectedAt: Date; health: ConnectionHealth; end: string };
+  | { connected: true; connectedAt: Date; health: ConnectionHealth; end: string | null };
 
 export async function loadDriveView(userId: string): Promise<DriveView> {
   const status = await getDriveStatus(userId);
@@ -130,7 +130,7 @@ export async function loadDriveView(userId: string): Promise<DriveView> {
     connected: true,
     connectedAt,
     health: connectionHealth(connectedAt),
-    end: connectionEndInWords(connectedAt),
+    end: connectionsRunOut() ? connectionEndInWords(connectedAt) : null,
   };
 }
 

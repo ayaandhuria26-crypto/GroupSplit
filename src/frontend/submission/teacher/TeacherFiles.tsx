@@ -1,7 +1,7 @@
 import type { TeacherFile } from "@/middle/submission/teacherLink";
 import { GoogleDocsIcon, GoogleSlidesIcon } from "@/frontend/shared/brandIcons";
 import { Notice } from "@/frontend/shared/Notice";
-import { sectionHeading, smallButton } from "@/frontend/shared/styles";
+import { sectionHeading, smallButton, smallPrimaryButton } from "@/frontend/shared/styles";
 
 // The files as they were when the project was turned in.
 export function TeacherFiles({ files, downloadFailed }: { files: TeacherFile[]; downloadFailed: boolean }) {
@@ -44,11 +44,16 @@ function FileRow({ file: { title, kind, href, problem } }: { file: TeacherFile }
         </div>
       </div>
       {href && (
-        // A plain link: the address behind it only works for a minute, so
+        // Plain links: the address behind them only works for a minute, so
         // nothing may open it before the teacher does.
-        <a href={href} className={`${smallButton} shrink-0 print:hidden`}>
-          Download PDF<span className="sr-only"> of {title}</span>
-        </a>
+        <div className="flex shrink-0 gap-2 max-sm:*:flex-1 print:hidden">
+          <a href={`${href}?open`} target="_blank" rel="noopener" className={smallPrimaryButton}>
+            Open<span className="sr-only"> {title} (opens in a new tab)</span>
+          </a>
+          <a href={href} className={smallButton}>
+            Download<span className="sr-only"> {title}</span>
+          </a>
+        </div>
       )}
     </li>
   );

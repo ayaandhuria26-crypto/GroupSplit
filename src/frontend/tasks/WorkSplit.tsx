@@ -1,6 +1,8 @@
 import { shortNames } from "@/middle/tasks/names";
 import type { JoinedMember, PersonLoad } from "@/middle/tasks/types";
 import { evenSplitText, pointsText } from "@/middle/tasks/workload";
+import { Roll } from "@/frontend/shared/motion/Roll";
+import { splitBar } from "@/frontend/shared/motion/splitBar";
 import { initials, personClass } from "@/frontend/shared/people";
 
 // One bar for the whole project, cut into how much each person has taken on.
@@ -18,28 +20,32 @@ export function WorkSplit({ loads, members, viewerId }: { loads: PersonLoad[]; m
     fill: load.userId === null ? "border-2 border-dashed border-input" : "bg-(--person) text-ink",
   }));
 
+  const parts = splitBar(loads.map((load) => load.points));
+
   return (
     <section aria-labelledby="split-heading">
       <h3 id="split-heading" className="text-lg font-bold">
         Who&rsquo;s doing how much
       </h3>
 
-      <div aria-hidden="true" className="mt-3 flex h-8 gap-0.5">
-        {people
-          .filter((person) => person.points > 0)
-          .map((person) => (
-            <span
-              key={person.userId ?? "nobody"}
-              style={{ flexGrow: person.points }}
-              className={`@container min-w-1.5 basis-0 overflow-hidden rounded text-xs font-bold ${person.color} ${person.fill}`}
-            >
+      <div aria-hidden="true" className="split-bar isolate mt-3 h-8 text-xs font-bold">
+        {people.map((person, index) => (
+          <span
+            key={person.userId ?? "nobody"}
+            style={parts[index]}
+            className={`${person.userId === null ? "split-rest" : "split-part"} ${person.color} ${person.fill}`}
+          >
+            <span className="@container block h-full">
               {/* Only what fits: initials first, then the percentage. */}
               <span className="hidden h-full items-center gap-1.5 px-1.5 @min-[2rem]:flex">
                 {person.userId !== null && initials(person.name)}
-                <span className="hidden @min-[4rem]:inline">{person.percent}%</span>
+                <span className="hidden @min-[4rem]:inline">
+                  <Roll value={`${person.percent}%`} />
+                </span>
               </span>
             </span>
-          ))}
+          </span>
+        ))}
       </div>
 
       <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-1.5 text-sm">
@@ -48,7 +54,7 @@ export function WorkSplit({ loads, members, viewerId }: { loads: PersonLoad[]; m
             <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-sm ${person.fill}`} />
             <span className="truncate font-semibold">{person.label}</span>
             <span className="shrink-0 text-muted">
-              {pointsText(person.points)}
+              <Roll value={pointsText(person.points)} />
               <span className="sr-only">, {person.percent} percent</span>
             </span>
           </li>

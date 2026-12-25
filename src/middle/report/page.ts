@@ -1,11 +1,12 @@
 import "server-only";
+import { listAppliedDeductions } from "@/backend/classes/deductions";
 import { loadPeopleNames } from "@/backend/report/names";
 import { loadSubmission } from "@/backend/submission/store";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { findTaskProject, type TaskProject } from "@/backend/tasks/queries";
 import { requireUser } from "@/middle/auth/session";
 import { isUuid } from "@/middle/projects/validation";
-import { loadReportInput, type ReportInput } from "./input/load";
+import { loadInputRows, reportInput, type ReportInput } from "./input/load";
 import { currentReport } from "./service";
 import type { ReportView, StoredReport } from "./types";
 import { viewReport } from "./views";
@@ -15,6 +16,8 @@ export type ReportPageData = {
   projectName: string;
   // When the report on this page was turned in. Null for one that can still change.
   turnedInAt: string | null;
+  // The percent off the grade that the teacher decided to use for this person.
+  deduction: number | null;
   // Null when it can't be worked out right now.
   view: ReportView | null;
   input: ReportInput;
@@ -34,12 +37,15 @@ export async function loadReportPage(projectId: string): Promise<ReportPageData 
   const project = await findTaskProject(supabase, projectId);
   if (!project?.members.some(({ userId }) => userId === user.id)) return null;
 
-  const found = await reportFor(project, user.id);
-  const input = await loadReportInput({
-    supabase,
+  const isOpen = project.status === "active";
+  const [found, rows] = await Promise.all([
+    reportFor(project, user.id),
+    loadInputRows(supabase, projectId, isOpen ? user.id : null),
+  ]);
+  const input = reportInput(rows, {
     projectId,
-    isOpen: project.status === "active",
-    // Someone may have left after turning in. Everyone keeps the colour they
+    isOpen,
+    // Someone may have left after turning in. Everyone keeps the color they
     // have in the report.
     members: found ? found.view.people.map(({ id, name }) => ({ userId: id, name })) : project.members,
     viewerId: user.id,
@@ -50,6 +56,7 @@ export async function loadReportPage(projectId: string): Promise<ReportPageData 
     projectId,
     projectName: project.name,
     turnedInAt: found && found.turnedInAt,
+    deduction: found && found.deduction,
     view: found && found.view,
     // What people answered is deleted together with their account, so "no
     // answer" would be wrong about them.
@@ -62,10 +69,23 @@ export async function loadReportPage(projectId: string): Promise<ReportPageData 
 async function reportFor(project: TaskProject, viewerId: string) {
   try {
     const { report, turnedInAt } = await findReport(project);
-    const names = await loadPeopleNames(report.members);
-    return { report, turnedInAt, names, view: viewReport(report, names, { as: "student", id: viewerId }) };
+    const [names, deduction] = await Promise.all([
+      loadPeopleNames(report.members),
+      turnedInAt ? ownDeduction(project.id, viewerId, turnedInAt) : null,
+    ]);
+    return { report, turnedInAt, names, deduction, view: viewReport(report, names, { as: "student", id: viewerId }) };
   } catch (error) {
     console.error("The report could not be shown:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+async function ownDeduction(projectId: string, userId: string, turnedInAt: string): Promise<number | null> {
+  try {
+    const applied = await listAppliedDeductions(projectId, turnedInAt);
+    return applied.find((deduction) => deduction.userId === userId)?.percent ?? null;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "Loading the deduction failed");
     return null;
   }
 }

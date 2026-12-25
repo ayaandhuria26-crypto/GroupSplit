@@ -24,6 +24,7 @@ const project: TaskProject = {
   name: "Dust Bowl",
   status: "active",
   creatorId: "maya",
+  dueDate: null,
   members: Object.entries(NAMES).map(([userId, name]) => ({ userId, name })),
 };
 const submission: Submission = {

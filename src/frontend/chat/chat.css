@@ -1,0 +1,22 @@
+/* The chat is exactly as tall as what is left of the window below the tabs, and
+   only the messages scroll. So the box for writing is always in reach, on a phone
+   also right above the keyboard. */
+.page-content:has(> .chat) {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 40rem) {
+  .page-content:has(> .chat) {
+    padding-block: 0.75rem;
+  }
+}
+
+/* While someone types on a phone, the names to call take the place of the
+   sentence about who can read this. */
+@media (max-width: 40rem) {
+  .message-box:focus-within .readers,
+  .message-box:not(:focus-within) .names {
+    display: none;
+  }
+}

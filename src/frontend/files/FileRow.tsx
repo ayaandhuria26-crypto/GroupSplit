@@ -28,11 +28,12 @@ export function FileRow({ file, projectId, connectHref }: { file: LinkedFileView
         </h3>
         {file.status && <Status status={file.status} connectHref={connectHref} />}
         <p className="mt-1 text-sm text-muted">
-          {file.kindLabel}, linked by {linkerName(file.linker)} on {formatDay(new Date(file.linkedAt))}
+          {file.kindLabel}, linked by {linkerName(file.linker)} on{" "}
+          <span className="whitespace-nowrap">{formatDay(new Date(file.linkedAt))}</span>
         </p>
         {file.pastGaps.length > 0 && (
           <details className="mt-1 text-sm text-muted">
-            <summary className="w-fit py-1.5">
+            <summary className="w-fit py-3">
               {file.pastGaps.length === 1
                 ? "An earlier time it wasn’t tracked"
                 : `Earlier times it wasn’t tracked (${file.pastGaps.length})`}

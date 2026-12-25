@@ -17,7 +17,12 @@ export function LinkRow({
 }) {
   return (
     <li>
-      <Link href={href} className="group flex min-h-16 items-center gap-4 rounded-md py-3">
+      <Link
+        href={href}
+        // A link to a place on this same page has nowhere to go forward to.
+        transitionTypes={href.startsWith("#") ? undefined : ["forward"]}
+        className="group flex min-h-16 items-center gap-4 rounded-md py-3"
+      >
         {start}
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-semibold break-words group-hover:underline">{title}</span>

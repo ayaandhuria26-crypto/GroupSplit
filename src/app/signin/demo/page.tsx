@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { DemoSignInPage } from "@/frontend/auth/DemoSignInPage";
 import { DEFAULT_AFTER_SIGN_IN } from "@/middle/auth/redirects";
 import { getSessionUser } from "@/middle/auth/session";
-import { isDemoOn } from "@/middle/demo/password";
+import { demoMode, isDemoOn } from "@/middle/demo/password";
 import { NAMES, VISITOR } from "@/middle/demo/story";
 
 // The form's action makes four accounts and a whole project.
@@ -20,5 +20,5 @@ export default async function DemoSignIn() {
   if (!isDemoOn()) notFound();
   if (user) redirect(DEFAULT_AFTER_SIGN_IN);
 
-  return <DemoSignInPage visitorName={NAMES[VISITOR]} />;
+  return <DemoSignInPage visitorName={NAMES[VISITOR]} needsPassword={demoMode() === "password"} />;
 }

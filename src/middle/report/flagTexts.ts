@@ -1,3 +1,4 @@
+import { schoolDay } from "@/middle/projects/schoolDay";
 import { listOf } from "@/middle/tasks/names";
 import type { Flag, FlagView } from "./types";
 
@@ -39,7 +40,7 @@ function flagWords(flag: Flag, names: Names): Omit<FlagView, "type"> {
     case "last_day":
       return {
         title: "Everything on the last day",
-        text: `The first edit or finished task was on ${momentText(flag.evidence.first)}.`,
+        text: `The first edit or finished task was on ${dayText(schoolDay(new Date(flag.evidence.first)))}.`,
       };
     case "mostly_deleted":
       return {
@@ -76,16 +77,4 @@ const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numer
 
 function dayText(day: string): string {
   return dayFormat.format(new Date(`${day}T00:00:00Z`));
-}
-
-const momentFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/New_York",
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
-function momentText(moment: string): string {
-  return momentFormat.format(new Date(moment));
 }

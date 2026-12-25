@@ -1,6 +1,7 @@
 import "server-only";
 import { listProjectPeople, loadOwnRows, type ProjectPeople } from "@/backend/account/queries";
 import { findProfileName } from "@/backend/projects/queries";
+import { pushKeys } from "@/backend/push/devices";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { requireUser, type SessionUser } from "@/middle/auth/session";
 import { getDriveStatus, isDemoVisitor, type DriveStatus } from "@/middle/google/driveConnection";
@@ -13,6 +14,8 @@ export type Account = {
   isDemo: boolean;
   // Null when it couldn't be checked; the rest of the page still works.
   drive: DriveStatus | null;
+  // Browsers need it to turn notifications on. Null when they are off for everyone.
+  pushKey: string | null;
 };
 
 export async function loadAccount(): Promise<Account> {
@@ -24,7 +27,7 @@ export async function loadAccount(): Promise<Account> {
     isDemoVisitor(user.id),
     getDriveStatus(user.id).catch(() => null),
   ]);
-  return { name: name ?? "", email: user.email, isDemo, drive };
+  return { name: name ?? "", email: user.email, isDemo, drive, pushKey: isDemo ? null : (pushKeys()?.publicKey ?? null) };
 }
 
 export async function loadMyData(user: SessionUser): Promise<MyData> {

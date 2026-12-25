@@ -61,7 +61,7 @@ describe("buildReport", () => {
       },
       {
         files: [
-          { id: "essay", wrote: { maya: 2 }, edited: {}, shared: { maya: 1 }, text: [[{ by: ["maya"], edited: [], text: "Hello there" }]] },
+          { id: "essay", wrote: { maya: 2 }, edited: {}, shared: { maya: 1 }, text: [[{ by: ["maya"], edited: [], text: "Hello there" }]], slides: [0] },
         ],
       },
     );
@@ -69,6 +69,7 @@ describe("buildReport", () => {
       title: "History essay",
       wrote: { maya: 2 },
       together: { maya: 1 },
+      slides: [0],
       gaps: [{ from: "2027-01-06T15:00:00Z", to: null, reason: "google_disconnected" }],
     });
   });

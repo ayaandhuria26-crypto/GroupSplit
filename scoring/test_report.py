@@ -130,13 +130,23 @@ def test_flags_reach_the_report():
     assert flags[0]["evidence"] == {"blocks": [{"file": "essay", "day": "2027-01-07", "words": 400}]}
 
 
+def test_moving_a_slide_gives_nobody_its_words():
+    lines = ["Trees help", "\f", "White roofs", "Light stays out", "\f", "Any questions?"]
+    talk = {"id": "talk", "lines": lines,
+            "copies": [copy("2027-01-01", ["Maya"], 0, 1, 2, 3, 4, 5), copy("2027-01-02", ["Leo"], 2, 3, 1, 5, 4, 0)]}
+    report = make_report(small_project(files=[talk]))
+    assert report["files"][0]["wrote"] == {"Maya": 9}
+    assert report["files"][0]["slides"] == [0, 2, 3]
+    assert report["days"]["Leo"] == {"2027-01-02": 0}
+
+
 def test_a_project_where_nothing_happened():
     empty = make_report(small_project(files=[], events=[], tasks=[]))
     assert empty["shares"] is None
     assert empty["deductions"] == {}
     assert empty["flags"] == []
     not_read_yet = make_report(small_project(files=[{"id": "new", "lines": [], "copies": []}], events=[], tasks=[]))
-    assert not_read_yet["files"] == [{"id": "new", "wrote": {}, "edited": {}, "shared": {}, "text": []}]
+    assert not_read_yet["files"] == [{"id": "new", "wrote": {}, "edited": {}, "shared": {}, "text": [], "slides": []}]
 
 
 # Sharing out the open tasks
@@ -154,6 +164,17 @@ def test_open_tasks_go_to_whoever_has_less():
 def test_the_person_with_the_least_comes_first():
     tasks = [task("a", "Simple", "Ana"), task("b", "Complex"), task("c", "Simple", "Ben"), task("d", "Simple", "Ben")]
     assert split_open_tasks(tasks, ["Ben", "Ana", "Cy"]) == {"b": "Cy"}
+
+
+def test_the_points_people_already_have_count_for_every_task():
+    tasks = [task("a", "Complex", "Maya"), task("b", "Simple", "Maya"),
+             task("c", "Simple"), task("d", "Moderate"), task("e", "Complex")]
+    # Maya starts with 4 points and Leo with none. Now both have 5.
+    assert split_open_tasks(tasks, ["Maya", "Leo"]) == {"e": "Leo", "d": "Leo", "c": "Maya"}
+
+
+def test_on_a_tie_the_task_goes_to_whoever_joined_first():
+    assert split_open_tasks([task("a", "Simple"), task("b", "Simple")], ["Leo", "Ana"]) == {"a": "Leo", "b": "Ana"}
 
 
 def test_tasks_of_someone_who_left_stay_theirs():

@@ -73,5 +73,7 @@ export function upcomingTasksFor(
 export function firstName(fullName: string | null): string | null {
   const trimmed = fullName?.trim();
   if (!trimmed) return null;
-  return trimmed.split(/\s+/)[0];
+  const [first] = trimmed.split(/\s+/);
+  // "Ms. Rivera" stays whole.
+  return first.endsWith(".") ? trimmed : first;
 }

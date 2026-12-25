@@ -1,13 +1,16 @@
 import "server-only";
 import { DOC_TEXT_FIELDS, docText, type GoogleDoc } from "./docText";
 import { DriveApiError } from "./driveFiles";
+import { SLIDES_TEXT_FIELDS, slidesText, type GoogleSlides } from "./slidesText";
 
 // Everything we ask Google about a linked file: has it changed, what does it say
 // now, who edited it, and a PDF of it when the project is turned in.
 
 const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const DOCS_URL = "https://docs.googleapis.com/v1/documents";
+const SLIDES_URL = "https://slides.googleapis.com/v1/presentations";
 const GOOGLE_DOC = "application/vnd.google-apps.document";
+const GOOGLE_SLIDES = "application/vnd.google-apps.presentation";
 const REQUEST_TIMEOUT_MS = 15_000;
 // Google needs a while to turn a long file with pictures into a PDF.
 const PDF_TIMEOUT_MS = 25_000;
@@ -39,7 +42,28 @@ export async function getTrackedFileInfo(accessToken: string, fileId: string): P
 // API has no comments in it and can read suggestions as if they were accepted.
 export async function readFileText(accessToken: string, fileId: string, mimeType: string): Promise<string> {
   if (mimeType === GOOGLE_DOC) return readDoc(accessToken, fileId, "PREVIEW_SUGGESTIONS_ACCEPTED");
+  if (mimeType === GOOGLE_SLIDES) return readSlides(accessToken, fileId);
+  return exportText(accessToken, fileId);
+}
 
+// The Slides API says where each slide ends, so a slide that was moved can be
+// compared with itself. Until it's switched on in our Google Cloud project,
+// Drive's text has to do.
+async function readSlides(accessToken: string, fileId: string): Promise<string> {
+  try {
+    const response = await googleGet(accessToken, `${SLIDES_URL}/${encodeURIComponent(fileId)}`, {
+      fields: SLIDES_TEXT_FIELDS,
+    });
+    return slidesText((await response.json()) as GoogleSlides);
+  } catch (error) {
+    const isSwitchedOff =
+      error instanceof DriveApiError && ["accessNotConfigured", "SERVICE_DISABLED"].includes(error.reason ?? "");
+    if (!isSwitchedOff) throw error;
+    return exportText(accessToken, fileId);
+  }
+}
+
+async function exportText(accessToken: string, fileId: string): Promise<string> {
   const response = await googleGet(accessToken, `${driveFile(fileId)}/export`, { mimeType: "text/plain" });
   return response.text();
 }
@@ -138,8 +162,10 @@ async function googleGet(
 // them apart.
 async function readErrorReason(response: Response): Promise<string | undefined> {
   try {
-    const body = (await response.json()) as { error?: { errors?: { reason?: string }[] } };
-    return body.error?.errors?.[0]?.reason;
+    type Reasons = { reason?: string }[];
+    const { error } = (await response.json()) as { error?: { errors?: Reasons; details?: Reasons } };
+    // Drive has a list of errors. The Docs and Slides APIs put it under "details".
+    return error?.errors?.[0]?.reason ?? error?.details?.find(({ reason }) => reason)?.reason;
   } catch {
     return undefined;
   }

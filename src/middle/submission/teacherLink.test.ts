@@ -3,6 +3,7 @@ import { listConfirmations, listReportComments } from "@/backend/report/input";
 import { loadPeopleNames } from "@/backend/report/names";
 import { loadSubmissionByToken, type Submission } from "@/backend/submission/store";
 import { findTurnedInProject, findVisitor, type Visitor } from "@/backend/submission/teacherPage";
+import { listUploads } from "@/backend/uploads/queries";
 import { getSessionUser } from "@/middle/auth/session";
 import { storedReport } from "@/middle/report/testData";
 import { isTeacher, loadTeacherLink, type TeacherPageData } from "./teacherLink";
@@ -11,6 +12,7 @@ vi.mock("@/backend/report/input");
 vi.mock("@/backend/report/names");
 vi.mock("@/backend/submission/store");
 vi.mock("@/backend/submission/teacherPage");
+vi.mock("@/backend/uploads/queries");
 vi.mock("@/backend/supabase/admin", () => ({ createSupabaseAdminClient: vi.fn() }));
 vi.mock("@/middle/auth/session", () => ({ getSessionUser: vi.fn() }));
 
@@ -67,6 +69,7 @@ beforeEach(() => {
     isDemo: false,
   });
   vi.mocked(loadPeopleNames).mockResolvedValue(NAMES);
+  vi.mocked(listUploads).mockResolvedValue([]);
   vi.mocked(listConfirmations).mockResolvedValue([]);
   vi.mocked(listReportComments).mockResolvedValue([]);
   signedInAs(null);

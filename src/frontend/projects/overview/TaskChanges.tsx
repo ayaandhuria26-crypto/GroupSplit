@@ -13,7 +13,7 @@ export function TaskChanges({ changes }: { changes: TaskChange[] | null }) {
   return (
     <section aria-labelledby="changes-heading">
       <h2 id="changes-heading" className={sectionHeading}>
-        Changes to who does what
+        Who changed what
       </h2>
       {changes ? (
         <ChangeList changes={changes.slice(0, SHOWN)} />

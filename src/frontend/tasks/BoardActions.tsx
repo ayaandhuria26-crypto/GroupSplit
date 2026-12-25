@@ -1,17 +1,37 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
-import type { BoardFilter, TaskResult } from "@/middle/tasks/types";
+import {
+  createContext,
+  useActionState,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
+import { flushSync } from "react-dom";
+import type { BoardFilter, SplitPlan, TaskResult } from "@/middle/tasks/types";
 import { CheckIcon, CloseIcon, WarningIcon } from "@/frontend/shared/icons";
+import { settle } from "@/frontend/shared/motion/paper";
+import { SubmitButton } from "@/frontend/shared/SubmitButton";
+import { cardStates, flash, showChanges, type CardStates } from "./cardChanges";
 
-const SendContext = createContext<(formData: FormData) => void>(() => {});
+export const BoardContext = createContext<{
+  send: (formData: FormData) => void;
+  // What Auto-split would do, while somebody is looking at it.
+  plan: SplitPlan | null;
+  // Takes away the plan, or the message.
+  close: () => void;
+}>({ send: () => {}, plan: null, close: () => {} });
 
 // Where someone was on the board when they pressed a button.
 type Place = {
   button: HTMLElement | null;
   // Set when the button is inside a card's menu.
   menu: HTMLDetailsElement | null;
-  card: Element | null;
+  cardId: string | null;
   neighbour: Element | null;
   column: Element | null;
 };
@@ -21,12 +41,14 @@ type Place = {
 export function BoardActions({
   action,
   saved,
+  projectId,
   filter,
   children,
 }: {
   action: (previous: TaskResult | null, formData: FormData) => Promise<TaskResult>;
   // What the task form just saved, if someone came from there.
   saved: TaskResult | null;
+  projectId: string;
   filter: BoardFilter;
   children: ReactNode;
 }) {
@@ -34,8 +56,13 @@ export function BoardActions({
   const [closed, setClosed] = useState<TaskResult | null>(null);
   const [shownFilter, setShownFilter] = useState(filter);
   const place = useRef<Place | null>(null);
+  const seen = useRef<{ filter: BoardFilter; cards: CardStates } | null>(null);
   const message = useRef<HTMLParagraphElement>(null);
-  const shown = result !== closed ? result : null;
+  const bar = useRef<HTMLDivElement>(null);
+  const latest = result !== closed ? result : null;
+  const plan = latest?.plan ?? null;
+  // The plan has its own place on the page, next to the button that asks for it.
+  const shown = plan ? null : latest;
 
   // With another filter on, the task in the message may not be listed any more.
   if (filter !== shownFilter) {
@@ -45,16 +72,22 @@ export function BoardActions({
 
   // Arriving at one card, from the task form or a link like /tasks#task-123.
   useEffect(() => {
-    if (!window.location.hash.startsWith("#task-")) return;
-    showCard(window.location.hash.slice(1));
+    if (window.location.hash.startsWith("#task-")) showCard(window.location.hash.slice(1));
     // Start at the message, so a screen reader reads what was saved.
     if (saved) message.current?.focus({ preventScroll: true });
     // Only when the page opens. Later results are handled below.
   }, []);
 
-  useEffect(() => {
+  // Marks what is different from the last time, whoever changed it. This runs
+  // before the new board shows, so a card is already marked while it slides.
+  useLayoutEffect(() => {
+    if (seen.current?.filter === filter) showChanges(seen.current.cards);
+    seen.current = { filter, cards: cardStates() };
+  }, [filter, children]);
+
+  useLayoutEffect(() => {
     if (!result || !place.current) return;
-    if (result.movedTaskId) flash(document.getElementById(`task-${result.movedTaskId}`));
+    settle(bar.current);
     // After a problem the menu stays open, to try again.
     if (result.ok && place.current.menu) place.current.menu.open = false;
 
@@ -65,29 +98,31 @@ export function BoardActions({
 
   function rememberPlace(event: SyntheticEvent<HTMLElement, SubmitEvent>) {
     const button = event.nativeEvent.submitter;
-    const card = button?.closest("li") ?? null;
+    const card = button?.closest("[data-state]") ?? null;
     // The first <details> in a card is its menu. Delete opens inside it.
     const menu = card?.querySelector("details") ?? null;
     place.current = {
       button,
       menu: menu?.contains(button) ? menu : null,
-      card,
+      cardId: card?.id ?? null,
       neighbour: card?.nextElementSibling ?? card?.previousElementSibling ?? null,
       column: card?.closest("section") ?? null,
     };
   }
 
   function close() {
-    setClosed(result);
+    // First without the plan or the message, so that its place on the page is there again.
+    flushSync(() => setClosed(result));
     focusNear(place.current, message.current);
   }
 
   return (
-    <SendContext value={send}>
+    <BoardContext value={{ send, plan, close }}>
       <div onSubmit={rememberPlace}>{children}</div>
 
-      <div className="pointer-events-none sticky bottom-4 z-10 mt-6">
+      <div onSubmit={rememberPlace} className="board-message pointer-events-none sticky bottom-4 z-10 mt-6">
         <div
+          ref={bar}
           className={
             shown
               ? "pointer-events-auto flex w-fit max-w-full items-center gap-2 rounded-lg bg-foreground py-1.5 pr-1.5 pl-4 text-background shadow-lg"
@@ -99,6 +134,19 @@ export function BoardActions({
           <p ref={message} role="status" tabIndex={-1} className="min-w-0 text-sm font-medium break-words sm:text-base">
             {shown && <span key={shown.at}>{shown.message}</span>}
           </p>
+          {shown?.undo && shown.undo.length > 0 && (
+            <TaskActionForm run="undo-split" projectId={projectId} className="shrink-0">
+              {shown.undo.map((given) => (
+                <input key={given} type="hidden" name="given" value={given} />
+              ))}
+              <SubmitButton
+                pendingText="Undoing…"
+                className="flex min-h-11 cursor-pointer items-center px-2 font-semibold underline underline-offset-4"
+              >
+                Undo
+              </SubmitButton>
+            </TaskActionForm>
+          )}
           {shown?.movedTaskId && (
             <a
               href={`#task-${shown.movedTaskId}`}
@@ -123,7 +171,7 @@ export function BoardActions({
           )}
         </div>
       </div>
-    </SendContext>
+    </BoardContext>
   );
 }
 
@@ -135,13 +183,23 @@ export function TaskActionForm({
   className,
   children,
 }: {
-  run: "agree" | "agree-all" | "auto-split" | "withdraw" | "take" | "status" | "delete";
+  run:
+    | "agree"
+    | "agree-all"
+    | "withdraw"
+    | "take"
+    | "status"
+    | "ping"
+    | "delete"
+    | "plan-split"
+    | "auto-split"
+    | "undo-split";
   projectId: string;
   taskId?: string;
   className?: string;
   children: ReactNode;
 }) {
-  const send = useContext(SendContext);
+  const { send } = useContext(BoardContext);
   return (
     <form action={send} className={className}>
       <input type="hidden" name="do" value={run} />
@@ -152,12 +210,14 @@ export function TaskActionForm({
   );
 }
 
-// The first of these that is still on the page: the same button, the same card,
-// the card next to it, the column, the message.
+// The first of these that is still on the page: the same button, the same card
+// (which may be in another column now), the card next to it, the column, the
+// message.
 function focusNear(place: Place | null, message: HTMLElement | null) {
+  const card = place?.cardId ? document.getElementById(place.cardId) : null;
   const choices = [
     place?.button,
-    place?.card?.querySelector<HTMLElement>("h4"),
+    card?.querySelector<HTMLElement>("h4"),
     place?.neighbour?.querySelector<HTMLElement>("h4"),
     place?.column?.querySelector<HTMLElement>("h3"),
     message,
@@ -174,12 +234,4 @@ function showCard(id: string) {
   card.scrollIntoView({ block: "center" });
   card.querySelector("h4")?.focus({ preventScroll: true });
   flash(card);
-}
-
-// A few seconds of yellow, like a highlighter, so the eye finds the card.
-function flash(card: Element | null) {
-  card?.animate([{ backgroundColor: "var(--highlight)" }, { backgroundColor: "var(--background)" }], {
-    duration: 2500,
-    easing: "ease-in",
-  });
 }

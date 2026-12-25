@@ -12,10 +12,13 @@ export function ProjectFields({
   values,
   errors = {},
   autoFocus = false,
+  inClass = false,
 }: {
   values?: Values;
   errors?: NewProjectFieldErrors;
   autoFocus?: boolean;
+  // A project in a teacher's class has the name of that class.
+  inClass?: boolean;
 }) {
   return (
     <>
@@ -44,28 +47,32 @@ export function ProjectFields({
         )}
       </div>
 
-      <div>
-        <label htmlFor="className" className={fieldLabel}>
-          Class <span className="font-normal text-muted">(optional)</span>
-        </label>
-        <input
-          id="className"
-          name="className"
-          type="text"
-          maxLength={120}
-          autoComplete="off"
-          defaultValue={values?.className}
-          aria-invalid={errors.className ? true : undefined}
-          aria-describedby={errors.className ? "className-error" : undefined}
-          placeholder="AP US History, period 3"
-          className={`mt-2 ${textInput}`}
-        />
-        {errors.className && (
-          <p id="className-error" className={fieldError}>
-            {errors.className}
-          </p>
-        )}
-      </div>
+      {inClass ? (
+        <input type="hidden" name="className" value={values?.className} />
+      ) : (
+        <div>
+          <label htmlFor="className" className={fieldLabel}>
+            Class <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input
+            id="className"
+            name="className"
+            type="text"
+            maxLength={120}
+            autoComplete="off"
+            defaultValue={values?.className}
+            aria-invalid={errors.className ? true : undefined}
+            aria-describedby={errors.className ? "className-error" : undefined}
+            placeholder="AP US History, period 3"
+            className={`mt-2 ${textInput}`}
+          />
+          {errors.className && (
+            <p id="className-error" className={fieldError}>
+              {errors.className}
+            </p>
+          )}
+        </div>
+      )}
 
       <DueDateField initialDate={values?.dueDate ?? ""} error={errors.dueDate} />
     </>

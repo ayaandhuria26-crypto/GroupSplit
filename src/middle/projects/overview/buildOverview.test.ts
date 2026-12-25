@@ -14,6 +14,7 @@ const project: ProjectDetail = {
   status: "active",
   inviteCode: "AAAA-1111",
   createdBy: "me",
+  createdAt: "2027-01-04T15:00:00Z",
   members: [{ id: "row-1", userId: "me", name: "Maya", role: "creator", joinedAt: "2026-12-01T12:00:00Z" }],
   tasks: [task({ id: "a", ownerId: null })],
   files: [{ id: "f1", externalId: "doc-1", title: "Script", mimeType: "application/vnd.google-apps.document" }],

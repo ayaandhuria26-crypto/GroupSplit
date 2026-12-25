@@ -1,4 +1,6 @@
 import type { JoinedMember, Task, TaskStatus } from "@/backend/tasks/queries";
+import { canPingAbout } from "@/middle/nudges/rules";
+import { schoolDay } from "@/middle/projects/schoolDay";
 import { summarizeAgreement, type AgreementSummary } from "./agreement";
 import { shortNames } from "./names";
 import { canChangeTask, type BoardViewer } from "./permissions";
@@ -11,9 +13,12 @@ export type BoardTask = Task & {
   needsMyOk: boolean;
   // The viewer may edit, move and delete it.
   canChange: boolean;
+  // It's a teammate's task, and late or nearly due.
+  canPing: boolean;
 };
 
 export function toBoardTasks(tasks: readonly Task[], members: readonly JoinedMember[], viewer: BoardViewer): BoardTask[] {
+  const today = schoolDay(new Date());
   const people = shortNames(members, viewer.id);
   return tasks.map((task) => {
     const agreement = summarizeAgreement(task.agreedBy, people, viewer.id);
@@ -22,6 +27,11 @@ export function toBoardTasks(tasks: readonly Task[], members: readonly JoinedMem
       agreement,
       needsMyOk: viewer.canEdit && !agreement.viewerAgreed,
       canChange: canChangeTask(task, viewer),
+      canPing:
+        viewer.canEdit &&
+        task.ownerId !== viewer.id &&
+        members.some(({ userId }) => userId === task.ownerId) &&
+        canPingAbout(task, today),
     };
   });
 }

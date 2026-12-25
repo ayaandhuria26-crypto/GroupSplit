@@ -21,6 +21,11 @@ export function DeleteAccountPage({ soloProjectNames }: { soloProjectNames: stri
           <Effect title="GroupSplit&rsquo;s access to your Google Drive">
             The files stay in your Drive. The ones you linked stop being tracked until a teammate links them again.
           </Effect>
+          <Effect title="What you added yourself">
+            The points you gave your teammates, the photos and files you added, your check-ins, days off and reminders, who
+            you worked together with, when you were free to meet, and your classes. Your group and your teacher can&rsquo;t
+            open them anymore either.
+          </Effect>
           {soloProjectNames.length > 0 && (
             <Effect title="Projects only you are in">
               With their tasks and saved copies:
@@ -40,15 +45,20 @@ export function DeleteAccountPage({ soloProjectNames }: { soloProjectNames: stri
             Still marked done in your group&rsquo;s projects, but without your name. Your unfinished tasks go back to the
             group.
           </Effect>
-          <Effect title="Projects you started with others">
-            Your group keeps working in them, but nobody can change their details, remove people or delete them any more.
-            If one should go for everyone, delete it in its settings first.
+          <Effect title="Projects with other people in them">
+            They go on without you. If you started one, nobody can change its details, remove people or delete it anymore, so
+            if it should go for everyone, delete it in its settings first. A project in a teacher&rsquo;s class always stays.
           </Effect>
           <Effect title="Saved copies and the record of edits">
-            They hold the whole group&rsquo;s work. Your edits stay in the record without your name or email. If you edit a
-            linked file again later, Google tells GroupSplit which email did it.
+            They hold the whole group&rsquo;s work. Your edits stay in the record without your name or email. A name you
+            typed in a file, like on a title page, is still in the copies. If you edit a linked file again later, Google
+            tells GroupSplit which email did it.
           </Effect>
-          <Effect title="Feedback you sent">Without your name.</Effect>
+          <Effect title="What you wrote in the chat and about a report">
+            Your group can still read it, but without your name.
+          </Effect>
+          <Effect title="Reports you&rsquo;re in">They keep your share and your words, but without your name.</Effect>
+          <Effect title="Feedback you sent">We still have it, but without your name.</Effect>
         </Effects>
       </div>
 

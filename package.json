@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "push-keys": "node scripts/push-keys.mts",
     "snapshots": "node --env-file=.env.local scripts/snapshot-loop.mts"
   },
   "dependencies": {

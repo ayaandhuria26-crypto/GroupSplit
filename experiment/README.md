@@ -13,6 +13,7 @@ Run every command in the project folder (`C:\Ayaan Dhuria\GroupSplit`).
 .venv/Scripts/python.exe -m experiment.practice                     plays all of them in two seconds
 .venv/Scripts/python.exe -m experiment.practice 03-one-big-paste    plays one, and shows who wrote what
 .venv/Scripts/python.exe -m experiment.compare practice             the tables, with practice numbers
+.venv/Scripts/python.exe -m experiment.stats practice               the t-test and the weights, with practice numbers
 .venv/Scripts/python.exe -m experiment.run day --dry-run            what the real run would type on day 1
 ```
 
@@ -30,6 +31,7 @@ Practice numbers show that the programs work. They are never results, and no sce
 | `record.py` | saves and loads what was recorded about a project |
 | `keys.py`, `keys/` | the two answer keys, and how the raters work |
 | `errors.py`, `compare.py` | how far off every method is |
+| `stats.py` | whether a difference could be luck, whether the raters agree, and which weights are best. It needs `scipy` and `pandas` (`pip install scipy pandas`) |
 
 ## Writing a scenario
 
@@ -121,6 +123,7 @@ Nobody may type in these Docs, not even one letter.
 ```
 .venv/Scripts/python.exe -m experiment.run finish       saves the records
 .venv/Scripts/python.exe -m experiment.compare site     makes the tables
+.venv/Scripts/python.exe -m experiment.stats site       the statistics
 ```
 
 `finish` first compares the last text on the site with the script. If they are different, that project isn't saved. If only the names are different, for example because Google named one person and two were typing, it is saved, and the difference is written down. That is a mistake the site really makes, so leaving the project out would make the site look better than it is.

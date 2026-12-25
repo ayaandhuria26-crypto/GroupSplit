@@ -1,21 +1,26 @@
 import { randomUUID } from "node:crypto";
 import type { DemoProject } from "@/backend/demo/project";
 import { mimeTypeFor } from "@/middle/files/rules";
+import { hourOn } from "@/middle/meetings/hours";
+import { addDays } from "@/middle/projects/addDays";
 import { changedLength } from "@/middle/snapshots/changes";
-import { calendar, type Calendar } from "./calendar";
+import { calendar, LAST_DAY, type Calendar } from "./calendar";
 import { demoFileId } from "./fileIds";
 import { FILES, type DemoFile } from "./files";
 import {
+  BUSY,
   CHECKINS,
   COMMENTS,
   DAYS_OFF,
   JOINED,
+  MEETING,
   PEOPLE,
   PROJECT,
   RATINGS,
   REPORT_COMMENT,
   TAKEN_OVER,
   TASKS,
+  TOGETHER,
   VISITOR,
   type DemoTask,
   type Person,
@@ -75,17 +80,42 @@ export function demoProject(ids: Record<Person, string>, now: Date): DemoProject
     excused: DAYS_OFF.flatMap(({ person, days, reason }) =>
       days.map((day) => ({ user_id: ids[person], day: date(day), reason, confirmed_by: ids[VISITOR] })),
     ),
+    together: TOGETHER.map((tag) => ({
+      linked_item_id: files[tag.file].file.id,
+      section_ref: date(tag.day),
+      tagged_by: ids[tag.by],
+      tagged_user_id: ids[tag.with],
+    })),
+    meeting: {
+      id: randomUUID(),
+      created_by: ids[MEETING.by],
+      topic: MEETING.topic,
+      first_day: date(LAST_DAY + 1),
+      days: MEETING.days,
+      first_hour: MEETING.from,
+      last_hour: MEETING.until,
+      created_at: at(MEETING.when),
+    },
+    meetingAnswers: Object.entries(MEETING.free).map(([person, days]) => ({
+      user_id: ids[person as Person],
+      free: days.flatMap((hours, index) => hours.map((hour) => hourOn(addDays(date(LAST_DAY + 1), index), hour))),
+    })),
+    statuses: [{ user_id: ids[BUSY.person], kind: "busy", note: BUSY.note, until_day: date(BUSY.until) }],
     checkins: CHECKINS.map(({ by, when, did, blockers }) => ({
       user_id: ids[by],
       did,
       blockers: blockers ?? null,
       created_at: at(when),
     })),
-    comments: COMMENTS.map(({ by, when, task, body }) => ({
-      task_id: taskIds[task],
+    // The visitor hasn't seen the newest message yet.
+    comments: COMMENTS.map(({ by, when, task, body }, index) => ({
+      task_id: task && taskIds[task],
       sender_id: ids[by],
       body,
       sent_at: at(when),
+      seen_by: PEOPLE.filter((person) => person !== by && !(person === VISITOR && index === COMMENTS.length - 1)).map(
+        (person) => ids[person],
+      ),
     })),
     reportComments: [{ user_id: ids[REPORT_COMMENT.by], body: REPORT_COMMENT.body, created_at: at(REPORT_COMMENT.when) }],
     takenOver: TAKEN_OVER.map(({ task, from, to, when }) => ({

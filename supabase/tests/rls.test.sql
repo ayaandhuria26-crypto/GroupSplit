@@ -117,7 +117,7 @@ set local request.jwt.claims = '{"role": "anon"}';
 select is((select count(*)::int from public.projects), 0, 'anon sees no projects');
 select throws_ok($$ select count(*) from public.profiles $$, '42501', null, 'anon cannot read profiles');
 select throws_ok($$ select count(*) from public.members $$, '42501', null, 'anon cannot read members');
-select is((select count(*)::int from public.messages), 0, 'anon sees no messages');
+select throws_ok($$ select count(*) from public.messages $$, '42501', null, 'anon cannot read messages');
 
 select throws_ok(
   $$ select public.create_project('Sneaky') $$,
@@ -152,8 +152,8 @@ select is((select count(*)::int from public.linked_items), 1, 'alice sees only P
 
 select set_eq(
   $$ select name from public.profiles $$,
-  array['Alice', 'Bob'],
-  'alice sees her own profile and her teammate, nobody else'
+  array['Alice', 'Bob', 'Tess'],
+  'alice sees her own profile, her teammate and their teacher, nobody else'
 );
 
 select is((select count(*)::int from public.connector_accounts), 0, 'alice cannot read Google tokens, not even her own');
@@ -333,7 +333,7 @@ select results_eq(
   'tess sees the project in her class and nothing else'
 );
 
-select is((select count(*)::int from public.activity_events), 2, 'tess sees every activity timeline in her class project');
+select is((select count(*)::int from public.activity_events), 0, 'tess cannot see at what time of day her students worked');
 select is((select count(*)::int from public.peer_ratings), 0, 'tess cannot see individual peer ratings');
 
 select set_eq(

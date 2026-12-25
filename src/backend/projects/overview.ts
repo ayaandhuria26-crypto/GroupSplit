@@ -3,8 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ProjectQueryError } from "./queries";
 
 // The database writes these rows itself whenever a task changes hands, is
-// reopened or is deleted (log_task_change in supabase/migrations).
-const TASK_CHANGES = ["task_reassigned", "task_reopened", "task_deleted"];
+// reopened or is deleted, and when the project joins or leaves a class (see
+// supabase/migrations).
+const TASK_CHANGES = ["task_reassigned", "task_reopened", "task_deleted", "class_joined", "class_left"];
 const NEWEST = 30;
 
 // Which of these are filled in depends on the action. People are stored as ids.
@@ -14,6 +15,7 @@ export type TaskChangeDetails = {
   owner_id?: string | null;
   from?: string | null;
   to?: string | null;
+  by_teacher?: boolean;
 };
 
 export type TaskChangeEntry = {
@@ -33,7 +35,7 @@ type AuditRow = {
   created_at: string;
 };
 
-// Newest first. Row-level security lets only the group and its teacher read them.
+// Newest first. Row-level security lets only the group read them.
 export async function listTaskChanges(supabase: SupabaseClient, projectId: string): Promise<TaskChangeEntry[]> {
   const { data, error } = await supabase
     .from("audit_log")

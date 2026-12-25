@@ -5,8 +5,8 @@ import { GET } from "./route";
 
 vi.mock("@/middle/submission/download");
 
-const open = (token = "the-token", fileId = "essay") =>
-  GET(new NextRequest("https://site.test/t/the-token/files/essay"), { params: Promise.resolve({ token, fileId }) });
+const open = (token = "the-token", address = "https://site.test/t/the-token/files/essay") =>
+  GET(new NextRequest(address), { params: Promise.resolve({ token, fileId: "essay" }) });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -17,10 +17,15 @@ describe("GET /t/<token>/files/<fileId>", () => {
   it("sends the visitor to the file, and nothing may keep that address", async () => {
     vi.mocked(pdfDownloadUrl).mockResolvedValue("https://files.test/essay?key=one-minute");
     const response = await open();
-    expect(pdfDownloadUrl).toHaveBeenCalledWith("the-token", "essay");
+    expect(pdfDownloadUrl).toHaveBeenCalledWith("the-token", "essay", true);
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("https://files.test/essay?key=one-minute");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("lets the browser show the file when it is only opened", async () => {
+    await open("the-token", "https://site.test/t/the-token/files/essay?open");
+    expect(pdfDownloadUrl).toHaveBeenCalledWith("the-token", "essay", false);
   });
 
   it("goes back to the teacher’s page when there is nothing to open", async () => {

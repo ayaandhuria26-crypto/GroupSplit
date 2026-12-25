@@ -67,12 +67,13 @@ export function viewReport(
       .map((id) => ({ name: writers[id].name, words: Math.round(wordsOf(id, "wrote")), why: whyNotCounted(id) }))
       .filter(({ words }) => words > 0),
     writers,
-    files: files.map(({ id, title, mimeType, wrote, text, gaps }) => ({
+    files: files.map(({ id, title, mimeType, wrote, text, slides = [], gaps }) => ({
       id,
       title,
       kind: fileKind(mimeType),
       words: Math.round(Object.values(wrote).reduce((sum, words) => sum + words, 0)),
       text,
+      slides,
       gaps: gaps.map(gapText),
     })),
     sizes: sizeSourceText(report.sizeSources),

@@ -2,10 +2,10 @@ from datetime import datetime
 
 from scoring.combining import combine, fair_range, suggest_deductions
 from scoring.content import content_share
-from scoring.Contributions import count_words
 from scoring.flags import find_flags
 from scoring.history import follow, mark_text
 from scoring.signals import activity_shares, communication_shares, peer_shares, task_shares
+from scoring.slides import count_owners, slide_starts
 
 
 def read_copies(file):
@@ -62,8 +62,9 @@ def make_report(project):
     """Everything the report page needs, worked out from what happened in the project."""
     members = project["members"]
     copies = [read_copies(file) for file in project["files"]]
-    counts = [count_words(snapshots) for snapshots in copies]
     followed = [follow(snapshots) for snapshots in copies]
+    # count_words gives the same answer for a Doc, but doing both would take twice as long.
+    counts = [count_owners(owners) for changes, owners in followed]
     edits = list_edits(project, [changes for changes, owners in followed])
 
     signals = {
@@ -85,6 +86,7 @@ def make_report(project):
             "edited": edited,
             "shared": shared,
             "text": mark_text(snapshots[-1][0], owners) if snapshots else [],
+            "slides": slide_starts(snapshots[-1][0]) if snapshots else [],
         })
 
     return {

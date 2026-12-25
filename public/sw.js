@@ -1,5 +1,5 @@
-// Shows our own "You're offline" page when there is no internet, and does
-// nothing else. School laptops are shared, so this keeps a copy of that one
+// Shows our own "You're offline" page when there is no internet, and the
+// notifications that somebody turned on. School laptops are shared, so this keeps a copy of that one
 // public page with its styles and font, and never a page, a name or an answer
 // that belongs to somebody.
 
@@ -60,3 +60,27 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(request).catch(async () => (await caches.match(pathname)) ?? Response.error()));
   }
 });
+
+// 4. A notification came in. The browser has already unlocked it.
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+  const { title, body, url } = event.data.json();
+  event.waitUntil(
+    // The same tag means that a new one about the same page replaces the old one.
+    self.registration.showNotification(title, { body, tag: url, renotify: true, icon: "/apple-icon.png", data: { url } }),
+  );
+});
+
+// Somebody pressed it: go to the page it is about.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openPage(event.notification.data.url));
+});
+
+async function openPage(url) {
+  const [open] = await self.clients.matchAll({ type: "window" });
+  if (!open) return self.clients.openWindow(url);
+  await open.focus();
+  // Only pages that this script looks after can be moved on.
+  return open.navigate(url).catch(() => self.clients.openWindow(url));
+}

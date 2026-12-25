@@ -59,3 +59,12 @@ export function partsOf(text: TextPiece[][], person: string | null, mostWords: n
   });
   return parts;
 }
+
+// The number of the slide to name above a line of a deck: where the slide
+// starts, and where it goes on after lines that were left out. Otherwise null.
+export function slideAbove(slides: number[], parts: Part[], part: number, line: number): number | null {
+  const slideOf = (at: number) => slides.findLastIndex((start) => start <= at) + 1;
+  const at = parts[part].firstLine + line;
+  const goesOn = line === 0 && parts[part - 1]?.isLeftOut === true;
+  return slides.length > 0 && (goesOn || slideOf(at) !== slideOf(at - 1)) ? slideOf(at) : null;
+}

@@ -10,16 +10,19 @@ const SHOWN = 5;
 // The whole group's unfinished tasks, soonest first. Each line opens that task
 // on the board.
 export function NextTasks({
-  href,
+  base,
   tasks,
   people,
   colorOf,
 }: {
-  href: string;
+  // The address of the project.
+  base: string;
   tasks: ProjectHome["openTasks"];
   people: ProjectHome["people"];
   colorOf: (userId: string | null) => string;
 }) {
+  const href = `${base}/tasks`;
+
   return (
     <section aria-labelledby="next-heading">
       <h2 id="next-heading" className={sectionHeading}>
@@ -27,11 +30,15 @@ export function NextTasks({
       </h2>
       {tasks.length === 0 ? (
         <p className="mt-3 text-muted">
-          Every task is done. If something is missing,{" "}
-          <Link href={`${href}/new`} className={`${textLink} text-foreground`}>
-            add a task
+          Every task is done.{" "}
+          <Link href={`${base}/submit`} transitionTypes={["forward"]} className={`${textLink} text-foreground`}>
+            Turn it in
           </Link>
-          .
+          , or{" "}
+          <Link href={`${href}/new`} transitionTypes={["forward"]} className={`${textLink} text-foreground`}>
+            add a task
+          </Link>{" "}
+          if something is missing.
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-border">
@@ -53,7 +60,7 @@ export function NextTasks({
         </ul>
       )}
       {tasks.length > SHOWN && (
-        <Link href={href} className={`${textLink} mt-2 inline-flex min-h-11 items-center`}>
+        <Link href={href} transitionTypes={["forward"]} className={`${textLink} mt-2 inline-flex min-h-11 items-center`}>
           See all {tasks.length} unfinished tasks
         </Link>
       )}
@@ -74,10 +81,7 @@ function Owner({
   return (
     <span className="mt-1 flex items-center gap-2">
       <Avatar name={person.name} color={color} size="sm" />
-      <span className="min-w-0 truncate">
-        {person.name}
-        {person.isViewer && " (you)"}
-      </span>
+      <span className="min-w-0 truncate">{person.isViewer ? "You" : person.name}</span>
       {started && <span className="shrink-0 text-muted">in progress</span>}
     </span>
   );

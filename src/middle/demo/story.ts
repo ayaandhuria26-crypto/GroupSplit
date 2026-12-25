@@ -101,6 +101,33 @@ export const DAYS_OFF: { person: Person; days: number[]; reason: string }[] = [
   { person: "owen", days: [4, 5], reason: "Sick" },
 ];
 
+// The group is looking for a time to meet, and the visitor hasn't answered yet.
+// The hours are for the first, second and third day.
+export const MEETING: { by: Person; topic: string; when: When; days: 3; from: number; until: number; free: Partial<Record<Person, number[][]>> } = {
+  by: "hannah",
+  topic: "Practice the talk once more",
+  when: [9, "17:22"],
+  days: 3,
+  from: 15,
+  until: 20,
+  free: {
+    hannah: [[15, 16, 17], [16, 17], [15, 16]],
+    mateo: [[17, 18, 19], [16], []],
+    owen: [[16, 17, 18], [15, 16, 17, 18], [16]],
+  },
+};
+
+export const BUSY: { person: Person; note: string; until: number } = {
+  person: "mateo",
+  note: "Basketball finals. I read messages in the evening.",
+  until: 11,
+};
+
+// Waits for the visitor to say if it's true. File 2 is the talk.
+export const TOGETHER: { by: Person; with: Person; day: number; file: number }[] = [
+  { by: "mateo", with: "robin", day: 9, file: 2 },
+];
+
 export const CHECKINS: { by: Person; when: When; did: string; blockers?: string }[] = [
   { by: "hannah", when: [2, "15:58"], did: "Wrote the first part of the report and the list of sources." },
   { by: "mateo", when: [2, "16:20"], did: "Wrote down how we measured." },
@@ -112,14 +139,27 @@ export const CHECKINS: { by: Person; when: When; did: string; blockers?: string 
   { by: "owen", when: [8, "17:12"], did: "Finished the part about trees, and one slide." },
 ];
 
-export const COMMENTS: { by: Person; when: When; task: TaskKey; body: string }[] = [
+// Without a task it is a message to the whole group. Oldest first.
+export const COMMENTS: { by: Person; when: When; task: TaskKey | null; body: string }[] = [
+  { by: "robin", when: [1, "13:26"], task: null, body: "I added the tasks. @everyone please check the sizes and agree if they look right." },
+  { by: "hannah", when: [1, "13:31"], task: null, body: "Looks fair to me. I’ll start with the sources." },
+  { by: "mateo", when: [1, "13:33"], task: null, body: "Same. I can make the slides when the report is almost done." },
   { by: "hannah", when: [2, "15:54"], task: "sources", body: "The EPA has a page about heat islands and one about trees. Both have numbers we can use." },
+  { by: "mateo", when: [2, "16:24"], task: null, body: "I found the paper with our September numbers. It was in my gym bag the whole time." },
+  { by: "owen", when: [4, "08:12"], task: null, body: "Sorry, I’m sick and have to stay home today. I can’t do the table." },
+  { by: "hannah", when: [4, "12:20"], task: null, body: "No problem, get better first." },
   { by: "mateo", when: [4, "15:42"], task: "table", body: "Owen is out sick, so I’m doing the table today." },
+  { by: "robin", when: [4, "15:50"], task: null, body: "Thanks, Mateo. I’ll do one of your slides for that." },
+  { by: "owen", when: [6, "08:05"], task: null, body: "I’m back. The part about trees will be done this week." },
   { by: "robin", when: [6, "16:24"], task: "city", body: "I wrote this in my notes app on the bus and pasted it in." },
   { by: "mateo", when: [6, "16:40"], task: "city", body: "It reads well. Can we keep it to four ideas?" },
   { by: "hannah", when: [7, "15:14"], task: "tree", body: "We were over two pages, so I took out the part about air conditioning. It’s good, so let’s say it in the talk." },
+  { by: "owen", when: [7, "16:32"], task: null, body: "My pictures of both streets are in the slides now." },
   { by: "owen", when: [8, "16:46"], task: "tree", body: "Good idea. The second half is in now." },
+  { by: "hannah", when: [8, "17:21"], task: null, body: "The report is almost done. @Robin can you check the spelling and the sources at the end?" },
+  { by: "robin", when: [8, "17:40"], task: null, body: "Sure." },
   { by: "mateo", when: [9, "17:03"], task: "timing", body: "7 minutes and 40 seconds, with pauses." },
+  { by: "hannah", when: [9, "17:20"], task: null, body: "@Robin can you rate the group and say if the report looks right? Then we can turn it in." },
 ];
 
 // Everyone splits 100 points among the others. The visitor hasn't yet.

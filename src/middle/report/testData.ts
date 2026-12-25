@@ -56,6 +56,7 @@ export function rows(overrides: Partial<ReportRows> = {}): ReportRows {
     checkins: [],
     comments: [],
     nudges: [],
+    together: [],
     ...overrides,
   };
 }

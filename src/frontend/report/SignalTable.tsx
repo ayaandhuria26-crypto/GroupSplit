@@ -6,7 +6,7 @@ export const EXPLANATIONS: Record<SignalName, string> = {
   tasks: "Finished tasks that everyone agreed to. Bigger ones count more, late ones half.",
   peer: "How the teammates split their 100 points.",
   activity: "On how many days someone worked in a linked file.",
-  communication: "Check-ins and comments on tasks.",
+  communication: "Check-ins, answers to reminders, and comments on tasks.",
 };
 
 // Null for somebody on their own, who has nobody to compare with.
@@ -68,23 +68,23 @@ function SignalRows({ signal, fair, isOwn }: { signal: SignalView; fair: Fair; i
   return (
     <tbody className="break-inside-avoid border-t border-border">
       <tr>
-        <th scope="row" className="pt-3 font-semibold">
+        <th scope="row" className="pt-3 font-semibold print:pt-2">
           {label}
         </th>
         {isCounted ? (
           <>
-            <td className="pt-3 pl-3 text-right">{percent}%</td>
-            <td className="pt-3 pl-3 text-right text-muted">{counts}%</td>
-            <td className="w-16 pt-3 pl-3 text-right font-bold">{adds}</td>
+            <td className="pt-3 pl-3 text-right print:pt-2">{percent}%</td>
+            <td className="pt-3 pl-3 text-right text-muted print:pt-2">{counts}%</td>
+            <td className="w-16 pt-3 pl-3 text-right font-bold print:pt-2">{adds}</td>
           </>
         ) : (
-          <td colSpan={3} className="pt-3 pl-3 text-right text-muted">
+          <td colSpan={3} className="pt-3 pl-3 text-right text-muted print:pt-2">
             Not counted
           </td>
         )}
       </tr>
       <tr>
-        <td colSpan={4} className="pb-3">
+        <td colSpan={4} className="pb-3 print:pb-2">
           {isCounted && <Bar percent={percent} lines={fair ? [fair.share] : []} />}
           {/* The teacher has these once for everybody. */}
           {isOwn && <p className="mt-1.5 text-sm text-muted">{explanation}</p>}

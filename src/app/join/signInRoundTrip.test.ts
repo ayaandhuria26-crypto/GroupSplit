@@ -38,7 +38,8 @@ vi.mock("@/backend/google/config", async (original) => ({
 }));
 vi.mock("@/backend/google/oauth", async (original) => ({
   ...(await original<object>()),
-  exchangeCodeForIdToken: async () => "id-token",
+  exchangeCodeForIdToken: async () =>
+    `head.${Buffer.from(JSON.stringify({ email: "maya@example.com", email_verified: true })).toString("base64url")}.signature`,
   exchangeAuthorizationCode: async () => ({
     accessToken: "a",
     refreshToken: "r",
@@ -72,6 +73,7 @@ vi.mock("@/backend/supabase/server", () => {
 beforeEach(() => {
   world.signedIn = false;
   world.driveConnected = false;
+  vi.unstubAllEnvs();
 });
 
 describe("opening an invite link while signed out", () => {
@@ -98,6 +100,12 @@ describe("opening an invite link while signed out", () => {
   it("skips the Drive step for someone who has connected it before", async () => {
     world.driveConnected = true;
     expect(await signInFrom(INVITE)).toBe(INVITE);
+  });
+
+  it("turns away someone who isn't a tester, before they get an account", async () => {
+    vi.stubEnv("TESTERS", "leo@example.com");
+    expect(await signInFrom(INVITE)).toBe("/signin?error=closed&next=%2Fjoin%2F7F3A-09BC");
+    expect(world.signedIn).toBe(false);
   });
 
   it("shows the invite itself once signed in", async () => {

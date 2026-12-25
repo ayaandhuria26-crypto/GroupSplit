@@ -17,6 +17,17 @@ const EMPTY: OwnRows = {
   ratings: [],
   comments: [],
   confirmations: [],
+  messages: [],
+  checkIns: [],
+  reminders: [],
+  uploads: [],
+  daysOff: [],
+  together: [],
+  classes: [],
+  statuses: [],
+  meetings: [],
+  freeHours: [],
+  devices: [],
 };
 
 const membership = (personId: string, projectId: string, name: string, createdBy: string | null) => ({
@@ -87,6 +98,7 @@ describe("buildMyData", () => {
     const data = buildMyData({
       user: MAYA,
       rows: {
+        ...EMPTY,
         profile: { name: "Maya Chen", role: "student", created_at: "2026-12-20T14:00:00Z" },
         memberships: [membership(MAYA.id, "p1", "Civil War podcast", MAYA.id)],
         tasks: [task(MAYA.id, "Write the intro")],
@@ -201,5 +213,64 @@ describe("buildMyData", () => {
     const data = build({});
     expect(data.projects).toEqual([]);
     expect(data.googleDrive).toEqual({ connected: false, connectedAt: null });
+  });
+
+  it("has what someone wrote and added, and nothing from teammates", () => {
+    const at = "2026-12-23T13:00:00Z";
+    const own = { user_id: MAYA.id, project_id: "p1" };
+    const leos = { user_id: LEO.id, project_id: "p1" };
+    const data = build({
+      messages: [
+        { sender_id: MAYA.id, project_id: "p1", task_id: null, body: "Hi", sent_at: at },
+        { sender_id: LEO.id, project_id: "p1", task_id: "t1", body: "Leo's words", sent_at: at },
+      ],
+      checkIns: [{ ...own, did: "The intro", blockers: null, created_at: at }, { ...leos, did: "Leo's words", blockers: null, created_at: at }],
+      reminders: [
+        { to_id: MAYA.id, project_id: "p1", type: "urgent", status: "answered", created_at: at },
+        { to_id: LEO.id, project_id: "p1", type: "notification", status: "unread", created_at: at },
+      ],
+      uploads: [{ ...own, title: "Poster", about: "I painted it", created_at: at }, { ...leos, title: "Leo's words", about: "", created_at: at }],
+      daysOff: [{ ...own, day: "2026-12-22", reason: "Flu", confirmed_by: "a-teacher" }, { ...leos, day: "2026-12-22", reason: "Leo's words", confirmed_by: null }],
+      together: [{ tagged_by: LEO.id, tagged_user_id: MAYA.id, project_id: "p1", section_ref: "2026-12-21", confirmed_at: at }],
+    });
+
+    expect(data.messages).toMatchObject([{ where: "Group chat", message: "Hi" }]);
+    expect(data.checkIns).toMatchObject([{ whatYouDid: "The intro" }]);
+    expect(data.remindersYouGot).toMatchObject([{ from: "A teammate", answered: true }]);
+    expect(data.photosAndFilesYouAdded).toMatchObject([{ name: "Poster" }]);
+    expect(data.daysOff).toMatchObject([{ reason: "Flu", confirmedByTeacher: true }]);
+    expect(data.daysYouWorkedTogether).toMatchObject([{ saidBy: "A teammate", confirmed: true }]);
+    expect(JSON.stringify(data)).not.toMatch(/Leo's words|a-teacher|22222222/);
+  });
+
+  it("has how it's going, meetings and notifications, and nothing from teammates", () => {
+    const at = "2026-12-24T13:00:00Z";
+    const meeting = { project_id: "p1", topic: "Practice the talk" };
+    const status = { project_id: "p1", kind: "busy", until_day: "2026-12-28", set_at: at } as const;
+    const data = build({
+      memberships: [membership(MAYA.id, "p1", "Podcast", LEO.id)],
+      statuses: [{ ...status, user_id: MAYA.id, note: "Track meet" }, { ...status, user_id: LEO.id, note: "Leo's words" }],
+      meetings: [
+        { ...meeting, created_by: MAYA.id, created_at: at },
+        { ...meeting, topic: "Leo's words", created_by: LEO.id, created_at: at },
+      ],
+      freeHours: [
+        { user_id: MAYA.id, free: ["2026-12-28T16"], created_at: at, meeting },
+        { user_id: MAYA.id, free: [], created_at: at, meeting: null },
+        { user_id: LEO.id, free: ["2026-12-29T09"], created_at: at, meeting },
+      ],
+      devices: [{ user_id: MAYA.id, created_at: at }, { user_id: LEO.id, created_at: "2026-12-20T09:00:00Z" }],
+    });
+
+    expect(data.howItsGoing).toEqual([
+      { project: "Podcast", youSaid: "I'm busy", note: "Track meet", until: "2026-12-28", at },
+    ]);
+    expect(data.meetingsYouAskedFor).toEqual([{ project: "Podcast", about: "Practice the talk", at }]);
+    expect(data.whenYouSaidYouWereFree).toMatchObject([
+      { project: "Podcast", meeting: "Practice the talk", hours: ["2026-12-28T16"] },
+      { project: "A project you're no longer in", meeting: null, hours: [] },
+    ]);
+    expect(data.notificationsTurnedOnAt).toEqual([at]);
+    expect(JSON.stringify(data)).not.toMatch(/Leo's words|22222222|T09/);
   });
 });

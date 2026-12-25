@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreedToAllMessage, movedMessage, quoted, splitMessage, takenMessage } from "./results";
+import { agreedToAllMessage, movedMessage, quoted, splitMessage, takenMessage, undoneMessage } from "./results";
 
 const nothing = { agreed: 0, changed: [], failed: [], deleted: 0 };
 
@@ -51,26 +51,25 @@ describe("takenMessage", () => {
 });
 
 describe("splitMessage", () => {
-  const people = [
-    { userId: "maya", name: "you" },
-    { userId: "leo", name: "Leo" },
-    { userId: "sam", name: "Sam" },
-  ];
-
-  it("says who got how many", () => {
-    expect(splitMessage(["leo", "maya", "leo"], people)).toBe(
-      "3 tasks shared out: 1 for you and 2 for Leo. Everyone else needs to agree to them.",
-    );
-    expect(splitMessage(["sam"], people)).toBe("1 task shared out: 1 for Sam. Everyone else needs to agree to it.");
-  });
-
-  it("names everybody, also in a big group", () => {
-    const group = ["A", "B", "C", "D", "E"].map((name) => ({ userId: name, name }));
-    expect(splitMessage(["A", "B", "C", "D", "E"], group)).toContain("1 for A, 1 for B, 1 for C, 1 for D and 1 for E.");
+  it("says how many, and what comes next", () => {
+    expect(splitMessage(3, 3)).toBe("3 tasks shared out. Everyone else needs to agree to them.");
+    expect(splitMessage(1, 1)).toBe("1 task shared out. Everyone else needs to agree to it.");
   });
 
   it("is clear when somebody else was faster", () => {
-    expect(splitMessage([], people)).toBe("Someone else just took those tasks.");
+    expect(splitMessage(0, 2)).toBe("Someone else just took those tasks.");
+    expect(splitMessage(1, 2)).toContain("1 task changed in the meantime, so check the board.");
+  });
+});
+
+describe("undoneMessage", () => {
+  it("says what is free again, and what stayed", () => {
+    expect(undoneMessage(1, 1)).toBe("Undone. Nobody has that task now.");
+    expect(undoneMessage(3, 3)).toBe("Undone. Nobody has those 3 tasks now.");
+    expect(undoneMessage(3, 4)).toBe(
+      "Undone. Nobody has those 3 tasks now. 1 task stayed, because somebody already started or changed it.",
+    );
+    expect(undoneMessage(0, 2)).toMatch(/^Nothing was undone/);
   });
 });
 

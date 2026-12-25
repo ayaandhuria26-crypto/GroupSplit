@@ -54,6 +54,14 @@ describe("a task that changed hands", () => {
   });
 });
 
+describe("a project and its class", () => {
+  it("says who put it in, and who took it out", () => {
+    expect(sentence("class_joined", "leo", { title: "US History" })).toBe("Leo Ortiz put the project in the class “US History”.");
+    expect(sentence("class_left", "me", { title: undefined })).toBe("You took the project out of its class.");
+    expect(sentence("class_left", "ortiz", { title: undefined, by_teacher: true })).toBe("The teacher took the project out of its class.");
+  });
+});
+
 describe("a task that was reopened or deleted", () => {
   it("names the owner when somebody else did it", () => {
     expect(sentence("task_reopened", "leo", { owner_id: "leo" })).toBe("Leo Ortiz reopened “Slides 4 to 9”.");

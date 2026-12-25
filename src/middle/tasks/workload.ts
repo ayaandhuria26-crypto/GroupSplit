@@ -1,3 +1,4 @@
+import { wholePercents } from "@/middle/report/wholePercents";
 import { SIZE_POINTS } from "./agreement";
 
 export type PersonLoad = {
@@ -22,11 +23,9 @@ export function workloadByPerson(
     members.map((member) => [member.userId, { ...member, points: 0 }]),
   );
   const unowned = { userId: null, name: "No owner", points: 0 };
-  let total = 0;
 
   for (const task of tasks) {
     const points = SIZE_POINTS[task.size];
-    total += points;
     if (task.ownerId === null) {
       unowned.points += points;
       continue;
@@ -37,7 +36,8 @@ export function workloadByPerson(
   }
 
   const people = [...loads.values(), ...(unowned.points > 0 ? [unowned] : [])];
-  return people.map((load) => ({ ...load, percent: total === 0 ? 0 : Math.round((load.points / total) * 100) }));
+  const percents = wholePercents(people.map(({ points }) => points));
+  return people.map((load, i) => ({ ...load, percent: percents[i] }));
 }
 
 export function pointsText(points: number): string {

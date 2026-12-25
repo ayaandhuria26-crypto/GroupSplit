@@ -1,7 +1,10 @@
 import { closedProjectMessage } from "@/middle/projects/closed";
 import type { ProjectSettings } from "@/middle/projects/settings/buildSettings";
+import type { ProjectSettingsData } from "@/middle/projects/settings/load";
 import { leaveProjectAction, newInviteCodeAction } from "@/middle/projects/settings/actions";
 import type { ProjectStatus } from "@/middle/projects/types";
+import { ClassSection } from "@/frontend/classes/ClassSection";
+import { DaysOffSection } from "@/frontend/daysOff/DaysOffSection";
 import { formatDueDate } from "@/frontend/shared/formatDate";
 import { Notice } from "@/frontend/shared/Notice";
 import { personClass } from "@/frontend/shared/people";
@@ -21,11 +24,11 @@ export function ProjectSettingsPage({
   done,
   error,
 }: {
-  settings: ProjectSettings;
+  settings: ProjectSettingsData;
   done: string | null;
   error: string | null;
 }) {
-  const { id, status, people, viewerStartedIt, viewerIsLast } = settings;
+  const { id, status, people, viewerStartedIt, viewerIsLast, schoolClass, daysOff } = settings;
   const canEdit = viewerStartedIt && status === "active";
   const viewer = people.find((person) => person.isViewer);
   const color = personClass(people.findIndex((person) => person.isViewer));
@@ -40,12 +43,24 @@ export function ProjectSettingsPage({
 
       <div>
         <SettingsSection id="details" title="Details">
-          {canEdit ? <DetailsForm settings={settings} color={color} /> : <Details settings={settings} />}
+          {canEdit ? <DetailsForm settings={settings} color={color} inClass={schoolClass !== null} /> : <Details settings={settings} />}
         </SettingsSection>
 
         <SettingsSection id="people" title="People">
           <PeopleList settings={settings} />
         </SettingsSection>
+
+        {(canEdit || schoolClass) && (
+          <SettingsSection id="class" title="Class">
+            <ClassSection projectId={id} schoolClass={schoolClass} canEdit={canEdit} />
+          </SettingsSection>
+        )}
+
+        {(status === "active" || daysOff.length > 0) && (
+          <SettingsSection id="days-off" title="Days off">
+            <DaysOffSection projectId={id} daysOff={daysOff} isOpen={status === "active"} hasTeacher={schoolClass !== null} />
+          </SettingsSection>
+        )}
 
         {canEdit && (
           <SettingsSection id="invite-code" title="Invite code">

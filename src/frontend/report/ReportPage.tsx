@@ -4,6 +4,7 @@ import { ProjectShell } from "@/frontend/projects/ProjectShell";
 import { formatDay } from "@/frontend/shared/formatDate";
 import { Notice } from "@/frontend/shared/Notice";
 import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
+import { DemoGuide } from "./DemoGuide";
 import { ConfirmReport } from "./input/ConfirmReport";
 import { RatingForm } from "./input/RatingForm";
 import { ReportComments } from "./input/ReportComments";
@@ -13,7 +14,7 @@ import { hasShares } from "./sentences";
 // The report for somebody in the group. What they can say about it comes right
 // after the shares, before the text and the numbers behind them.
 export function ReportPage({ data }: { data: ReportPageData }) {
-  const { projectId, projectName, turnedInAt, view, input } = data;
+  const { projectId, projectName, turnedInAt, deduction, view, input } = data;
   const hasNothing = view !== null && !hasShares(view);
 
   const ownPart = (
@@ -25,12 +26,19 @@ export function ReportPage({ data }: { data: ReportPageData }) {
 
   return (
     <ProjectShell id={projectId} name={projectName} current="report">
+      <DemoGuide projectId={projectId} isOpen={input.isOpen} />
       {turnedInAt && (
-        <div className="mb-8">
+        <div className="mb-8 grid gap-3">
           <Notice tone="info">
             Your group turned this project in on {formatDay(new Date(turnedInAt))}. This is the report that went with it, so
-            it doesn&rsquo;t change any more.
+            it doesn&rsquo;t change anymore.
           </Notice>
+          {deduction !== null && (
+            <Notice tone="info">
+              Your teacher decided to use the suggested deduction for you: {deduction}% off the grade of this project. Only
+              the two of you can see this. If you think it&rsquo;s wrong, talk to them.
+            </Notice>
+          )}
         </div>
       )}
       {view ? (

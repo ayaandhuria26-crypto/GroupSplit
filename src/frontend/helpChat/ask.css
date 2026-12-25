@@ -1,0 +1,45 @@
+/* The last thing on a page can be scrolled clear of the button. */
+body:has(.ask-button) {
+  @media (width < 40rem) {
+    padding-bottom: 4.5rem;
+  }
+}
+
+/* The board's own message sits at the bottom too: above the button on a phone, and
+   next to it where there's room. */
+.board-message {
+  bottom: 5.5rem;
+
+  @media (width >= 40rem) {
+    bottom: 1rem;
+    margin-right: 4.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The chat slides up like a sheet of paper, the question comes from the box where
+     it was typed, and the words that decided the answer get a stroke. */
+  .ask-panel {
+    transition: translate 200ms ease-out;
+
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+  .asked,
+  .answered {
+    transition: translate 180ms ease-out, opacity 180ms ease-out;
+
+    @starting-style {
+      translate: 0 1.5rem;
+      opacity: 0;
+    }
+  }
+  .answered {
+    transition-delay: 120ms;
+  }
+  .reason-word {
+    background: linear-gradient(var(--color-brand), var(--color-brand)) no-repeat 0 0 / 100% 100%;
+    animation: stroke 240ms ease-out;
+  }
+}

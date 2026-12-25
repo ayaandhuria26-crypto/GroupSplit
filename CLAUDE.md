@@ -8,7 +8,7 @@
 - Only request the drive.file Google scope. Never request full Drive access.
 - Claude writes TypeScript, at a professional level, the way an experienced developer would. No "AI-generated" marker comments.
 - Code is organized in three layers: frontend (pages/UI), middle (request handling + logic), backend (Google, database, storage, Python scoring). See SPEC.md section 11.
-- Ayaan hand-types these Python pieces: Auto-split (Task 9, done), attribution (Task 16, done), combining (Task 19, done), statistics (Task 29) and Slides comparison (Task 35). Don't write those files: explain and show the code one small step at a time so Ayaan types it. Claude writes the rest of the Python and explains it.
+- Claude writes all code that is still to do, Python included, and explains it (changed by Ayaan on Dec 24). Ayaan typed Auto-split (Task 9), the first version of attribution (Task 16), combining (Task 19) and the t-test in the statistics (Task 29).
 - Explain new code in plain, simple words so Ayaan can understand every line.
 - The scoring engine, experiment scripts and data model are the research core: Ayaan must be able to explain all of it, including the parts Claude writes.
 - No AI log files. AI use is declared in one paragraph at the end of the paper (SPEC.md section 13).

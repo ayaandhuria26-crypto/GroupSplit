@@ -22,6 +22,10 @@ export function taskChanges(entries: readonly TaskChangeEntry[], names: Names, v
 
 function describe({ action, actorId, details }: TaskChangeEntry, names: Names, viewerId: string): string | null {
   const { title, status, owner_id: owner = null, from = null, to = null } = details;
+  if (action === "class_left") {
+    const who = details.by_teacher ? "The teacher" : wordsFor(actorId, names, viewerId).start;
+    return `${who} took the project out of its class.`;
+  }
   if (!title) return null;
 
   const hasLeft = (id: string | null) => id === null || !names.has(id);
@@ -45,6 +49,8 @@ function describe({ action, actorId, details }: TaskChangeEntry, names: Names, v
       return `${actor} reopened ${ownedTask}.`;
     case "task_deleted":
       return `${actor} deleted ${ownedTask}${status === "done" ? ", which was done" : ""}.`;
+    case "class_joined":
+      return `${actor} put the project in the class ${task}.`;
     default:
       return null;
   }

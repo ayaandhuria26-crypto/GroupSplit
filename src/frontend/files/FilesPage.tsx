@@ -3,6 +3,8 @@ import { trackingSummary } from "@/middle/files/tracking";
 import { ProjectShell } from "@/frontend/projects/ProjectShell";
 import { Notice } from "@/frontend/shared/Notice";
 import { smallButton, textLink } from "@/frontend/shared/styles";
+import { TogetherSection } from "@/frontend/together/TogetherSection";
+import { UploadSection } from "@/frontend/uploads/UploadSection";
 import { AddFilePanel } from "./AddFilePanel";
 import { ClosedFiles } from "./ClosedFiles";
 import { FileRow } from "./FileRow";
@@ -81,16 +83,20 @@ export function FilesPage({ data, notice }: { data: FilesPageData; notice?: { to
 
         <AddFilePanel {...data} />
 
-        <section aria-labelledby="counting-heading" className="max-w-xl">
-          <h2 id="counting-heading" className="text-lg font-bold">
-            Making sure everyone&rsquo;s writing counts
-          </h2>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted marker:text-input">
-            <li>Each file only needs linking once. After that, everyone&rsquo;s edits in it are on record.</li>
-            <li>Write while signed in to Google with the account you use here, so your words get your name.</li>
-            <li>GroupSplit checks linked files every few minutes. You don&rsquo;t have to keep this page open.</li>
-          </ul>
-        </section>
+        <div className="grid grid-cols-1 gap-12">
+          <section aria-labelledby="counting-heading" className="max-w-xl">
+            <h2 id="counting-heading" className="text-lg font-bold">
+              Making sure everyone&rsquo;s writing counts
+            </h2>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted marker:text-input">
+              <li>Each file only needs linking once. After that, everyone&rsquo;s edits in it are on record.</li>
+              <li>Write while signed in to Google with the account you use here, so your words get your name.</li>
+              <li>GroupSplit checks linked files every few minutes. You don&rsquo;t have to keep this page open.</li>
+            </ul>
+          </section>
+          <TogetherSection {...data} isOpen />
+          <UploadSection {...data} isOpen />
+        </div>
       </div>
     </ProjectShell>
   );

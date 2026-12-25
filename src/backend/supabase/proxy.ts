@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { MissingEnvError, publicSupabaseEnv } from "../env";
+import { SESSION_COOKIE } from "./sessionCookie";
 
 // Runs before every page. Asking Supabase for the user refreshes an expiring
 // session and writes the new cookies onto both the request (so the page sees
@@ -17,6 +18,7 @@ export async function refreshSupabaseSession(request: NextRequest): Promise<Next
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(env.url, env.publishableKey, {
+    cookieOptions: SESSION_COOKIE,
     cookies: {
       getAll() {
         return request.cookies.getAll();

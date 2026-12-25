@@ -1,0 +1,75 @@
+/* How the cards on the task board change places. src/app/transitions.css has the
+   movement between pages, and also the easing and the two fades used here. */
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.card) {
+    animation-duration: 220ms;
+    animation-timing-function: var(--glide);
+  }
+  /* The card looks the way it does now from the start. Only its place changes. */
+  ::view-transition-old(.card) {
+    display: none;
+  }
+  ::view-transition-new(.card) {
+    animation: none;
+  }
+
+  /* On its way to another column, a card is lifted off the board. */
+  ::view-transition-group(.card-moves) {
+    z-index: 1;
+    animation-duration: 320ms;
+    animation-timing-function: var(--glide);
+  }
+  ::view-transition-image-pair(.card-moves) {
+    animation: card-lifts 320ms ease-in-out;
+  }
+  ::view-transition-new(.card-moves) {
+    animation: none;
+  }
+  /* The old picture itself isn't needed. Its box carries the shadow. */
+  ::view-transition-old(.card-moves) {
+    height: 100%;
+    border-radius: 0.75rem;
+    box-shadow: 0 14px 28px rgb(0 0 0 / 0.28);
+    mix-blend-mode: normal;
+    object-fit: none;
+    object-position: 200vw 0;
+    opacity: 0;
+    animation: shadow-shows 320ms ease-in-out;
+  }
+
+  /* What the board says stays on top of the cards. */
+  ::view-transition-group(board-message) {
+    z-index: 2;
+    animation: none;
+  }
+  ::view-transition-old(board-message) {
+    display: none;
+  }
+  ::view-transition-new(board-message) {
+    animation: none;
+  }
+
+  /* A card that is deleted, or that a filter hides or shows. */
+  ::view-transition-old(.card-leaves) {
+    animation: fade-out 120ms ease-out both;
+  }
+  ::view-transition-new(.card-arrives) {
+    animation: fade-in 180ms ease-out both;
+  }
+}
+
+.board-message {
+  view-transition-name: board-message;
+}
+
+@keyframes card-lifts {
+  40% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+@keyframes shadow-shows {
+  40% {
+    opacity: 1;
+  }
+}

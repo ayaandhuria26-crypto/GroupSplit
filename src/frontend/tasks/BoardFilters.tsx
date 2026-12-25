@@ -5,6 +5,7 @@ import type { BoardFilter, BoardTask, TaskBoard } from "@/middle/tasks/types";
 import { smallPrimaryButton, textLink } from "@/frontend/shared/styles";
 import { SubmitButton } from "@/frontend/shared/SubmitButton";
 import { TaskActionForm } from "./BoardActions";
+import { FilterCount } from "./FilterCount";
 
 const FILTERS: { filter: BoardFilter; label: string }[] = [
   { filter: "everyone", label: "Everyone" },
@@ -27,7 +28,7 @@ export function FilterLinks({ board, current }: { board: TaskBoard; current: Boa
           }`}
         >
           {label}
-          <span className="text-sm font-medium text-muted">{filterTasks(board.tasks, filter, board.viewer.id).length}</span>
+          <FilterCount count={filterTasks(board.tasks, filter, board.viewer.id).length} />
         </Link>
       ))}
     </nav>

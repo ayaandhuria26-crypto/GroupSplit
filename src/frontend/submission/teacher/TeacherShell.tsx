@@ -37,7 +37,7 @@ export function TeacherShell({
             <PageTitle title={title} lead={lead} actions={actions} />
           </div>
         </div>
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14 print:p-0">{children}</div>
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10 print:p-0">{children}</div>
       </main>
 
       <div className="print:hidden">

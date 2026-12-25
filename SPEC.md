@@ -1,7 +1,7 @@
 # GroupSplit — Project Spec
 
 > Single source of truth for the GroupSplit project. Any Claude (chat, Duet, Claude Code) working on this project reads this whole file first.
-> Owner: Ayaan Dhuria · Last updated: Dec 24, 2026 (report, turning in, developer mode, experiment programs) · Status: building starts Dec 19, 2026
+> Owner: Ayaan Dhuria · Last updated: Dec 25, 2026 (site finished for the hackathons) · Status: building starts Dec 19, 2026
 
 ---
 
@@ -9,10 +9,11 @@
 
 - **What:** a website (PWA) for school group projects that shows **who did what** using evidence from linked tools, plus tasks, communication and submission.
 - **Why it exists:** VJAS / IRP 2026–27 research project. **Paper due Feb 21, 2027.** Also entered in hackathons (section 18).
-- **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan hand-types the key parts (section 11) and fully understands all of it.
+- **Research core:** the **scoring engine** (section 6) and **Experiment 1** (section 13). Ayaan typed some key parts (section 11) and has to understand all of it.
 - **Plan:** build from Dec 19 through winter break → collect data right after break → write the paper in the last 3–4 weeks.
 - **First thing to build:** the **Day 1 tech spike** (section 14). Do not start features before it passes.
-- **Languages:** Claude writes the **TypeScript** (website, login, connectors, snapshots). Ayaan hand-types the key **Python** pieces (Auto-split, attribution, combining, statistics, Slides comparison) from Claude's step-by-step explanations. Claude writes the rest of the Python.
+- **Now (Dec 25):** hackathons first (section 18), then the experiment and the paper. `docs/going-online.md` says how the site goes online.
+- **Languages:** **TypeScript** (website, login, connectors, snapshots) and **Python** (scoring). Claude writes what is still to do and explains it. Section 11 says who wrote what.
 - **Hard rules:** never send student names or work to an AI API · free tools only · follow the build order · explain code in plain, simple words.
 
 ---
@@ -55,8 +56,8 @@ A website (also installable as an app, PWA) that is **the best place to do schoo
 1. **Create project** (30 sec): name, class, due date, optional rubric upload, scoring mode.
 2. **Invite group:** share a link or code. No phone numbers needed.
 3. **Split the work:** members pick tasks or tap **Auto-split** (balances by size + schedule). Each task has an owner, due date and size (S=1, M=2, L=3 points).
-   - **Sizes are not set by students:** the teacher uploads their own rubric, or gives the project and the AI suggests sizes (names stripped before sending), so students can't inflate their own tasks.
-   - **Until AI sizing (feature 16) is built:** sizes come from the teacher's rubric. With no teacher, the project creator proposes sizes and the whole group must agree to them as part of "Agree" below. The report shows the size source (rubric / ai / group-agreed).
+   - **Students can't inflate their own tasks:** sizes come from the points in the teacher's rubric, or our own small AI suggests one (feature 16) and somebody in the group proposes it. When a size looks far off, the AI says so before the others agree.
+   - The whole group must agree to every size as part of "Agree" below. The report shows the size source (rubric / ai / group-agreed).
    - **Everyone taps "Agree" to the split.**
 4. **Connect tools:** link the specific Google Docs, Slides, Sheets, GitHub repos, Microsoft files, or upload files.
 5. **Work:** tasks move To do → Doing → Done. Progress bars per person and for the group.
@@ -82,7 +83,7 @@ The scoring engine never cares which tool data came from. New tools = one new co
 | Connector | Level 1 | Level 2 | Notes |
 |---|---|---|---|
 | Google Docs | Before fair | **Before fair** | Pure text, cleanest. **Main focus of the experiment** |
-| Google Slides | Before fair | **Before fair, after Docs works** | Compare slide by slide (text boxes, images). Most high school group projects are slide decks |
+| Google Slides | Before fair | **Before fair** (built Dec 24) | Words are compared slide by slide. Pictures only count as activity. Most high school group projects are slide decks |
 | Google Sheets | Before fair | After fair | Cell-by-cell comparison |
 | GitHub | Before fair | After fair | `git blame` on final commit. Few high schoolers use GitHub for group projects |
 | Microsoft Word / PowerPoint | Before fair | After fair | Microsoft Graph API. School accounts may block outside apps |
@@ -131,7 +132,7 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 - The app takes **its own snapshots** of each linked file every ~2 minutes while it's being edited (Google merges older revisions over time, so we can't rely on Google's history alone).
 - The **"who"** comes from the Drive API **revision history** of the picked file (each revision lists its last editor), which should work under drive.file alone.
 - If two people edited inside one snapshot window, that change is marked **shared** and split evenly, never guessed. The report shows each person's "co-written" share separately.
-- **Which words are read:** Docs are read with the Docs API, as if every suggestion was accepted. Suggested words count for the person who suggested them, and pressing "accept" earns nothing. Comments never count. All tabs, tables and footnotes are included; headers, footers and Google's own table of contents aren't. Slides use Drive's text export.
+- **Which words are read:** Docs are read with the Docs API, as if every suggestion was accepted. Suggested words count for the person who suggested them, and pressing "accept" earns nothing. Comments never count. All tabs, tables and footnotes are included; headers, footers and Google's own table of contents aren't. Slides are read with the Slides API, slide by slide with the speaker notes, and without comments. While that API is switched off in the Google Cloud project, the site uses Drive's text export, which doesn't say where a slide ends.
 - **Who counts as an editor:** everyone in the revision list since the last check, read one second after the words. The file's own changed time only tells the job that something changed, because it can be over a minute late.
 - The **Drive Activity API** is only a bonus, used if the Day 1 spike shows it works under drive.file without a restricted scope.
 - For Experiment 1, test accounts type separately, so attribution by account works either way.
@@ -159,6 +160,7 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 8b. **Developer mode:** a password-protected login, separate from Google sign-in, for testing and hackathon judges. It opens a ready-made project with a fake group, fake files and a finished report.
    - Fake data only. It never touches real projects or real student data.
    - The password is stored as a server secret (`DEMO_PASSWORD`, 12 characters or more), and login attempts are rate-limited. Without it, developer mode is off.
+   - While judges look at the site, `DEMO_OPEN=yes` opens it with one press and without the password.
 
 **🟡 Should have**
 9. Project chat + a thread per task (@mentions, file sharing, read receipts "Seen by 3/4"). Optional for students; the score does not depend on it.
@@ -172,6 +174,10 @@ Run locally on localhost. Needs only the Google Cloud project, not Vercel or Sup
 15. Meeting scheduler (everyone marks free times, app picks best time)
 16. AI reads the rubric and suggests tasks and sizes
 17. Status buttons: "I'm stuck" (pings group), "Busy this week"
+18. Help chat with a small AI of our own (added Dec 25): it finds the help answer that fits a question, and only gives answers that a person wrote. In a project it also answers from the board: what is left for me, what is due, how far the group is, who has what. It says no to everybody who wants schoolwork done
+19. Questions for the teacher (added Dec 25, optional): when the teacher presses a button, our AI picks a sentence each student wrote and suggests a question about it, to hear if they understand their part. It changes no number
+
+**Built by Dec 24:** all of them, without emails (section 7). Feature 16 has two parts. Simple rules in the browser cut a pasted rubric into tasks. The sizes come from its points, and where there are none from a small AI of our own (since Dec 25, `src/middle/sizes/`). The student corrects them, and the group agrees to the sizes like with any other task.
 
 Build in this order so the most important parts are always done first. **Exception:** if behind schedule by Day 10 of the build, finish the **Experiment 1 minimum** (section 14) before the remaining screens.
 
@@ -179,7 +185,7 @@ Build in this order so the most important parts are always done first. **Excepti
 
 ## 6. Scoring engine — the research core
 
-> Ayaan hand-types attribution and combining, and fully understands all of this part. It is the VJAS research.
+> Ayaan has to understand all of this part. It is the VJAS research. Section 11 says who wrote what.
 
 ### Five signals
 | Signal | Measures | Source |
@@ -283,6 +289,12 @@ Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on
 - Rules: only teammates, only about that task; **quiet hours 9pm–8am**; max **2 pings per day** per person; paused on excused days.
 - Recipient can tap **"I'm on it"** or **"I need help."**
 
+**What is built (Dec 24):** reminders on the site for tasks that are due soon or late, the urgent ping, both answers, taking over a task of someone who has been silent for 3 days, check-ins, and a chat with a thread for every task. The regular check (section 4) sends the reminders. Whoever turns them on also gets **notifications** on a phone or laptop: a reminder, a ping, a mention, a teammate who is stuck, and a time to meet. None between 9pm and 8am. They use the browser's own free service (Web Push), with our own code in `src/backend/push/`, no package and no sign-up. They only work once `PUSH_PUBLIC_KEY` and `PUSH_PRIVATE_KEY` are set (`npm run push-keys`). **Not built:** emails, because every free email service needs a sign-up and a domain.
+
+**"I'm stuck" and "Busy this week"** (feature 17): on the Overview, with a short note. The group sees it next to the name until it is taken back or the day has passed. The teacher doesn't see it, and it changes no score.
+
+**Finding a time to meet** (feature 15): somebody asks, everyone marks the hours they are free, and the page lists the hours that work for the most people. One of them picks, and everyone can put it in their own calendar (.ics file). One open question at a time. Hours are in New York time.
+
 **Neutral wording everywhere:** for example "No response to 3 pings in the last 2 days," never blaming language.
 
 ---
@@ -294,23 +306,23 @@ Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on
 2. **Dashboard:** your projects as folders (the one due first comes first), the next thing due, and the next two weeks as a calendar
 3. **New project:** name, class, due date, and the honest limit from section 3. Later: rubric upload, scoring mode
 4. **Project home**, tabs:
-   - **Overview** (first steps, what needs attention, points per person, latest changes)
-   - **Tasks** (board, filters, assign, agree to split, and an **Auto-split** button that shares out the tasks nobody has taken yet)
-   - **Files** (linked Docs and Slides, whether each one is being tracked, make a new empty Doc or Slides). Later: repos, uploads
+   - **Overview** (first steps, what needs attention, points per person, who is stuck or busy, finding a time to meet, latest changes)
+   - **Tasks** (board, filters, assign, agree to split, an **Auto-split** button that shares out the tasks nobody has taken yet, and **Add tasks from a rubric**)
+   - **Chat** (the group chat; every task has its own comments too). Only the group can read it
+   - **Files** (linked Docs and Slides, whether each one is being tracked, make a new empty Doc or Slides, "We worked on this together", photos and files of work outside Google). Later: repos
    - **Report** (everyone's share, wrote / edited / together, a sentence per person, the text marked with who wrote what, "does this look right?", comments, rating teammates). Section 6 says who sees which part
    - **Submit** (checklist, the teacher's email, turn in, the teacher's link, take it back)
-   - **Settings** (details, people, invite code, leave or delete the project)
+   - **Settings** (details, people, class, days off, invite code, leave or delete the project)
    - Plus an **invite page** with a big QR code and code to show on a screen
 5. **Connectors:** Google Drive. Later: GitHub, Microsoft, Upload
-6. **Your account:** name, Drive connection, download my data, delete my account. Later: notifications, excused days
+6. **Your account:** name, Drive connection, notifications on this device, download my data, delete my account
 7. **Help** (with a search box) and **Privacy** (written for students, with a part for school IT offices), plus the feedback form
 8. **The teacher's link** (`/t/…`): the finished files as PDFs and the report. Works without an account (section 9)
 9. **Developer mode:** a password on the sign-in page opens a made-up project (feature 8b)
 
-**Still to build:**
-- **Chat** tab (main + task threads, 🚨 urgent ping when unlocked)
-- **Progress** tab (live contribution bars, flags). Detailed activity timelines (such as late-night work times) are visible only to the student themself and the teacher; teammates see progress bars only.
-- **Teacher view:** class → groups, flags, reports, scoring settings, one-click deductions
+10. **Classes** (for teachers): make a class and get a code, choose what counts the most, see every group with its progress, open its report before and after it is turned in, confirm days off, and mark a suggested deduction as used
+
+**Dropped:** a separate Progress tab. The report is live, so it would show the same thing twice.
 
 **Look:** yellow (`#ffd61f`) and near-black, plain white pages, big wide headings. Each group member keeps one colour everywhere (cards, bars, essay highlights), and their name is always written next to it. Colours and shared classes live in `src/app/globals.css` and `src/frontend/shared/styles.ts`. Works in light and dark mode.
 
@@ -334,7 +346,7 @@ Teacher switches: **Flags** (flag only / flags lower score), **Peer rating** (on
 - Students see their own data first.
 - No phone numbers, no location, nothing beyond name, school email and project data.
 - Encrypted in transit and at rest. **Supabase row-level security** so users only see their own projects.
-- Teachers only see their own class.
+- Teachers only see their own class: the report, how many tasks are done, uploads and days off. They can't read the chat, the check-ins or the reminders (the database refuses it, not just the site).
 - **Raw snapshots (full text) are deleted 30 days after submission.** Only counts, attributions and the frozen submission are kept.
 - Projects archive after the semester; auto-delete after ~1 year unless kept.
 - **Student tokens:** Google tokens for minors are encrypted, only needed scopes are kept, and tokens are deleted when a project is archived or the user deletes their data.
@@ -351,7 +363,7 @@ Free AI APIs may log or train on prompts, so:
   ✅ Send: "Member A: 42% of final text, 4/4 tasks on time. Member B: 8%, 1/3 tasks, inactive 9 days. Write a short neutral summary."
   ❌ Never: names or essay text.
 - Swap "Member A" back to real names on our own server.
-- Rubric reading / AI task sizing: strip names before sending.
+- Rubric reading and AI task sizing send nothing at all: the model is our own, part of the site, and has only learned from made-up tasks. It must never learn from what students write.
 
 ---
 
@@ -363,9 +375,11 @@ Rule: **free forever / open source first, free tiers second, never trials.** If 
 | Part | Language | Written by |
 |---|---|---|
 | Website pages, server routes, login, connectors, snapshot job | **TypeScript** | Claude (Ayaan reviews) |
-| Text diff + attribution, combining the signals, statistics, Slides comparison | **Python 3.11** | **Ayaan hand-types** it from Claude's step-by-step explanations |
-| Content share, the other four signals, flags, their tests, experiment runner, error calculation | **Python 3.11** | Claude writes and explains it (check the VJAS AI rules before the experiment parts) |
-| Auto-split (balances tasks by size: S=1, M=2, L=3) | **Python** | **Ayaan hand-types** it (his simple feature) |
+| Combining the signals, the t-test (`load_errors` and `compare_methods` in `experiment/stats.py`) | **Python 3.11** | **Ayaan typed** it from Claude's step-by-step explanations |
+| Text diff + attribution | **Python 3.11** | Ayaan typed the first version, Claude rewrote most of it |
+| Slides comparison (`scoring/slides.py`) | **Python 3.11** | Claude wrote it and explains it |
+| Content share, the other four signals, flags, their tests, experiment runner, error calculation, rater agreement and choosing the weights | **Python 3.11** | Claude writes and explains it (check the VJAS AI rules before the experiment parts) |
+| Auto-split (balances tasks by size: S=1, M=2, L=3) | **Python** | **Ayaan typed** it |
 | Database table definitions (SQL) and row-level security rules | **SQL** | **Claude writes** them. Ayaan reviews each table with Claude's explanation |
 | Everything else: website, login, Google connector, snapshots, storage, reports, developer mode | **TypeScript** | **Claude writes** them |
 
@@ -387,11 +401,12 @@ src/frontend/   UI components and page content
 src/middle/     route handlers, auth/session, services (projects, tasks, connectors)
 src/backend/    Google clients, database access, storage module
 supabase/       SQL tables, RLS rules, database tests, the timer for the snapshots (backend)
-scoring/        Python scoring engine, key parts hand-typed by Ayaan (backend)
+scoring/        Python scoring engine (backend)
 api/            score.py: how the site online asks scoring/ (a Vercel Python function).
                 On a laptop the site starts `python -m scoring` itself
 experiment/     Experiment 1: scenario files, the programs that run them, the answer keys and the
                 error calculation. Its README.md says how to use it. Never part of the website
+docs/           how-it-works.md: every part in plain words, for Ayaan to explain it
 google-test/    Day 1 Google access test (a separate small program, same three layers)
 ```
 
@@ -414,7 +429,7 @@ google-test/    Day 1 Google access test (a separate small program, same three l
 | — | GitHub connector | GitHub API / GitHub App | Free |
 | — | Microsoft connector | Microsoft Graph API | Free |
 | Later | Email | Brevo (no domain needed) or Resend (needs a domain) | Free tier |
-| Later | Push notifications | Web push (VAPID keys; iPhones need the PWA added to the home screen) | Free |
+| R12 | Push notifications | Web Push, written ourselves with Node's own `crypto` (iPhones need the site on the home screen) | Free, no sign-up |
 | Later | Analytics | PostHog or Umami, only after the pilot is approved (minors' privacy) | Free |
 | Later | AI summaries (optional) | Template text first; fallback chain **Groq → Gemini (Flash-Lite) → NVIDIA NIM → template text** | Free tiers |
 | — | Site quality check | **Google Lighthouse** (speed, accessibility, best practices) | Free |
@@ -450,6 +465,10 @@ The exact version is in `supabase/migrations/`. The main tables:
 - **messages**: id, project_id, task_id (nullable), sender_id, text, sent_at, seen_by[]
 - **checkins**: id, project_id, user_id, text, blockers, created_at
 - **nudges**: id, project_id, from_id, to_id, task_id, type (notification/email/urgent), status, created_at
+- **statuses**: project_id, user_id, kind (stuck/busy), note, until_day, set_at
+- **meetings**: id, project_id, created_by, topic, first_day, days, first_hour, last_hour, picked (null = still open)
+- **meeting_answers**: meeting_id, user_id, free[] (hours like 2027-02-21T16)
+- **push_devices**: id, user_id, endpoint, p256dh, auth, created_at. Browsers with notifications turned on
 - **peer_ratings** (private): project_id, rater_id, ratee_id, points
 - **reports** (server only): project_id, fingerprint, report, made_at. The newest report of an open project, kept until something changes
 - **report_confirmations**: project_id, user_id, shares (as they were on the screen), confirmed_at
@@ -486,13 +505,13 @@ The exact version is in `supabase/migrations/`. The main tables:
 - 5 test Google accounts controlled by Ayaan. The fifth is only for scenario 21, a group of five. Each project runs in **under 7 days** (token limit).
 - **Ground truth comes from a plan, not character counts:** each test account gets a fixed set of tasks, including **non-writing work** (research notes, uploaded images, organizing).
 - **Two answer keys** (time alone isn't contribution: someone can spend 3 hours writing 30 words while someone else finishes their whole part in 3 hours). Error is reported against each:
-  - **Value key (main):** 2–3 outside raters score each person's finished pieces against the rubric, without seeing the plan or the system's numbers. Their average = true split of what was delivered. Report **inter-rater reliability** (how much raters agree).
+  - **Value key (main):** 2–3 outside raters score each person's finished pieces against the rubric, without seeing the plan or the system's numbers. Their average = true split of what was delivered. Report **inter-rater reliability** (how much raters agree): the intraclass correlation ICC(2,1) of each person's percent, after taking off a fair share.
   - **Effort key (second):** minutes logged per task = true split of how hard each person worked.
   - The app's rubric/AI task sizes are **tested against** these keys, never used as the answer key (otherwise the task signal matches by design). Bonus finding: how close AI sizing gets to real value and effort.
   - Report which signals track value and which track effort.
 - **Communication signal in scripted projects:** check-ins (feature 11) and urgent pings (feature 14) may not be built in time. If not, the scenario files script that signal's data (check-ins done, task comments, nudge responses) by a written rule set, like peer ratings. Report this in the limits section.
 - **Peer ratings in scripted projects** are made up, so they follow a written rule set before running (for example: friends rate generously, one rater holds a grudge). The real peer rating comparison comes from Experiment 2.
-- **Weights without overfitting:** split the scripted projects in half. Pick the best weight set (presets plus variations) on the first half only, then report error on the second half, which the weights never saw. Report the tuned set and the locked Balanced set side by side and say which is the honest number.
+- **Weights without overfitting:** split the scripted projects in half. Pick the best weight set (presets plus variations) on the first half only, then report error on the second half, which the weights never saw. Report the tuned set and the locked Balanced set side by side and say which is the honest number. The sets that are tried: the four presets of section 6, and each of them with 5 or 10 points moved from one signal to another (146 sets, `experiment/stats.py`).
 - **Each signal alone vs all five combined** (e.g. content-only error X% vs combined Y%).
 - **Scenarios to include:**
   - Members near both edges of the fair range (e.g. 8%, 12%, 15%, 20% in a group of 4), not just 0%.
@@ -529,7 +548,7 @@ The exact version is in `supabase/migrations/`. The main tables:
 
 ### AI use and disclosure (ISEF / Form 2A)
 - AI-written code is allowed **if disclosed**: cite which portions are AI-generated. Check VJAS's own handbook for stricter rules (for example, whether a prompt log is required).
-- Plan: AI writes most boilerplate; Ayaan hand-types and fully understands ~25–50%, focused on the **scoring engine, experiment scripts and data model**.
+- AI writes most of the code. Ayaan typed some key parts (section 11) and has to understand all of the **scoring engine, experiment scripts and data model**.
 - Data interpretation must be Ayaan's own.
 - **No AI marker comments in code files.**
 - **No AI log.** Instead, the paper ends with **one paragraph declaring AI use**: how Ayaan got the idea, how he explained it to and worked with Claude, which code he wrote himself, and which code Claude wrote. The "who writes what" table in section 11 says which parts are which.
@@ -557,9 +576,9 @@ The exact version is in `supabase/migrations/`. The main tables:
 | Days 16–17 | **Buffer** (holidays) |
 | After break | Remaining features in order (section 5), Slides Level 2, Experiment 1, Experiment 2 if approved |
 | Last 3–4 weeks | Paper, presentation (check VJAS format: oral talk vs board), practice |
-| Hackathons | Dates TBD. Add each event here. Don't let one take over build days before data collection (section 18) |
+| Hackathons | Dec 25: SLAY HACKS (5 PM ET), Dev Winter of Creativity and Creators AI Winter Challenge. Ayaan checked the age rules of all three. Then GenHacks (Dec 26, 5 PM ET), ConstructEd (Dec 28, 11:45 PM CT). Agora Edtech Sprint (Dec 28, 5 PM ET) only if the organizers allow someone under 18 on the team (section 18) |
 
-**Where it stands (Dec 24):** everything up to Days 14–15 is built, about a week early. Experiment 1 itself hasn't started: it waits for the signed forms and the locked plan (section 18). The program that runs it was only tested with a pretend Google so far. Next: statistics (Task 29, Ayaan types it).
+**Where it stands (Dec 24):** everything up to Days 14–15 is built, about a week early. Experiment 1 itself hasn't started: it waits for the signed forms and the locked plan (section 18). The program that runs it was only tested with a pretend Google so far. The statistics (Task 29), the Slides comparison and all features from section 5 are done too. Next: the hackathon entries (section 18), then the experiment.
 
 **Experiment 1 minimum** (what must work to collect data): snapshots + attribution + scoring + the scripted-project runner. If behind schedule by Day 10, finish this first and do the screens after.
 
@@ -577,21 +596,25 @@ The exact version is in `supabase/migrations/`. The main tables:
 - [x] Load `20261222000000_privacy_followups.sql` into Supabase (Dec 22)
 - [x] Load the three newer migrations into Supabase: task agreement, snapshot tracking, file storage (Dec 22)
 - [x] Load `20261223000000_review_fixes.sql` into Supabase (Dec 23)
-- [ ] Slides: before Task 35, check with a real file whether Drive's text export mixes comments into the text, as it did for Docs
-- [ ] Decide exactly when scoring settings lock ("when the project starts"), when the scoring settings screen is built
+- [x] Slides comparison (Task 35, Dec 24): `scoring/slides.py`. Tested with a pretend Google only
+- [ ] Switch on the **Google Slides API** in the Google Cloud project (free), then try a real deck: move a slide, add a comment, and look at the report. Do it before a real group links a deck, because the saved text looks a little different from then on
+- [x] Scoring settings: a project gets the weights of its class when it joins, and keeps them (Dec 24)
 - [x] Report page (Tasks 23 and 24, Dec 24, sections 6 and 8)
 - [x] Submission feature and teacher's link (Task 25): a turned-in project can't be changed in the database either, saved copies get a date to be deleted on, and one last copy of every file is taken first (Dec 24, section 9)
-- [ ] Load `20261224000000_report_and_submission.sql` into Supabase. Until then the report, turning in and developer mode don't work on the real database, and the snapshot job saves everything but ends with an error
+- [x] Load `20261224000000_report_and_submission.sql` into Supabase (Dec 24)
 - [ ] The "all work in the last 24 hours" flag doesn't know about work from before a file was linked, so it can show up for someone who worked early. Fix before Experiment 1, or name it in the limits
-- [ ] Uploads feature: send files straight to storage (Vercel limits request size). Deleting a project already removes its stored files
+- [x] Uploads feature: up to 4 MB through the site, because Vercel limits request size. Photos are made smaller in the browser first (Dec 24)
+- [ ] Load `20261225000000_group_tools.sql` into Supabase. Until then chat, check-ins, reminders, uploads, days off and classes don't work on the real database
+- [ ] After it, load `20261226000000_planning.sql`. Until then "I'm stuck", finding a time to meet and notifications don't work on the real database
+- [ ] Notifications: run `npm run push-keys` once and put both lines in `.env.local`, later also in Vercel. Then try it on a real phone; so far it was only tested in an invisible browser
 - [x] Hide the separate peer-rating number from teammates in small groups (Dec 23, section 6)
-- [ ] Decide whether excused days count before a teacher confirms them
+- [x] Days off pause reminders right away, and count in the report once a teacher confirms them (Dec 24)
 - [ ] Backup scheduler for snapshots (GitHub Actions), once the site is online
-- [ ] Before the site goes online: only let chosen testers sign in. Google lets anyone sign in with just a name and email, and section 10 says not to open it to the public yet
+- [x] Only chosen testers can sign in when the site is online (Dec 25, the list `TESTERS`)
 - [ ] Before Google or a school checks the app: put a contact address on `/privacy` (the feedback form needs sign-in)
 - [ ] Ayaan confirms two promises on `/privacy`: work is only used for research with written consent (and a parent's, under 18), and things people can't delete themselves are deleted when they ask
 - [ ] Exact times of tasks can be read by teammates through the database directly; the site only shows days. Hide them there too
-- [ ] When the site is online: set `DEMO_PASSWORD` (12 characters or more) in Vercel
+- [ ] When the site is online: set `DEMO_PASSWORD` (12 characters or more), `DEMO_OPEN`, `TESTERS` and `GOOGLE_PUBLISHED` in Vercel (`docs/going-online.md`)
 - [ ] When the site is online: set `CRON_SECRET` in Vercel and run `supabase/cron/snapshots.sql`. Locally, `npm run snapshots` does this job. In Vercel's project settings, also tick "Enable access to System Environment Variables": without it the site can't find the Python scoring
 - [ ] Google Cloud: add redirect URIs `http://localhost:3000/auth/callback` and `http://localhost:3000/api/google/callback`, and `http://localhost:8765` for the experiment; add the school account as a test user
 - [ ] Create the 5 test Google accounts (the fifth is for scenario 21) and add them as test users
@@ -600,7 +623,7 @@ The exact version is in `supabase/migrations/`. The main tables:
 - [x] Repeat the Google setup test with a school account: blocked by the school admin (Dec 22)
 - [ ] Ask the school's IT (with the VJAS sponsor) to trust GroupSplit's OAuth client ID; check whether school Docs can be shared to personal accounts
 - [ ] Apply for the GitHub Student Developer Pack (domain)
-- [ ] Connect the existing GitHub repo as the remote (Ayaan gives the URL before Days 2–3)
+- [ ] Publish the repo from GitHub Desktop, private at first (`docs/going-online.md`)
 - [ ] Set up Cloudflare R2 + Backblaze B2 storage and the per-user 2 GB quota
 - [x] **Name:** GroupSplit (may change). Domains checked (section 1)
 - [ ] Claim `groupsplit.me` or `groupsplit.tech` through the Student Pack once approved
@@ -610,6 +633,7 @@ The exact version is in `supabase/migrations/`. The main tables:
 - [ ] Partial credit fraction for editing (start at half, test in Experiment 1)
 - [ ] Similarity threshold for "small rewording keeps original credit"
 - [ ] Source for Balanced weights, or choose from Experiment 1
+- [ ] Before the plan is locked: may the best weights give peer rating more? In the scripted projects the ratings are made up from the minutes, so weights that lean on them look too good. Either keep peer at 20 while choosing, or name it in the limits
 - [ ] VJAS-specific AI rules (check handbook) and IRB process at school
 - [ ] Teacher sponsor / center director for IRB, school IT approval and pilot
 - [ ] Verify Google Workspace for Education blocking of outside apps for under-18 students
@@ -618,7 +642,7 @@ The exact version is in `supabase/migrations/`. The main tables:
 - [ ] **VJAS:** recruit 2–3 outside raters for the value key
 - [ ] **VJAS:** check the judging format (oral talk with slides vs poster board) and the form deadlines
 - [ ] **VJAS:** paper outline + citations list
-- [ ] **Hackathons:** pick events; check each one's "new code" rule and AI-use rule
+- [ ] **Hackathons:** events are picked (section 14). Ayaan reads the Rules tab of each one before entering, for the "new code" rule, the AI-use rule and the age rule
 - [x] **Hackathons:** demo mode (fake group, no Google sign-in): built Dec 24 as developer mode
 - [ ] **Hackathons:** decide when the repo goes public
 - [ ] Plan B if the Day 1 spike fails (section 18)
@@ -638,7 +662,7 @@ The exact version is in `supabase/migrations/`. The main tables:
 - Only request the drive.file Google scope. Never request full Drive access.
 - Claude writes TypeScript, at a professional level, the way an experienced developer would. No "AI-generated" marker comments.
 - Code is organized in three layers: frontend (pages/UI), middle (request handling + logic), backend (Google, database, storage, Python scoring). See SPEC.md section 11.
-- Ayaan hand-types these Python pieces: Auto-split (Task 9, done), attribution (Task 16, done), combining (Task 19, done), statistics (Task 29) and Slides comparison (Task 35). Don't write those files: explain and show the code one small step at a time so Ayaan types it. Claude writes the rest of the Python and explains it.
+- Claude writes all code that is still to do, Python included, and explains it (changed by Ayaan on Dec 24). Ayaan typed Auto-split (Task 9), the first version of attribution (Task 16), combining (Task 19) and the t-test in the statistics (Task 29).
 - Explain new code in plain, simple words so Ayaan can understand every line.
 - The scoring engine, experiment scripts and data model are the research core: Ayaan must be able to explain all of it, including the parts Claude writes.
 - No AI log files. AI use is declared in one paragraph at the end of the paper (section 13).
@@ -743,6 +767,33 @@ There is no live link between Claude chat, Claude Duet and Claude Code. **This f
 - Dec 24: The movement of the front page is finished. In the "Move a paragraph" example the colour runs from the old place to the new one, the sentence doesn't fly there. On the help and privacy pages, the title you jump to gets marked.
 - Dec 24: A demo visitor can't connect a Google Drive or add files, and the pages say why. Files in a demo have no link, because they don't exist at Google.
 - Dec 24: Movement after sign-in: menus, folded parts and messages open quickly, a new file lights up once, and a saved setting is marked where it was changed. Still to do: cards that glide on the task board, the bars on the dashboard and the overview, a direction for every link, the invite page, and loading pages with the size of the real page.
+- Dec 24: Task 29 (statistics) done in `experiment/stats.py`. Ayaan typed `load_errors` and `compare_methods` (the t-test); at Ayaan's request Claude fixed the typos and wrote the rest: how much the raters agree, choosing the weights, the summary and the tests. The paper's AI paragraph must say so, and Ayaan has to be able to explain all of it. Only the two comparisons from section 13 are tested (peer only, content only).
+
+- Dec 24: Hackathons come first now, VJAS after them. Claude writes all code that is still to do, Slides comparison included, at Ayaan's request. Ayaan still has to be able to explain it, and the paper's AI paragraph has to say so.
+- Dec 24: Features 9 to 14 built (`20261225000000_group_tools.sql`): chat, reminders, check-ins, uploads, "We worked on this together", days off, classes and the teacher view, urgent ping. No emails, because every free service needs a sign-up.
+- Dec 24: "We worked on this together" is about one file on one day. Once the teammate confirms it, both share what either of them wrote in that file that day. It goes into the record before the scoring, so nothing in `scoring/` changed.
+- Dec 24: Uploads (photo, PDF, Word, PowerPoint) never change a percent. The site can't know who made a poster, so it shows the photo and the words of whoever added it.
+- Dec 24: Classes: the teacher makes a class and gives out its code, and the person who started a project types it in. Four presets for the weights, no sliders and no switches for single flags: fewer choices are easier to explain to students. Nobody can be the teacher of their own group.
+- Dec 24: A deduction that a teacher marks as used is only a note that this student sees in the report. The site has no grades, so it changes nothing else.
+- Dec 24: A teacher can't read a group's chat, check-ins or reminders. Students wouldn't write there honestly otherwise.
+- Dec 24: Push notifications built after all. They need no sign-up, unlike emails: the browser's own service is free for everybody. The site only accepts addresses of the four known services, and what a notification says is encrypted for that one device.
+- Dec 24: Feature 16 (tasks from a rubric) uses rules instead of AI. A teacher's rubric could have a student's name in it, a free AI service can stop working on the day of a demo, and rules can be explained. The sizes are a guess and count as "agreed by the group", never as "from the rubric".
+- Dec 24: Slides are compared slide by slide. The old slides are first put in the order of the new ones, and then the same rules as for Docs apply, so `Contributions.py` didn't change. Two slides belong together when at least half of their words are the same; 0.5 is a starting value. A Doc, and a deck whose slides kept their order, get exactly the same result as before.
+- Dec 24: Meetings, "stuck" and "busy" stay in the group and change no score.
+- Dec 25: Online, only the Google addresses in `TESTERS` can sign in, until the approvals of section 10 are there. No list means nobody. Whoever isn't on it gets no account, so nothing is saved about them. The demo is open to everyone.
+- Dec 25: `DEMO_OPEN=yes` opens the demo with one press, for hackathon judges.
+- Dec 25: Auto-split first shows who would get what, and can be undone. Open tasks go through Ayaan's `AutoSplit` one at a time, the biggest first, each to whoever has the fewest points then.
+- Dec 25: The chat shows a message right away and sends it in the background. Each message gets its id in the browser, so none is sent twice. Without internet the site says so and sends later.
+- Dec 25: The database now says for every table what people may do at all, on top of the rules for single rows. Without an account nothing can be read; the daily job that keeps the database awake only gets an empty answer.
+- Dec 25: The first page is made in advance, so it opens at once. Signed-in people go straight to their projects.
+- Dec 25: Movement has three ideas: ink in the color of whoever something is about, numbers that roll, and paper that slides. The bar of the report is drawn person by person, and turning in slides the files into a folder. Nobody waits for any of it, and people who turned movement off see the end at once.
+- Dec 25: Feature 16 suggests sizes with AI after all, with a model of our own and not a service. It is naive Bayes, learned from 815 made-up tasks, and shows which words made it decide. A test that takes each example out gets 84% right when the model says something (72% of the time). It says nothing when it isn't sure, gives a second opinion when a size is far off, and changes no score by itself. The examples are made up, so its accuracy on real tasks isn't known; the comparison with the answer keys (section 13) can show it.
+- Dec 25: Feature 18, a help chat, with a second small model of our own (`src/middle/helpChat/`). It is TF-IDF, learned from 801 made-up example questions, and picks one of 61 answers that people wrote. It can't make things up, sends nothing anywhere, can't see projects and refuses schoolwork. On 120 questions it never learned from, the right answer came first for 82% and among the first three for 98% (measured before the last small change). When it isn't sure, it offers choices.
+- Dec 25: The help chat answers questions about the project that is open, from its board (`src/middle/helpChat/facts.ts`). The question itself is never sent. It can't write text, and says no to everybody who wants schoolwork done.
+- Dec 25: What counts as schoolwork is learned, not listed. The first version was a list of forbidden orders. A check found that it caught only 19 of 96 polite, rude or tricky requests, and refused 22 of 75 real questions. Now a third small model (`src/middle/helpChat/schoolwork.ts`, naive Bayes, 400 requests against 950 questions about the site) decides, for every part of a question. On 120 questions written by somebody who didn't know the examples, asked once: 53 of 60 requests got a clear no and none got any schoolwork; no real question got a no by mistake, 42 of 60 got the right answer at once and 7 more had it among the choices. Examples for the missed ones were added afterwards.
+- Dec 25: Feature 19, questions for the teacher, off until the teacher presses the button. They are made in the teacher's browser with the same AI as the help chat, and nothing is kept. Only the signed-in teacher gets them, not the link.
+- Dec 25: The commits show GitHub's private address instead of Ayaan's own, changed before the code was ever published. Dates and code stayed the same.
+- Dec 25: The app gets published at Google when the site goes online, so connections to Drive no longer end after 7 days (section 4). The setting `GOOGLE_PUBLISHED=yes` tells the site, and it stops warning people. `TESTERS` still decides who can sign in.
 
 ---
 

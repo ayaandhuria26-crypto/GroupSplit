@@ -1,10 +1,15 @@
 // While the Google project is in Testing mode, every connection stops working
 // 7 days after it was made (SPEC section 4). Remind people two days before.
+// Once the app is published there, connections don't run out.
 const CONNECTION_LIFETIME_DAYS = 7;
 const REMIND_WITHIN_DAYS = 2;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type ConnectionHealth = "ok" | "expiring" | "expired";
+
+export function connectionsRunOut(): boolean {
+  return process.env.GOOGLE_PUBLISHED?.trim().toLowerCase() !== "yes";
+}
 
 // Google counts 7 times 24 hours. In a week when the clocks change, that lands
 // an hour earlier or later on the clock, and near midnight on another day.
@@ -13,6 +18,7 @@ function connectionEnd(connectedAt: Date): Date {
 }
 
 export function connectionHealth(connectedAt: Date, now: Date = new Date()): ConnectionHealth {
+  if (!connectionsRunOut()) return "ok";
   const remainingMs = connectionEnd(connectedAt).getTime() - now.getTime();
   if (remainingMs <= 0) return "expired";
   return remainingMs <= REMIND_WITHIN_DAYS * MS_PER_DAY ? "expiring" : "ok";

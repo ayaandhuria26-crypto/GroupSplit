@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TextPiece } from "@/middle/report/types";
-import { partsOf, runsOf, wordsBy } from "./markedText";
+import { partsOf, runsOf, slideAbove, wordsBy } from "./markedText";
 
 const piece = (by: string[], text: string, edited: string[] = []): TextPiece => ({ by, edited, text });
 // A paragraph with that many words by one person.
@@ -89,5 +89,29 @@ describe("partsOf", () => {
     for (const person of [null, "maya", "sam", "alex"]) {
       expect(partsOf(text, person, 100).flatMap(({ lines }) => lines)).toEqual(text);
     }
+  });
+});
+
+describe("slideAbove", () => {
+  const labels = (text: TextPiece[][], slides: number[], person: string | null) => {
+    const parts = partsOf(text, person, 1000);
+    return parts.map(({ lines }, part) => lines.map((_, line) => slideAbove(slides, parts, part, line)));
+  };
+  const deck = [paragraph("maya", 3), paragraph("leo", 3), paragraph("leo", 3), paragraph("maya", 3)];
+
+  it("names a slide above its first line", () => {
+    expect(labels(deck, [0, 1], null)).toEqual([[1, 2, null, null]]);
+  });
+
+  it("names it again where it goes on after lines by others", () => {
+    expect(labels(deck, [0, 1], "maya")).toEqual([[1], [2, null], [2]]);
+  });
+
+  it("skips slides without words, like one with only a picture", () => {
+    expect(labels(deck, [0, 1, 1, 4], null)).toEqual([[1, 3, null, null]]);
+  });
+
+  it("names nothing in a Doc", () => {
+    expect(labels(deck, [], "maya")).toEqual([[null], [null, null], [null]]);
   });
 });

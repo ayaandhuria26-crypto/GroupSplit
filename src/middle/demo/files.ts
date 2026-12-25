@@ -1,3 +1,4 @@
+import { NEXT_SLIDE } from "@/backend/google/slidesText";
 import type { FileKind } from "@/middle/files/rules";
 import type { Person } from "./story";
 import { moved, pasted, removed, reworded, typed, type Step } from "./typing";
@@ -104,32 +105,38 @@ const SLIDES: DemoFile = {
   linked: { day: 4, time: "16:30", by: "mateo" },
   start: "Why cities get hotter",
   steps: [
-    typed(4, "16:36", ["mateo"], `What is a heat island?
+    typed(4, "16:36", ["mateo"], `${NEXT_SLIDE}
+What is a heat island?
 A city is warmer than the land around it
 1 to 7 degrees by day, 2 to 5 degrees at night
 First measured in London 200 years ago`),
 
-    pasted(5, "17:12", ["mateo"], `Where the heat comes from
+    pasted(5, "17:12", ["mateo"], `${NEXT_SLIDE}
+Where the heat comes from
 Dark roads and roofs soak up the sun
 Fewer plants, so less water turns into vapor
 Cars and buses add heat of their own`),
 
-    typed(6, "16:02", ["mateo"], `Two streets, two blocks apart
+    typed(6, "16:02", ["mateo"], `${NEXT_SLIDE}
+Two streets, two blocks apart
 Market Street: 96 degrees on the pavement
 Linden Street: 79 degrees on the pavement
 Same sun, same time, 17 degrees apart`),
 
-    typed(8, "17:05", ["owen"], `How trees help
+    typed(8, "17:05", ["owen"], `${NEXT_SLIDE}
+How trees help
 Shade: the sun never reaches the pavement
 Water: leaves let out vapor, and that cools the air`),
 
     typed(9, "15:36", ["owen"], "A big tree does both, all summer long", "Water: leaves let out"),
 
-    typed(9, "15:58", ["robin"], `What we would do first
+    typed(9, "15:58", ["robin"], `${NEXT_SLIDE}
+What we would do first
 Trees at bus stops and in front of schools
 White roofs on the big flat buildings`),
 
-    typed(9, "16:20", ["mateo"], "Any questions?"),
+    typed(9, "16:20", ["mateo"], `${NEXT_SLIDE}
+Any questions?`),
   ],
   gap: { day: 5, from: "15:04", to: "17:12" },
 };

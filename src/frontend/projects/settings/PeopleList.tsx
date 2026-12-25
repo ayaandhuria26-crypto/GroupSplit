@@ -80,9 +80,9 @@ function PersonLine({ person, color }: { person: SettingsPerson; color: string }
     <>
       <Avatar name={person.name} color={color} />
       <span className="min-w-0">
-        <span className="block truncate font-semibold">
-          {person.name}
-          {person.isViewer && <span className="font-normal text-muted"> (you)</span>}
+        <span className="flex gap-1.5">
+          <span className="truncate font-semibold">{person.name}</span>
+          {person.isViewer && <span className="shrink-0 text-muted">(you)</span>}
         </span>
         {person.startedProject && <span className="block text-sm text-muted">Started this project</span>}
       </span>

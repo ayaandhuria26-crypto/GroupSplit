@@ -2,10 +2,11 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { publicSupabaseEnv, MissingEnvError } from "@/backend/env";
 import { googleOAuthConfig, signInRedirectUri } from "@/backend/google/config";
-import { buildSignInConsentUrl, exchangeCodeForIdToken, GoogleOAuthError } from "@/backend/google/oauth";
+import { buildSignInConsentUrl, emailInIdToken, exchangeCodeForIdToken, GoogleOAuthError } from "@/backend/google/oauth";
 import { getGoogleConnection } from "@/backend/google/tokenStore";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { DEFAULT_AFTER_SIGN_IN, safeNextPath, withNext } from "./redirects";
+import { isTester } from "./testers";
 
 // Sign-in asks Google for name and email only. Drive access is a separate,
 // optional step (see middle/google/driveConnection.ts).
@@ -81,6 +82,8 @@ export async function completeGoogleSignIn(options: {
     if (error instanceof GoogleOAuthError) return { ok: false, reason: "exchange_failed", next: pending.next };
     throw error;
   }
+  // Asked before there is an account, so nothing is saved about anybody else.
+  if (!isTester(emailInIdToken(idToken))) return { ok: false, reason: "closed", next: pending.next };
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithIdToken({

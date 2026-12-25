@@ -77,7 +77,8 @@ export type ScoringResult = {
   // Percent off the grade. Nobody inside the fair range is in it.
   deductions: PerPerson;
   evidence_deductions: PerPerson;
-  files: { id: string; wrote: PerPerson; edited: PerPerson; shared: PerPerson; text: TextPiece[][] }[];
+  // slides says which line of the text each slide starts at. Empty for a Doc.
+  files: { id: string; wrote: PerPerson; edited: PerPerson; shared: PerPerson; text: TextPiece[][]; slides: number[] }[];
   // Words typed or changed per day.
   days: Record<string, PerPerson>;
   flags: Flag[];

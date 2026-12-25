@@ -7,6 +7,6 @@ export interface StorageProvider {
   readonly id: StorageProviderId;
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   // A temporary link: files are private, so there are no permanent ones.
-  createDownloadUrl(key: string, options: { fileName: string; expiresInSeconds: number }): Promise<string>;
+  createDownloadUrl(key: string, options: { fileName: string | null; expiresInSeconds: number }): Promise<string>;
   remove(key: string): Promise<void>;
 }

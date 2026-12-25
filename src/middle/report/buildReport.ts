@@ -26,7 +26,7 @@ export function buildReport(rows: ReportRows, record: ProjectRecord, result: Sco
     tasks: Object.fromEntries(members.map((member) => [member, tally(record.tasks, member)])),
     sizeSources: countSizeSources(rows.tasks),
     files: rows.files.map(({ id, title, mime_type }) => {
-      const { wrote = {}, edited = {}, shared: together = {}, text = [] } = scored.get(id) ?? {};
+      const { wrote = {}, edited = {}, shared: together = {}, text = [], slides = [] } = scored.get(id) ?? {};
       return {
         id,
         title: title ?? "Untitled file",
@@ -35,6 +35,7 @@ export function buildReport(rows: ReportRows, record: ProjectRecord, result: Sco
         edited,
         together,
         text,
+        slides,
         gaps: (gapsOf.get(id) ?? []).map(({ gap_from, gap_to, reason }) => ({ from: gap_from, to: gap_to, reason })),
       };
     }),

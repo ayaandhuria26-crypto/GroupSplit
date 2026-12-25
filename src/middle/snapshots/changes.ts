@@ -99,7 +99,7 @@ export function gapReasonForDriveError(status: number, reason: string | undefine
   if (status === 404) return "file_unavailable";
   if (status === 403) {
     if (reason === "exportSizeLimitExceeded") return "file_too_large";
-    if (reason && /ratelimit|quota|dailylimit/i.test(reason)) return null;
+    if (reason && /rate_?limit|quota|daily_?limit/i.test(reason)) return null;
     return "file_unavailable";
   }
   return null;

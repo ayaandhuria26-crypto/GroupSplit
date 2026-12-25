@@ -24,8 +24,8 @@ export function ReportBody({
     <div className="grid grid-cols-1 gap-16 print:block print:[&>*+*]:mt-10">
       <Shares view={view} isOpen={isOpen} />
       {afterShares && <div className="empty:hidden">{afterShares}</div>}
-      {view.files.length > 0 && <MarkedFiles files={view.files} people={view.people} writers={view.writers} />}
       {view.details.length > 0 && hasShares(view) && <Numbers view={view} isOpen={isOpen} />}
+      {view.files.length > 0 && <MarkedFiles files={view.files} people={view.people} writers={view.writers} />}
     </div>
   );
 }

@@ -18,6 +18,8 @@ const TASK_CHANGES: Record<string, string> = {
   task_deleted: "Deleted a task",
   project_submitted: "Turned in the project",
   project_taken_back: "Took the project back",
+  class_joined: "Put the project in a class",
+  class_left: "Took the project out of its class",
 };
 
 export type MyData = ReturnType<typeof buildMyData>;
@@ -49,8 +51,10 @@ export function buildMyData({
     notInThisFile: [
       "Saved copies of linked files, and the report. They hold your whole group's writing. The files are in Google Drive, and you can print the report in your project.",
       "The points your teammates gave you. Those are private.",
+      "The photos and files you added. You can open them on the Files page of your project.",
       "Feedback you sent. The site can send it but can't read it back.",
       "The key to the Google files you picked, because it works like a password.",
+      "The addresses we send your notifications to, because anyone who has one could try to use it.",
       "The ID number and picture link Google sends when you sign in.",
       "If someone removed you from a project: that they did, and when. Only the person who started it can see that.",
     ],
@@ -132,5 +136,74 @@ export function buildMyData({
         yourPercentThen: row.shares[user.id] ?? null,
         at: row.confirmed_at,
       })),
+    messages: rows.messages
+      .filter((row) => isMine(row.sender_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        where: row.task_id ? "Comment on a task" : "Group chat",
+        message: row.body,
+        at: row.sent_at,
+      })),
+    checkIns: rows.checkIns
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        whatYouDid: row.did,
+        whatWasInTheWay: row.blockers,
+        at: row.created_at,
+      })),
+    remindersYouGot: rows.reminders
+      .filter((row) => isMine(row.to_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        from: row.type === "urgent" ? "A teammate" : "GroupSplit",
+        answered: row.status === "answered",
+        at: row.created_at,
+      })),
+    photosAndFilesYouAdded: rows.uploads
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({ project: projectName(row.project_id), name: row.title, about: row.about, at: row.created_at })),
+    daysOff: rows.daysOff
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        day: row.day,
+        reason: row.reason,
+        confirmedByTeacher: row.confirmed_by !== null,
+      })),
+    // Without the teammate.
+    daysYouWorkedTogether: rows.together
+      .filter((row) => isMine(row.tagged_by) || isMine(row.tagged_user_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        day: row.section_ref,
+        saidBy: isMine(row.tagged_by) ? "You" : "A teammate",
+        confirmed: row.confirmed_at !== null,
+      })),
+    howItsGoing: rows.statuses
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({
+        project: projectName(row.project_id),
+        youSaid: row.kind === "stuck" ? "I'm stuck" : "I'm busy",
+        note: row.note,
+        until: row.until_day,
+        at: row.set_at,
+      })),
+    meetingsYouAskedFor: rows.meetings
+      .filter((row) => isMine(row.created_by))
+      .map((row) => ({ project: projectName(row.project_id), about: row.topic, at: row.created_at })),
+    whenYouSaidYouWereFree: rows.freeHours
+      .filter((row) => isMine(row.user_id))
+      .map((row) => ({
+        project: projectName(row.meeting?.project_id ?? ""),
+        meeting: row.meeting?.topic ?? null,
+        // "2027-02-21T16" is the hour that starts at 4 PM, in New York time.
+        hours: row.free,
+        at: row.created_at,
+      })),
+    notificationsTurnedOnAt: rows.devices.filter((row) => isMine(row.user_id)).map((row) => row.created_at),
+    classesYouTeach: rows.classes
+      .filter((row) => isMine(row.teacher_id))
+      .map((row) => ({ name: row.name, madeAt: row.created_at })),
   };
 }

@@ -45,7 +45,7 @@ export function LinkedFiles({ href, project }: { href: string; project: ProjectH
                 : "We couldn’t check whether these are being tracked. Refresh the page to try again."}
             </p>
           )}
-          <Link href={href} className={`${textLink} inline-flex min-h-11 items-center`}>
+          <Link href={href} transitionTypes={["forward"]} className={`${textLink} inline-flex min-h-11 items-center`}>
             {files.length > SHOWN ? `See all ${files.length} files` : "Open files"}
           </Link>
         </>

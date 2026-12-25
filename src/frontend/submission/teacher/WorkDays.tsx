@@ -147,7 +147,7 @@ function Numbers({ timeline: { days, rows } }: { timeline: Timeline }) {
               <tr key={day}>
                 <th scope="row" className="py-2 pr-4 font-medium whitespace-nowrap">
                   {dayWithWeekday(day)}
-                  {!tracked && <span className="block text-muted">Not tracked all day</span>}
+                  {!tracked && <span className="block text-muted">Not tracked for a while</span>}
                 </th>
                 {words.map((amount, i) => (
                   <td key={rows[i].person?.index ?? "group"} className="py-2 pl-4 text-right">

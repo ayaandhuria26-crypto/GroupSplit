@@ -15,6 +15,12 @@ export function formatDay(moment: Date): string {
   return dayFormatter.format(moment);
 }
 
+const timeFormatter = new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone: "America/New_York" });
+
+export function formatTime(moment: Date): string {
+  return timeFormatter.format(moment);
+}
+
 export function formatDueDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   return formatter.format(new Date(Date.UTC(year, month - 1, day)));

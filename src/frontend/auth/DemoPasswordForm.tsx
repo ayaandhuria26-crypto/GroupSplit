@@ -20,7 +20,7 @@ export function DemoPasswordForm() {
   }, [state]);
 
   return (
-    <form action={formAction} className="mt-8 grid gap-5" noValidate>
+    <form action={formAction} className="grid gap-5" noValidate>
       <div>
         <label htmlFor="password" className={fieldLabel}>
           Demo password
@@ -58,15 +58,9 @@ export function DemoPasswordForm() {
         </Notice>
       )}
 
-      <div>
-        <button type="submit" disabled={pending} className={`${primaryButton} w-full sm:w-fit sm:min-w-56`}>
-          {pending ? "Making your project…" : "Open the demo"}
-        </button>
-        <p className="mt-3 text-sm text-muted">
-          This takes a few seconds, because everyone gets their own project. It disappears after a day, and once you sign
-          out you can&rsquo;t get back into it.
-        </p>
-      </div>
+      <button type="submit" disabled={pending} className={`${primaryButton} w-full sm:w-fit sm:min-w-56`}>
+        {pending ? "Making your project…" : "Open the demo"}
+      </button>
     </form>
   );
 }

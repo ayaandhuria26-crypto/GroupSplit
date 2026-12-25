@@ -9,6 +9,9 @@ import {
   type LinkedFile,
 } from "@/backend/files/queries";
 import type { ProjectStatus } from "@/backend/projects/queries";
+import { findTaskProject } from "@/backend/tasks/queries";
+import { listTogetherTags } from "@/backend/together/queries";
+import { listUploads, type Upload } from "@/backend/uploads/queries";
 import { requireUser } from "@/middle/auth/session";
 import { demoFileId } from "@/middle/demo/fileIds";
 import { loadDriveView } from "@/middle/google/driveConnection";
@@ -16,6 +19,9 @@ import { mimeTypeFor } from "./rules";
 import { loadFilesPage, loadOwnFiles } from "./service";
 
 vi.mock("@/backend/files/queries");
+vi.mock("@/backend/tasks/queries");
+vi.mock("@/backend/together/queries");
+vi.mock("@/backend/uploads/queries");
 vi.mock("@/backend/supabase/admin", () => ({ createSupabaseAdminClient: vi.fn() }));
 vi.mock("@/backend/supabase/server", () => ({ createSupabaseServerClient: vi.fn() }));
 vi.mock("@/middle/auth/session", () => ({ requireUser: vi.fn() }));
@@ -64,9 +70,28 @@ beforeEach(() => {
   );
   vi.mocked(listFilesWithHistory).mockResolvedValue(new Set());
   vi.mocked(loadDriveView).mockResolvedValue({ connected: false });
+  vi.mocked(listUploads).mockResolvedValue([]);
+  vi.mocked(listTogetherTags).mockResolvedValue([]);
+  vi.mocked(findTaskProject).mockResolvedValue({
+    members: [
+      { userId: "maya", name: "Maya Lopez" },
+      { userId: "sam", name: "Sam Reed" },
+    ],
+  } as Awaited<ReturnType<typeof findTaskProject>>);
 });
 
 describe("loadFilesPage", () => {
+  it("shows whose uploads they are, also after somebody left", async () => {
+    const upload = (id: string, userId: string) => ({ id, userId, title: id, mimeType: "image/png" }) as Upload;
+    vi.mocked(listUploads).mockResolvedValue([upload("poster", "sam"), upload("notes", "lee")]);
+    const page = await loadFilesPage(PROJECT);
+    expect(page?.uploads).toMatchObject([
+      { name: "Sam Reed", index: 1, isViewer: true, isPicture: true, href: `/projects/${PROJECT}/files/uploads/poster` },
+      { name: "Former member", index: -1, isViewer: false },
+    ]);
+    expect(page?.teammates).toEqual([{ userId: "maya", name: "Maya" }]);
+  });
+
   it("puts files that need someone first and says who linked each one", async () => {
     const files = (await loadFilesPage(PROJECT))?.files ?? [];
     expect(files.map(({ id, linker, status }) => [id, linker, status?.tone])).toEqual([

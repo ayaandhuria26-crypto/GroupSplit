@@ -19,6 +19,9 @@ export type StoredReportFile = {
   edited: PerPerson;
   together: PerPerson;
   text: TextPiece[][];
+  // Which line of the text each slide starts at. Projects that were turned in
+  // before December 25, 2026 don’t have it.
+  slides?: number[];
   // Times when nobody could look at the file.
   gaps: { from: string; to: string | null; reason: string }[];
 };

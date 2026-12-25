@@ -102,6 +102,23 @@ describe("projectRecord", () => {
       ]);
     });
 
+    it("shares what was typed with teammates who worked on it together that day", () => {
+      const [file] = projectRecord(
+        rows({
+          copies: [
+            copy("c1", "2027-01-05T15:00:00+00:00", "Old."),
+            copy("c2", "2027-01-05T15:02:00+00:00", "Old. New."),
+            copy("c3", "2027-01-06T15:02:00+00:00", "Old. New. Newer."),
+          ],
+          edits: [edit("maya", "c2"), edit("maya", "c3")],
+          together: [{ linked_item_id: "essay", section_ref: "2027-01-05", tagged_by: "leo", tagged_user_id: "maya" }],
+        }),
+        NOW,
+      ).files;
+
+      expect(file.copies.map(({ editors }) => editors)).toEqual([["before"], ["maya", "leo"], ["maya"]]);
+    });
+
     it("gives nobody credit for the words that were already there", () => {
       const [file] = projectRecord(
         rows({

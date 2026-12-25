@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { AskButton } from "@/frontend/helpChat/AskButton";
 import { BrowserSetup } from "@/frontend/shared/BrowserSetup";
+import { OfflineBar } from "@/frontend/shared/OfflineBar";
 import { archivo } from "./fonts";
 import "./globals.css";
 
@@ -23,7 +25,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={archivo.variable}>
       <body className="min-h-dvh font-sans antialiased">
+        <OfflineBar />
         {children}
+        <AskButton />
         <BrowserSetup />
       </body>
     </html>

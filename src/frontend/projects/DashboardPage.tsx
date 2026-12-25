@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Dashboard } from "@/middle/projects/types";
+import { Reminders } from "@/frontend/nudges/Reminders";
 import { AppShell, PageTitle } from "@/frontend/shared/AppShell";
 import { GoogleDriveIcon } from "@/frontend/shared/brandIcons";
 import { dueCountdown } from "@/frontend/shared/dueCountdown";
 import { Notice } from "@/frontend/shared/Notice";
-import { sectionHeading, textLink } from "@/frontend/shared/styles";
+import { textLink } from "@/frontend/shared/styles";
 import { ComingUp } from "./dashboard/ComingUp";
 import { DashboardActions } from "./dashboard/DashboardActions";
 import { FirstProject } from "./dashboard/FirstProject";
+import { Folders } from "./dashboard/Folders";
 import { RememberDashboard } from "./dashboard/LastDashboard";
-import { ProjectFolder } from "./dashboard/ProjectFolder";
 
 export function DashboardPage({ dashboard, done }: { dashboard: Dashboard; done: string | null }) {
   const { projects, drive } = dashboard;
@@ -35,25 +36,16 @@ export function DashboardPage({ dashboard, done }: { dashboard: Dashboard; done:
         {dashboard.awaitingMyAgreement > 0 && <AgreementBanner dashboard={dashboard} />}
       </RememberDashboard>
 
-      {isNew ? (
-        <FirstProject />
-      ) : (
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-          <section aria-labelledby="projects-heading">
-            <h2 id="projects-heading" className={sectionHeading}>
-              Projects
-            </h2>
-            <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-              {projects.map((project) => (
-                <li key={project.id}>
-                  <ProjectFolder project={project} />
-                </li>
-              ))}
-            </ul>
-          </section>
+      <div className="mb-10 empty:hidden">
+        <Reminders reminders={dashboard.reminders} showProject />
+      </div>
 
+      {isNew ? (
+        <FirstProject isDemo={dashboard.isDemo} />
+      ) : (
+        <Folders folders={projects}>
           <ComingUp tasks={dashboard.upcoming} calendar={dashboard.calendar} />
-        </div>
+        </Folders>
       )}
     </AppShell>
   );
@@ -94,7 +86,7 @@ function DriveBanner({ state }: { state: keyof typeof DRIVE_BANNERS }) {
       <p>
         <span className="font-bold">{title}</span> {body}
       </p>
-      <Link href="/connectors" className={bannerLink}>
+      <Link href="/connectors" transitionTypes={["forward"]} className={bannerLink}>
         {action}
       </Link>
     </Banner>

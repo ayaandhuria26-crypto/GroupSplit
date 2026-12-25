@@ -232,6 +232,25 @@
     }
   }
 
+  /* ---- Turning in ----
+     The files slide into the folder one after the other, and its front closes.
+     Only right after somebody turned in, not when the page is opened later. */
+  main[data-arrived] .goes-in {
+    transition: transform 380ms var(--glide) calc(150ms + var(--turn) * 130ms);
+
+    @starting-style {
+      transform: translateY(calc(-100% - 0.25rem));
+    }
+  }
+  main[data-arrived] .closes {
+    transform-origin: bottom;
+    transition: transform 280ms var(--glide) 500ms;
+
+    @starting-style {
+      transform: perspective(1400px) rotateX(-16deg);
+    }
+  }
+
   /* ---- Files ----
      The form for a new file rolls out from under its button. NewGoogleFile.tsx
      moves the row below it along, with the same time and easing. */
@@ -258,6 +277,12 @@
   .size-card:has(:checked) {
     background-size: 100% 100%;
     transition: background-size 160ms ease-out;
+  }
+
+  /* When the AI picks the size, the words that made it do so are marked too. */
+  .reason {
+    background: linear-gradient(var(--highlight), var(--highlight)) no-repeat 0 0 / 100% 100%;
+    animation: stroke 240ms ease-out;
   }
 }
 

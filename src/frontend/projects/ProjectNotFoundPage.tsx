@@ -1,13 +1,20 @@
 import Link from "next/link";
-import { AppShell, PageTitle } from "@/frontend/shared/AppShell";
-import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
+import { NavLinks } from "@/frontend/shared/NavLinks";
+import { PageTitle } from "@/frontend/shared/PageTitle";
+import { ShellFrame } from "@/frontend/shared/ShellFrame";
+import { primaryButton, secondaryButton, textLink } from "@/frontend/shared/styles";
 
+// Next.js gets this page ready with every link to a project, just in case. So it
+// has no account menu, which would look up the visitor's name each time.
 export function ProjectNotFoundPage() {
   return (
-    <AppShell narrow band={<PageTitle title="Project not found" />}>
+    <ShellFrame narrow nav={<NavLinks />} band={<PageTitle title="Project not found" />}>
       <p className="text-lg text-muted">
-        It may have been deleted, or you&rsquo;re not in it yet. If you have more than one Google account, check that
-        you&rsquo;re signed in with the right one.
+        It may have been deleted, or you&rsquo;re not in it yet. If you have more than one Google account, check on{" "}
+        <Link href="/settings" className={`${textLink} text-foreground`}>
+          your account page
+        </Link>{" "}
+        that you&rsquo;re signed in with the right one.
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Link href="/projects" className={primaryButton}>
@@ -17,6 +24,6 @@ export function ProjectNotFoundPage() {
           Enter an invite code
         </Link>
       </div>
-    </AppShell>
+    </ShellFrame>
   );
 }

@@ -20,6 +20,7 @@ function task(id: string, changes: Partial<BoardTask> = {}): BoardTask {
     agreement: { agreedCount: 1, total: 1, everyone: true, missing: [], viewerAgreed: true },
     needsMyOk: false,
     canChange: true,
+    canPing: false,
     ...changes,
   };
 }

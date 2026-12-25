@@ -15,6 +15,7 @@ const project: TaskProject = {
   name: "Dust Bowl",
   status: "submitted",
   creatorId: "maya",
+  dueDate: null,
   members: [
     { userId: "maya", name: "Maya" },
     { userId: "leo", name: "Leo" },

@@ -41,6 +41,7 @@ const project: TaskProject = {
   name: "Dust Bowl",
   status: "active",
   creatorId: "maya",
+  dueDate: null,
   members: ["maya", "leo", "sam", "alex"].map((id) => ({ userId: id, name: id[0].toUpperCase() + id.slice(1) })),
 };
 const request: TurnInRequest = {

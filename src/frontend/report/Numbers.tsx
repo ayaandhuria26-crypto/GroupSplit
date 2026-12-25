@@ -18,7 +18,7 @@ function OwnNumbers({ view, isOpen }: { view: ReportView; isOpen: boolean }) {
 
   return (
     <section aria-labelledby="numbers-heading">
-      <h2 id="numbers-heading" className={sectionHeading}>
+      <h2 id="numbers-heading" className={`${sectionHeading} scroll-mt-6`}>
         Your numbers
       </h2>
       <p className="mt-2 text-muted">Only you and your teacher can see this part.</p>
@@ -26,9 +26,9 @@ function OwnNumbers({ view, isOpen }: { view: ReportView; isOpen: boolean }) {
         <div>
           <Standing isOwn own={own} person={person} view={view} isOpen={isOpen} />
           <p className="mb-6">
-            Five things make up your share. The first number is your part of what the whole group did, then comes how much
-            that counts, and then what it adds to your share. <EvenLine view={view} /> When one of the five has nothing to go
-            on, the others count more.
+            Five things make up your share. &ldquo;Your part&rdquo; is how much of the whole group&rsquo;s work was yours,
+            &ldquo;Counts&rdquo; is how much that matters, and &ldquo;Adds&rdquo; is what it brings to your share.{" "}
+            <EvenLine view={view} /> When one of the five has nothing to go on, the others count more.
           </p>
           <SignalTable signals={own.signals} share={person.share ?? 0} fair={fairOf(view)} isOwn />
         </div>
@@ -61,19 +61,19 @@ function EveryonesNumbers({ view }: { view: ReportView }) {
 
   return (
     <section aria-labelledby="numbers-heading">
-      <h2 id="numbers-heading" className={sectionHeading}>
+      <h2 id="numbers-heading" className={`${sectionHeading} scroll-mt-6`}>
         How each share was worked out
       </h2>
       <p className="mt-2 text-muted">Only you can see this part. Your students see their own numbers, and nobody else&rsquo;s.</p>
       <div className="mt-4 grid max-w-3xl gap-3">
         <p>
-          Five things make up a share. The first number is someone&rsquo;s part of what the whole group did, then comes how
-          much that counts, and then what it adds to their share. <EvenLine view={view} /> When one of the five has nothing to
-          go on, the others count more.
+          Five things make up a share. &ldquo;Part&rdquo; is how much of the whole group&rsquo;s work was that
+          person&rsquo;s, &ldquo;Counts&rdquo; is how much that matters, and &ldquo;Adds&rdquo; is what it brings to their
+          share. <EvenLine view={view} /> When one of the five has nothing to go on, the others count more.
         </p>
         <p className="empty:hidden">{differentForStudentsText(view)}</p>
       </div>
-      <dl className="mt-6 grid gap-x-12 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="mt-6 grid gap-x-12 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-x-8">
         {explanations.map(({ title, text }) => (
           <div key={title} className="break-inside-avoid">
             <dt className="font-semibold">{title}</dt>
@@ -82,7 +82,7 @@ function EveryonesNumbers({ view }: { view: ReportView }) {
         ))}
       </dl>
 
-      <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2 print:grid-cols-2 print:gap-x-8 print:gap-y-8">
+      <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2 print:mt-6 print:grid-cols-2 print:gap-x-8 print:gap-y-8">
         {details.map((own) => {
           const person = people[own.index];
           return (

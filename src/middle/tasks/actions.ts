@@ -11,6 +11,7 @@ import {
   deleteTask,
   findTask,
   findTaskProject,
+  giveBackTask,
   listProjectTasks,
   setTaskStatus,
   takeTask,
@@ -20,11 +21,11 @@ import {
   type TaskProject,
 } from "@/backend/tasks/queries";
 import { requireUser } from "@/middle/auth/session";
+import { pingOwner } from "@/middle/nudges/ping";
 import { isUuid } from "@/middle/projects/validation";
-import { tasksToSplit } from "./autoSplit";
+import { isFree, tasksToSplit } from "./autoSplit";
 import { boardHref, parseFilter } from "./board";
 import { friendlyTaskError, GENERIC_TASK_ERROR } from "./errors";
-import { shortNames } from "./names";
 import { boardViewer, changeProblem, type BoardViewer } from "./permissions";
 import {
   agreedToAllMessage,
@@ -32,10 +33,12 @@ import {
   quoted,
   splitMessage,
   takenMessage,
+  undoneMessage,
   type AgreeToAllOutcome,
   type TaskResult,
 } from "./results";
 import { leaveSavedNote } from "./savedNote";
+import { givenText, parseGiven, splitPlan } from "./split";
 import { isTaskStatus, parseSeenTasks, validateTask, type TaskFieldErrors } from "./validation";
 
 export type TaskFormState = {
@@ -150,8 +153,12 @@ async function runTaskAction(userId: string, projectId: string, formData: FormDa
   switch (field(formData, "do")) {
     case "agree-all":
       return agreeToAll(supabase, projectId, formData);
+    case "plan-split":
+      return planSplit(supabase, project);
     case "auto-split":
-      return autoSplit(supabase, project, viewer);
+      return autoSplit(supabase, project, formData);
+    case "undo-split":
+      return undoSplit(supabase, project, formData);
     default:
       return changeOneTask(supabase, project, viewer, formData);
   }
@@ -201,23 +208,43 @@ async function changeOneTask(
       return { ok: true, message: `${quoted(task.title)} was deleted.` };
     }
 
+    case "ping":
+      return pingOwner(project, task, viewer.id);
+
     default:
       throw new TaskQueryError("taskAction: unknown action");
   }
 }
 
-// Gives the free tasks to the people who have the least so far. takeTask skips
-// one that somebody took while this was running.
-async function autoSplit(supabase: SupabaseClient, project: TaskProject, viewer: BoardViewer): Promise<Outcome> {
+// Asks scoring/split.py who should get the free tasks. Nothing changes yet.
+async function planSplit(supabase: SupabaseClient, project: TaskProject): Promise<Outcome> {
   const tasks = await listProjectTasks(supabase, project.id);
-  const plan = await splitOpenTasks(tasksToSplit(tasks), project.members.map((member) => member.userId));
+  if (!tasks.some(isFree)) return { ok: false, message: "Somebody has every task already." };
 
-  const owners = await Promise.all(
-    Object.entries(plan).map(async ([taskId, userId]) =>
-      (await takeTask(supabase, project.id, taskId, userId)) ? [userId] : [],
-    ),
+  const owners = await splitOpenTasks(tasksToSplit(tasks), project.members.map((member) => member.userId));
+  return { ok: true, message: "Nothing has changed yet.", plan: splitPlan(tasks, project.members, owners) };
+}
+
+// Gives out the tasks the way the page showed it. takeTask skips one that
+// somebody took in the meantime.
+async function autoSplit(supabase: SupabaseClient, project: TaskProject, formData: FormData): Promise<Outcome> {
+  const planned = parseGiven(formData.getAll("given"));
+  const possible = planned.filter(({ userId }) => project.members.some((member) => member.userId === userId));
+  const taken = await Promise.all(
+    possible.map(async (given) => ((await takeTask(supabase, project.id, given.taskId, given.userId)) ? [given] : [])),
   );
-  return { ok: owners.flat().length > 0, message: splitMessage(owners.flat(), shortNames(project.members, viewer.id)) };
+
+  const given = taken.flat();
+  return { ok: given.length > 0, message: splitMessage(given.length, planned.length), undo: given.map(givenText) };
+}
+
+async function undoSplit(supabase: SupabaseClient, project: TaskProject, formData: FormData): Promise<Outcome> {
+  const planned = parseGiven(formData.getAll("given"));
+  const undone = await Promise.all(
+    planned.map(({ taskId, userId }) => giveBackTask(supabase, project.id, taskId, userId)),
+  );
+  const count = undone.filter(Boolean).length;
+  return { ok: count > 0, message: undoneMessage(count, planned.length) };
 }
 
 // Each task is agreed to on its own, with the version that was on the screen, so

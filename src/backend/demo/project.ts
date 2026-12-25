@@ -40,8 +40,21 @@ export type DemoProject = {
   gaps: { linked_item_id: string; user_id: string; gap_from: string; gap_to: string; reason: string }[];
   ratings: { rater_id: string; ratee_id: string; points: number; created_at: string }[];
   excused: { user_id: string; day: string; reason: string; confirmed_by: string }[];
+  together: { linked_item_id: string; section_ref: string; tagged_by: string; tagged_user_id: string }[];
+  meeting: {
+    id: string;
+    created_by: string;
+    topic: string;
+    first_day: string;
+    days: number;
+    first_hour: number;
+    last_hour: number;
+    created_at: string;
+  };
+  meetingAnswers: { user_id: string; free: string[] }[];
+  statuses: { user_id: string; kind: "stuck" | "busy"; note: string; until_day: string | null }[];
   checkins: { user_id: string; did: string; blockers: string | null; created_at: string }[];
-  comments: { task_id: string; sender_id: string; body: string; sent_at: string }[];
+  comments: { task_id: string | null; sender_id: string; body: string; sent_at: string; seen_by: string[] }[];
   reportComments: { user_id: string; body: string; created_at: string }[];
   takenOver: { actor_id: string; details: { task_id: string; title: string; from: string; to: string }; created_at: string }[];
 };
@@ -71,11 +84,21 @@ export async function writeDemoProject(demo: DemoProject): Promise<void> {
     insert("tracking_gaps", demo.gaps),
     insert("peer_ratings", demo.ratings),
     insert("excused_days", demo.excused),
+    insert("together_tags", demo.together),
+    insert("meetings", [demo.meeting]).then(() => writeMeetingAnswers(demo)),
+    insert("statuses", demo.statuses),
     insert("checkins", demo.checkins),
     insert("messages", demo.comments),
     insert("report_comments", demo.reportComments),
     insert("audit_log", demo.takenOver.map((change) => ({ ...change, action: "task_reassigned" }))),
   ]);
+}
+
+// These belong to the meeting, not directly to the project.
+async function writeMeetingAnswers({ meeting, meetingAnswers }: DemoProject): Promise<void> {
+  const rows = meetingAnswers.map((answer) => ({ ...answer, meeting_id: meeting.id }));
+  const { error } = await createSupabaseAdminClient().from("meeting_answers").insert(rows);
+  if (error) throw new Error(`writeMeetingAnswers: ${error.message}`);
 }
 
 // A new task always starts without agreement, and one that is new and done was

@@ -2,19 +2,23 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { closedProjectMessage } from "@/middle/projects/closed";
 import { sumPoints } from "@/middle/tasks/agreement";
+import { rubricHref } from "@/middle/rubric/address";
 import { isFree } from "@/middle/tasks/autoSplit";
 import { boardColumns, filterQuery, filterTasks } from "@/middle/tasks/board";
 import type { BoardColumn, BoardFilter, BoardTask, TaskBoard, TaskStatus } from "@/middle/tasks/types";
 import { workloadByPerson } from "@/middle/tasks/workload";
 import { PlusIcon } from "@/frontend/shared/icons";
+import { Roll } from "@/frontend/shared/motion/Roll";
 import { personClass } from "@/frontend/shared/people";
-import { primaryButton, secondaryButton } from "@/frontend/shared/styles";
-import { SubmitButton } from "@/frontend/shared/SubmitButton";
-import { TaskActionForm } from "./BoardActions";
+import { primaryButton, secondaryButton, textLink } from "@/frontend/shared/styles";
+import { AutoSplitButton, AutoSplitPlan } from "./AutoSplit";
 import { AgreeToAll, EmptyList, FilterLinks } from "./BoardFilters";
 import { STATUS_LABELS } from "./labels";
 import { TaskCard } from "./TaskCard";
 import { WorkSplit } from "./WorkSplit";
+
+// With more tasks than this, a phone gets links to the three lists.
+const LONG_BOARD = 10;
 
 export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter }) {
   const { project, viewer, tasks } = board;
@@ -22,12 +26,15 @@ export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter
   const waiting = listed.filter((task) => task.needsMyOk);
   const loads = workloadByPerson(tasks, project.members);
   const done = sumPoints(tasks.filter((task) => task.status === "done"));
+  const total = sumPoints(tasks);
+  const columns = boardColumns(listed);
   const free = project.members.length > 1 ? tasks.filter(isFree).length : 0;
 
   const card = (task: BoardTask) => (
     <TaskCard
       key={task.id}
       task={task}
+      comments={board.comments.get(task.id) ?? 0}
       ownerColor={personClass(project.members.findIndex((member) => member.userId === task.ownerId))}
       board={{
         projectId: project.id,
@@ -35,6 +42,8 @@ export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter
         isOpen: project.status === "active",
         canEdit: viewer.canEdit,
         groupSize: project.members.length,
+        colors: project.members.map((_, index) => personClass(index)),
+        viewerColor: personClass(project.members.findIndex((member) => member.userId === viewer.id)),
         filter,
       }}
     />
@@ -45,29 +54,44 @@ export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
         <div>
           <h2 className="display text-3xl sm:text-4xl">
-            {tasks.length === 0 ? "No tasks yet" : `${done} of ${sumPoints(tasks)} points done`}
+            {tasks.length === 0 ? (
+              "No tasks yet"
+            ) : (
+              <>
+                <Roll value={done} /> of <Roll value={total} /> {total === 1 ? "point" : "points"} done
+              </>
+            )}
           </h2>
           <p className="mt-2 max-w-xl text-muted">{statusLine(board)}</p>
           {viewer.canEdit && (
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Link href={`/projects/${project.id}/tasks/new${filterQuery(filter)}`} className={primaryButton}>
+            <div className={`mt-5 flex gap-3 ${tasks.length === 0 ? "flex-col sm:flex-row" : "*:flex-1 sm:*:flex-none"}`}>
+              <Link
+                href={`/projects/${project.id}/tasks/new${filterQuery(filter)}`}
+                transitionTypes={["forward"]}
+                className={primaryButton}
+              >
                 <PlusIcon />
                 Add task
               </Link>
-              {free > 0 && (
-                <TaskActionForm run="auto-split" projectId={project.id}>
-                  <SubmitButton pendingText="Splitting…" className={`${secondaryButton} w-full`}>
-                    Auto-split
-                  </SubmitButton>
-                </TaskActionForm>
+              {tasks.length === 0 && (
+                <Link href={rubricHref(project.id)} transitionTypes={["forward"]} className={secondaryButton}>
+                  Start from a rubric
+                </Link>
               )}
+              {free > 0 && <AutoSplitButton projectId={project.id} />}
             </div>
           )}
           {viewer.canEdit && free > 0 && (
-            <p className="mt-3 max-w-xl text-sm text-muted">
-              Auto-split gives {free === 1 ? "the task nobody has taken" : `the ${free} tasks nobody has taken`} to whoever has the fewest
-              points so far.
-            </p>
+            <AutoSplitPlan projectId={project.id} free={free} members={project.members} viewerId={viewer.id} />
+          )}
+          {viewer.canEdit && tasks.length > 0 && (
+            <Link
+              href={rubricHref(project.id)}
+              transitionTypes={["forward"]}
+              className={`${textLink} mt-3 flex min-h-11 w-fit items-center`}
+            >
+              Add tasks from a rubric
+            </Link>
           )}
         </div>
         {loads.length > 1 && <WorkSplit loads={loads} members={project.members} viewerId={viewer.id} />}
@@ -81,13 +105,23 @@ export function Board({ board, filter }: { board: TaskBoard; filter: BoardFilter
             {waiting.length > 1 && <AgreeToAll tasks={waiting} projectId={project.id} />}
           </div>
 
+          {listed.length > LONG_BOARD && (
+            <nav aria-label="Lists" className="mt-3 flex gap-5 px-2 text-sm lg:hidden">
+              {columns.map(({ status, tasks: shown, folded }) => (
+                <a key={status} href={`#column-${status}`} className={`${textLink} flex min-h-11 items-center`}>
+                  {STATUS_LABELS[status]} {shown.length + folded.length}
+                </a>
+              ))}
+            </nav>
+          )}
+
           {listed.length === 0 ? (
             <EmptyList board={board} filter={filter} />
           ) : (
             // The margins keep a card clear of the sticky headings and message when someone tabs to it.
             <div className="mt-4 grid grid-cols-1 gap-4 **:scroll-mt-16 **:scroll-mb-24 lg:grid-cols-3 lg:items-start">
-              {boardColumns(listed).map((column) => (
-                <Column key={column.status} column={column} isFiltered={filter !== "everyone"} card={card} />
+              {columns.map((column) => (
+                <Column key={column.status} column={column} filter={filter} card={card} />
               ))}
             </div>
           )}
@@ -107,11 +141,11 @@ const CARDS = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1";
 
 function Column({
   column: { status, tasks, folded },
-  isFiltered,
+  filter,
   card,
 }: {
   column: BoardColumn;
-  isFiltered: boolean;
+  filter: BoardFilter;
   card: (task: BoardTask) => ReactNode;
 }) {
   return (
@@ -122,10 +156,13 @@ function Column({
         className="sticky top-0 z-[5] flex items-baseline justify-between rounded-2xl bg-surface px-2 py-3 text-lg font-bold"
       >
         {STATUS_LABELS[status]}
-        <span className="text-sm font-semibold text-muted">{tasks.length + folded.length}</span>
+        <span className="text-sm font-semibold text-muted">
+          {/* With another filter it counts something else, so then it doesn't roll. */}
+          <Roll key={filter} value={tasks.length + folded.length} />
+        </span>
       </h3>
       {tasks.length === 0 ? (
-        <p className="px-2 pb-2 text-sm text-muted">{isFiltered ? "None here right now." : EMPTY_COLUMN[status]}</p>
+        <p className="px-2 pb-2 text-sm text-muted">{filter === "everyone" ? EMPTY_COLUMN[status] : "None here right now."}</p>
       ) : (
         <ul className={CARDS}>{tasks.map(card)}</ul>
       )}

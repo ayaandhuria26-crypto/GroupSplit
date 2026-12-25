@@ -29,7 +29,7 @@ export function NewProjectForm() {
       </p>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row-reverse sm:justify-end">
-        <Link href="/projects" className={secondaryButton}>
+        <Link href="/projects" transitionTypes={["back"]} className={secondaryButton}>
           Cancel
         </Link>
         <button type="submit" disabled={pending} className={primaryButton}>

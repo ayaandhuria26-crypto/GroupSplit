@@ -9,6 +9,7 @@ import type { Account } from "@/middle/account/service";
 import { connectionHealth } from "@/middle/google/connectionAge";
 import { DownloadDataForm } from "./DownloadDataForm";
 import { NameForm } from "./NameForm";
+import { NotificationSwitch } from "./NotificationSwitch";
 
 export function AccountPage({ account, downloadFailed }: { account: Account; downloadFailed: boolean }) {
   return (
@@ -17,7 +18,7 @@ export function AccountPage({ account, downloadFailed }: { account: Account; dow
     >
       {downloadFailed && (
         <div className="mb-10">
-          <Notice tone="error">Your data couldn&rsquo;t be downloaded. Please try again in a moment.</Notice>
+          <Notice tone="error">Your data couldn&rsquo;t be downloaded. Try again in a moment.</Notice>
         </div>
       )}
 
@@ -32,6 +33,12 @@ export function AccountPage({ account, downloadFailed }: { account: Account; dow
       <SettingsSection id="drive" title="Google Drive">
         <DriveSummary isDemo={account.isDemo} drive={account.drive} />
       </SettingsSection>
+
+      {account.pushKey && (
+        <SettingsSection id="notifications" title="Notifications">
+          <NotificationSwitch publicKey={account.pushKey} />
+        </SettingsSection>
+      )}
 
       <SettingsSection id="data" title="Your data">
         <KeptData />
@@ -93,20 +100,33 @@ const KEPT = [
     who: "Your group can see",
     what: [
       "Your name",
-      "Tasks you take, finish or agree to",
-      "Tasks you pass on, reopen or delete",
-      "Files you link to a project",
+      "Your tasks, and what you agree to, pass on, reopen or delete",
+      "Files you link, and photos and files you add",
+      "Which words in linked files are yours, and your share of the work",
+      "What you write in the chat, in check-ins and about a report",
+      "When you’re free to meet, and that you’re stuck or busy",
+    ],
+  },
+  {
+    who: "Only you and your teacher can see",
+    what: [
+      "How your share was worked out, and how much you wrote on each day",
+      "Your days off, if the project is in a class",
     ],
   },
   {
     who: "Only you can see",
-    what: ["Your email address", "When you edited a linked file, and how much (it’s in your download)"],
+    what: [
+      "Your email address",
+      "The points you gave each teammate",
+      "What time you edited a linked file (it’s in your download)",
+    ],
   },
   {
     who: "Kept, but never shown on the site",
     what: [
       "The key to the Google files you picked, encrypted",
-      "Copies of the text in linked files, to work out who wrote what",
+      "Older versions of the text in linked files, to work out who wrote what",
       "The ID number and picture link Google sends when you sign in",
       "Feedback you send us",
     ],
@@ -121,7 +141,7 @@ function KeptData() {
           <div key={who}>
             <dt className="text-lg font-bold">{who}</dt>
             {what.map((item) => (
-              <dd key={item} className="mt-1">
+              <dd key={item} className="mt-1 ml-5 list-item list-disc marker:text-input">
                 {item}
               </dd>
             ))}

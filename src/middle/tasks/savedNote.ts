@@ -9,8 +9,9 @@ import { quoted, type TaskResult } from "./results";
 const COOKIE = "gs_task_saved";
 const SECONDS = 5;
 
-export async function leaveSavedNote(projectId: string, taskId: string, how: "added" | "saved"): Promise<void> {
-  (await cookies()).set(COOKIE, `${how}:${taskId}`, {
+// count is for more than one new task. Then taskId is the first of them.
+export async function leaveSavedNote(projectId: string, taskId: string, how: "added" | "saved", count = 1): Promise<void> {
+  (await cookies()).set(COOKIE, `${how}:${taskId}:${count}`, {
     path: `/projects/${projectId}/tasks`,
     maxAge: SECONDS,
     httpOnly: true,
@@ -20,11 +21,12 @@ export async function leaveSavedNote(projectId: string, taskId: string, how: "ad
 }
 
 export async function readSavedNote(tasks: readonly BoardTask[]): Promise<TaskResult | null> {
-  const [how, taskId] = ((await cookies()).get(COOKIE)?.value ?? "").split(":");
+  const [how, taskId, count] = ((await cookies()).get(COOKIE)?.value ?? "").split(":");
   if (!taskId || !isUuid(taskId)) return null;
 
   const task = tasks.find((entry) => entry.id === taskId);
   if (!task) return null;
+  if (Number(count) > 1) return { ok: true, message: `${Number(count)} tasks are added.`, at: Date.now() };
   return {
     ok: true,
     message: `${quoted(task.title)} is ${how === "added" ? "added" : "saved"}.`,

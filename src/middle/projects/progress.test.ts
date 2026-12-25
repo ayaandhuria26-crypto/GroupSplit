@@ -83,6 +83,7 @@ describe("firstName", () => {
   it("takes the first word", () => {
     expect(firstName("Ayaan Dhuria")).toBe("Ayaan");
     expect(firstName("  Mia  ")).toBe("Mia");
+    expect(firstName("Ms. Rivera")).toBe("Ms. Rivera");
   });
 
   it("returns null for missing names", () => {

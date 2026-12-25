@@ -4,7 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { PlaceholderBlock, PlaceholderText, PlaceholderTitle } from "@/frontend/shared/Placeholder";
 import { sectionHeading } from "@/frontend/shared/styles";
 import { DashboardActions } from "./DashboardActions";
-import { ProjectFolder, type Folder } from "./ProjectFolder";
+import { folderGrid, Folders, twoColumns } from "./Folders";
+import type { Folder } from "./ProjectFolder";
 
 // What the dashboard showed the last time in this tab. The loading page shows it
 // again without the numbers, so "All projects" leads back to folders that are
@@ -23,7 +24,7 @@ export function RememberDashboard({ title, lead, folders, children }: Shown & { 
   }, [title, lead, folders]);
 
   return (
-    <div ref={banners} className="grid gap-3 not-empty:mb-10">
+    <div ref={banners} className="grid grid-cols-1 gap-3 not-empty:mb-10">
       {children}
     </div>
   );
@@ -60,27 +61,24 @@ export function LastFolders() {
           <PlaceholderBlock className="h-full" />
         </div>
       )}
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div>
-          {folders.length > 0 ? (
-            <h2 className={sectionHeading}>Projects</h2>
-          ) : (
+      {folders.length > 0 ? (
+        <Folders folders={folders.map((folder) => ({ ...folder, counts: undefined }))}>
+          <PlaceholderBlock className="h-72" />
+        </Folders>
+      ) : (
+        <div className={twoColumns}>
+          <div>
             <p className={sectionHeading}>
               <PlaceholderText>Projects</PlaceholderText>
             </p>
-          )}
-          <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {folders.length > 0
-              ? folders.map((folder) => (
-                  <li key={folder.id}>
-                    <ProjectFolder project={{ ...folder, counts: undefined }} />
-                  </li>
-                ))
-              : [1, 2].map((number) => <FolderPlaceholder key={number} />)}
-          </ul>
+            <ul className={folderGrid}>
+              <FolderPlaceholder />
+              <FolderPlaceholder />
+            </ul>
+          </div>
+          <PlaceholderBlock className="h-72" />
         </div>
-        <PlaceholderBlock className="h-72" />
-      </div>
+      )}
     </>
   );
 }

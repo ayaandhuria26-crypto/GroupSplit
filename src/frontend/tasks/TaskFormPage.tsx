@@ -17,7 +17,7 @@ export function TaskFormPage({ editor, filter }: { editor: TaskEditor; filter: B
       {problem ? (
         <div className="mt-6 grid justify-items-start gap-5">
           <Notice tone="info">{problem}</Notice>
-          <Link href={backHref} className={primaryButton}>
+          <Link href={backHref} transitionTypes={["back"]} className={primaryButton}>
             Back to the board
           </Link>
         </div>

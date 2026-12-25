@@ -34,11 +34,13 @@ export function TaskProgress({ done, total, className = "" }: { done: number; to
     >
       {total > 0 && total <= MAX_BLOCKS ? (
         Array.from({ length: total }, (_, index) => (
-          <span key={index} className={`flex-1 ${index < done ? "bg-foreground" : "bg-foreground/15"}`} />
+          <span key={index} className="flex-1 bg-foreground/15">
+            {index < done && <span className="split-view block h-full bg-foreground" />}
+          </span>
         ))
       ) : (
         <span className="flex-1 bg-foreground/15">
-          <span className="block h-full bg-foreground" style={{ width: `${percent}%` }} />
+          <span className="split-view block h-full bg-foreground" style={{ width: `${percent}%` }} />
         </span>
       )}
     </div>

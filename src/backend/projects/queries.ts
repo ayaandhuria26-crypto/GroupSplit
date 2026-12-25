@@ -56,6 +56,7 @@ export type ProjectDetail = {
   status: ProjectStatus;
   inviteCode: string;
   createdBy: string | null;
+  createdAt: string;
   // Members and tasks come oldest first, files newest first.
   members: ProjectMember[];
   tasks: ProjectTask[];
@@ -156,6 +157,7 @@ type DetailRow = {
   status: ProjectStatus;
   invite_code: string;
   created_by: string | null;
+  created_at: string;
   members: {
     id: string;
     user_id: string | null;
@@ -172,7 +174,7 @@ export async function findProject(supabase: SupabaseClient, projectId: string): 
   const { data, error } = await supabase
     .from("projects")
     .select(
-      "id, name, class_name, due_date, status, invite_code, created_by, " +
+      "id, name, class_name, due_date, status, invite_code, created_by, created_at, " +
         "members(id, user_id, role, joined_at, created_at, profile:profiles(name)), " +
         "tasks(id, title, status, size, owner_id, due_date, agreed_by, created_at), " +
         "linked_items(id, external_id, title, mime_type, linked_at)",
@@ -201,6 +203,7 @@ export async function findProject(supabase: SupabaseClient, projectId: string): 
     status: data.status,
     inviteCode: data.invite_code,
     createdBy: data.created_by,
+    createdAt: data.created_at,
     members,
     tasks: [...data.tasks]
       .sort((a, b) => a.created_at.localeCompare(b.created_at))

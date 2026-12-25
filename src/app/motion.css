@@ -1,0 +1,109 @@
+/* What moves inside a page when somebody does something. transitions.css has the
+   changes from one page to the next.
+
+   Ink is always somebody's. It is drawn from left to right with the slanted tip of
+   a highlighter, and dries after a moment. ink.ts draws it when something changed.
+   Numbers roll to their new value (Roll.tsx).
+
+   Nobody waits for these, and people who turned movement off see the end at once. */
+
+:root {
+  /* Before and after a stroke. The upper corner of the tip is a little ahead. */
+  --ink-none: polygon(0 0, 0 0, -0.6em 100%, 0 100%);
+  --ink-all: polygon(0 0, calc(100% + 0.6em) 0, 100% 100%, 0 100%);
+}
+
+/* A stroke behind words. The element around it needs "relative isolate", so the
+   stroke lies between the words and the paper. It sticks out a little, and that is
+   also where two colors meet. */
+.ink {
+  position: absolute;
+  z-index: -1;
+  box-sizing: content-box;
+  margin-inline: -3px;
+  padding-inline: 3px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--person) 36%, var(--background));
+
+  @media print {
+    display: none;
+  }
+}
+
+/* The old number is only there while the new one rolls in. */
+.roll {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+.roll[data-before]::before {
+  content: attr(data-before) / "";
+  position: absolute;
+  top: var(--side);
+  left: 0;
+}
+
+/* A bar that is cut into everyone's shares. A part is as long as the whole bar and
+   only shows its own piece. So when a share changes, its edges can slide.
+   splitBar.ts gives the numbers. */
+.split-bar {
+  position: relative;
+  container-type: inline-size;
+}
+.split-part,
+.split-rest {
+  --all: calc(100cqw - var(--gaps) * 2px);
+  --left: calc(var(--all) * var(--start) + var(--gaps-before) * 2px);
+  --width: calc(var(--all) * var(--share));
+  position: absolute;
+  inset: 0;
+}
+.split-part {
+  clip-path: inset(0 calc(100cqw - var(--left) - var(--width)) 0 var(--left) round 0.25rem);
+}
+.split-part > * {
+  width: var(--width);
+  transform: translateX(var(--left));
+}
+/* What belongs to nobody has an outline of its own, so this one really is as wide
+   as it looks. The ink of the others slides over it. */
+.split-rest {
+  z-index: -1;
+  left: var(--left);
+  right: auto;
+  width: var(--width);
+  border-radius: 0.25rem;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .split-part,
+  .split-part > * {
+    transition: clip-path 450ms var(--glide), transform 450ms var(--glide);
+  }
+
+  /* When the page opens, one pen runs along the bar and changes its color at every
+     person. */
+  .split-part {
+    animation: part-is-inked calc(var(--share) * 600ms) linear calc(var(--start) * 600ms) backwards;
+  }
+
+  /* Further down the page, the pen waits until the bar is on the screen. */
+  @supports (animation-timeline: view()) {
+    .split-bar {
+      animation: wait-for-view linear both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+    @container style(--bar: waiting) {
+      .split-part {
+        animation-play-state: paused;
+      }
+    }
+  }
+}
+
+@keyframes part-is-inked {
+  from {
+    clip-path: inset(0 calc(100cqw - var(--left)) 0 var(--left) round 0.25rem);
+  }
+}

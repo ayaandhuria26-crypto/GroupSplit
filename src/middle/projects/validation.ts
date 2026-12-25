@@ -23,11 +23,13 @@ function optionalText(value: unknown): string | null {
 }
 
 // A real calendar date in YYYY-MM-DD form, which is what <input type="date"> sends.
+// The database only takes dates in this century too.
 export function isValidIsoDate(value: string): boolean {
   const match = DATE_PATTERN.exec(value);
   if (!match) return false;
 
   const [, y, m, d] = match.map(Number);
+  if (y < 2000 || y > 2099) return false;
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }

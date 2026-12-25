@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { connectionEndInWords, connectionHealth } from "./connectionAge";
+
+afterEach(() => vi.unstubAllEnvs());
 
 const connected = new Date("2027-01-04T15:00:00Z"); // Monday, 10:00 AM in Virginia
 
@@ -20,6 +22,13 @@ describe("connectionHealth", () => {
 
   it("is fine right after connecting", () => {
     expect(connectionHealth(connected, connected)).toBe("ok");
+  });
+
+  it("never runs out once the app is published at Google", () => {
+    vi.stubEnv("GOOGLE_PUBLISHED", "yes");
+    expect(connectionHealth(connected, after({ days: 100 }))).toBe("ok");
+    vi.stubEnv("GOOGLE_PUBLISHED", "no");
+    expect(connectionHealth(connected, after({ days: 100 }))).toBe("expired");
   });
 });
 

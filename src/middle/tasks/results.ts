@@ -1,5 +1,6 @@
 import type { TaskStatus } from "@/backend/tasks/queries";
 import { listOf } from "./names";
+import type { SplitPlan } from "./split";
 
 // What the board says after someone presses a button.
 export type TaskResult = {
@@ -7,6 +8,10 @@ export type TaskResult = {
   message: string;
   // The card to point out, when it landed somewhere else on the board.
   movedTaskId?: string;
+  // What Auto-split would do. Nothing has changed yet.
+  plan?: SplitPlan;
+  // What Auto-split just gave out, for the "Undo" button. See split.ts.
+  undo?: string[];
   // When it happened, so the same message twice in a row is still read out twice.
   at: number;
 };
@@ -30,16 +35,20 @@ export function takenMessage(title: string, groupSize: number): string {
   return `${quoted(title)} is yours now.${again}`;
 }
 
-// owners has one entry for every task that was given out.
-export function splitMessage(owners: readonly string[], people: readonly { userId: string; name: string }[]): string {
-  if (owners.length === 0) return "Someone else just took those tasks.";
+// count is how many tasks were given out, and planned how many it should have
+// been. Who gets what was on the page before, so this doesn't repeat it.
+export function splitMessage(count: number, planned: number): string {
+  if (count === 0) return "Someone else just took those tasks.";
+  const shared = `${taskCount(count)} shared out. Everyone else needs to agree to ${count === 1 ? "it" : "them"}.`;
+  const missed = planned - count;
+  return missed > 0 ? `${shared} ${taskCount(missed)} changed in the meantime, so check the board.` : shared;
+}
 
-  const counts = people
-    .map(({ userId, name }) => ({ name, count: owners.filter((owner) => owner === userId).length }))
-    .filter(({ count }) => count > 0)
-    .map(({ name, count }) => `${count} for ${name}`);
-  const them = owners.length === 1 ? "it" : "them";
-  return `${taskCount(owners.length)} shared out: ${listOf(counts, counts.length)}. Everyone else needs to agree to ${them}.`;
+export function undoneMessage(count: number, planned: number): string {
+  if (count === 0) return "Nothing was undone, because somebody already started or changed those tasks.";
+  const undone = `Undone. Nobody has ${count === 1 ? "that task" : `those ${count} tasks`} now.`;
+  const kept = planned - count;
+  return kept > 0 ? `${undone} ${taskCount(kept)} stayed, because somebody already started or changed ${kept === 1 ? "it" : "them"}.` : undone;
 }
 
 export type AgreeToAllOutcome = {

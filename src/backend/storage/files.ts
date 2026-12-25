@@ -74,7 +74,9 @@ export async function findStoredFile(fileId: string): Promise<StoredFile | null>
   return row && { id: row.id, projectId: row.project_id, userId: row.user_id };
 }
 
-export async function createDownloadUrl(fileId: string, fileName: string, expiresInSeconds = 60): Promise<string | null> {
+// Without a name the browser shows the file instead of saving it. Only do that
+// for pictures.
+export async function createDownloadUrl(fileId: string, fileName: string | null, expiresInSeconds = 60): Promise<string | null> {
   const row = await loadRow(fileId);
   if (!row) return null;
   return providerFor(row.provider).createDownloadUrl(row.object_key, { fileName, expiresInSeconds });

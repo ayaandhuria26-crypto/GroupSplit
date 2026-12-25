@@ -29,6 +29,7 @@ function project(changes: Partial<ProjectDetail> = {}): ProjectDetail {
     status: "active",
     inviteCode: "7F3A-09BC",
     createdBy: "maya",
+    createdAt: "2027-01-04T15:00:00Z",
     members: [member("maya", "Maya"), member("leo", "Leo")],
     tasks: [],
     files: [],

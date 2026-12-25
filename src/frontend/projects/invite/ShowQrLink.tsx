@@ -10,7 +10,11 @@ export function ShowQrLink() {
   const { id } = useParams<{ id: string }>();
 
   return (
-    <Link href={`/projects/${id}/invite`} className={`${textLink} inline-flex min-h-11 w-fit items-center gap-2`}>
+    <Link
+      href={`/projects/${id}/invite`}
+      transitionTypes={["forward"]}
+      className={`${textLink} inline-flex min-h-11 w-fit items-center gap-2`}
+    >
       <QrIcon />
       Show a QR code
     </Link>

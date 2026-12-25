@@ -1,11 +1,22 @@
 import type { GroupPerson } from "@/middle/projects/overview/groupPeople";
+import type { Status } from "@/middle/status/view";
 import { Avatar } from "@/frontend/shared/Avatar";
 import { sectionHeading } from "@/frontend/shared/styles";
+import { statusText } from "@/frontend/status/statusText";
 
 // Everyone in the group with the task points they have taken on. The longest
 // bar belongs to the person with the most points.
-export function GroupPoints({ people, colorOf }: { people: GroupPerson[]; colorOf: (userId: string | null) => string }) {
+export function GroupPoints({
+  people,
+  statuses,
+  colorOf,
+}: {
+  people: GroupPerson[];
+  statuses: Status[];
+  colorOf: (userId: string | null) => string;
+}) {
   const most = Math.max(...people.map((person) => person.points));
+  const statusOf = (person: GroupPerson) => statuses.find(({ userId }) => userId === person.userId);
 
   return (
     <section aria-labelledby="group-heading">
@@ -22,21 +33,24 @@ export function GroupPoints({ people, colorOf }: { people: GroupPerson[]; colorO
           <li key={person.id} className={`flex gap-3 ${colorOf(person.userId)}`}>
             <Avatar name={person.name} color={colorOf(person.userId)} />
             <div className="min-w-0 flex-1">
-              <p className="flex items-baseline gap-2">
-                <span className="truncate font-semibold">
-                  {person.name}
-                  {person.isViewer && <span className="font-normal text-muted"> (you)</span>}
-                </span>
+              <p className="flex items-baseline gap-1.5">
+                <span className="truncate font-semibold">{person.name}</span>
+                {person.isViewer && <span className="shrink-0 text-muted">(you)</span>}
                 {person.startedProject && <span className="ml-auto shrink-0 text-sm text-muted">Started it</span>}
               </p>
               {person.points > 0 && <PointsBar person={person} most={most} />}
               <p className="mt-1 text-sm text-muted">{note(person)}</p>
+              <StatusLine status={statusOf(person)} />
             </div>
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+function StatusLine({ status }: { status: Status | undefined }) {
+  return status && <p className="mt-1 text-sm font-semibold break-words">{statusText(status)}</p>;
 }
 
 // Solid for finished tasks, light for the rest.
@@ -49,7 +63,7 @@ function PointsBar({ person, most }: { person: GroupPerson; most: number }) {
     >
       <span
         style={{ width: `${(person.donePoints / person.points) * 100}%` }}
-        className="block h-full bg-(--person)"
+        className="split-view block h-full bg-(--person)"
       />
     </span>
   );

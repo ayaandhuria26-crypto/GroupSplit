@@ -4,6 +4,7 @@ import { InstallAppItem } from "./InstallAppItem";
 import { Menu } from "./Menu";
 import { NavLinks } from "./NavLinks";
 import { menuItem } from "./styles";
+import { SignOutForm } from "./SignOutForm";
 import { ViewerAvatar } from "./ViewerAvatar";
 
 export function AccountMenu({ name }: { name: string }) {
@@ -14,16 +15,19 @@ export function AccountMenu({ name }: { name: string }) {
         <Link href="/settings" className={menuItem}>
           Your account
         </Link>
+        <Link href="/classes" className={menuItem}>
+          Classes
+        </Link>
         <Link href="/help" className={menuItem}>
           Help
         </Link>
         <FeedbackLink className={menuItem} />
         <InstallAppItem />
-        <form action="/auth/signout" method="post">
+        <SignOutForm>
           <button type="submit" className={menuItem}>
             Sign out
           </button>
-        </form>
+        </SignOutForm>
       </Menu>
     </div>
   );

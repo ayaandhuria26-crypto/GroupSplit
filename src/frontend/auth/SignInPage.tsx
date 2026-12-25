@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { DemoMode } from "@/middle/demo/password";
 import { GoogleDocsIcon, GoogleSlidesIcon } from "@/frontend/shared/brandIcons";
 import { Notice } from "@/frontend/shared/Notice";
 import { textLink } from "@/frontend/shared/styles";
@@ -13,6 +14,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   denied: "You stopped on Google’s page, so you’re not signed in. Press the button when you’re ready.",
   exchange_failed: "Google knew you, but we couldn’t finish signing you in. Wait a minute, then try again.",
   start_failed: "We can’t reach Google at the moment. It isn’t your account. Try again in a few minutes.",
+  closed: "GroupSplit is still being tested, so for now only invited testers can sign in.",
 };
 
 export function SignInPage({
@@ -20,15 +22,14 @@ export function SignInPage({
   configured,
   invited = false,
   error,
-  demoHref,
+  demo,
 }: {
   signInHref: string;
   configured: boolean;
   // They opened an invite link and will go back to it afterwards.
   invited?: boolean;
   error?: string;
-  // Null when this server has no developer mode.
-  demoHref: string | null;
+  demo: DemoMode;
 }) {
   return (
     <AuthShell>
@@ -40,7 +41,11 @@ export function SignInPage({
       </p>
 
       <div className="mt-8 grid gap-4">
-        {error && <Notice tone="error">{ERROR_MESSAGES[error] ?? "That didn’t work. Press the button to try again."}</Notice>}
+        {error && (
+          <Notice tone={error === "closed" ? "info" : "error"}>
+            {ERROR_MESSAGES[error] ?? "That didn’t work. Press the button to try again."}
+          </Notice>
+        )}
 
         {configured ? (
           <GoogleLink href={signInHref} className="w-full sm:w-fit sm:min-w-80">
@@ -60,11 +65,11 @@ export function SignInPage({
             What to do if yours does
           </Link>
         </p>
-        {demoHref && (
+        {demo !== "off" && (
           <p>
-            Got a demo password?{" "}
-            <Link href={demoHref} className={textLink}>
-              Look around a made-up project
+            {demo === "open" ? "Only looking around?" : "Got a demo password?"}{" "}
+            <Link href="/signin/demo" className={textLink}>
+              Open the demo
             </Link>
           </p>
         )}

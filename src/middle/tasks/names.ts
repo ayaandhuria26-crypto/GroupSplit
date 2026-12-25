@@ -8,6 +8,12 @@ export function listOf(items: readonly string[], limit = 3): string {
   return list.format([...shown, `${items.length - shown.length} others`]);
 }
 
+// How the others call this person: their first name, or their full name when two
+// people share the first one.
+export function firstNameOf(members: readonly { userId: string; name: string }[], userId: string | null): string {
+  return shortNames(members, "").find((member) => member.userId === userId)?.name ?? "A teammate";
+}
+
 // The group as it's named in short notes: the viewer first, as "you", then
 // first names. Two people with the same first name keep their full names.
 export function shortNames<Person extends { userId: string; name: string }>(

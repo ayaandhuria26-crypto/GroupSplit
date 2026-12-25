@@ -1,4 +1,5 @@
 import "server-only";
+import { countComments } from "@/backend/chat/queries";
 import { createSupabaseServerClient } from "@/backend/supabase/server";
 import { findTask, findTaskProject, listProjectTasks, type Task, type TaskProject } from "@/backend/tasks/queries";
 import { requireUser } from "@/middle/auth/session";
@@ -12,6 +13,8 @@ export type TaskBoard = {
   project: TaskProject;
   viewer: BoardViewer;
   tasks: BoardTask[];
+  // How many comments each task has, by task id.
+  comments: Map<string, number>;
   // Set right after the task form was saved.
   saved: TaskResult | null;
 };
@@ -30,15 +33,16 @@ export async function loadTaskBoard(projectId: string, filter: BoardFilter): Pro
   if (!isUuid(projectId)) return null;
 
   const supabase = await createSupabaseServerClient();
-  const [project, rows] = await Promise.all([
+  const [project, rows, comments] = await Promise.all([
     findTaskProject(supabase, projectId),
     listProjectTasks(supabase, projectId),
+    countComments(supabase, projectId),
   ]);
-  if (!project) return null;
+  if (!project?.members.some(({ userId }) => userId === user.id)) return null;
 
   const viewer = boardViewer(project, user.id);
   const tasks = toBoardTasks(rows, project.members, viewer);
-  return { project, viewer, tasks, saved: await readSavedNote(tasks) };
+  return { project, viewer, tasks, comments, saved: await readSavedNote(tasks) };
 }
 
 // taskId null = a new task.
@@ -51,7 +55,7 @@ export async function loadTaskEditor(projectId: string, taskId: string | null): 
     findTaskProject(supabase, projectId),
     taskId ? findTask(supabase, projectId, taskId) : null,
   ]);
-  if (!project || (taskId && !task)) return null;
+  if (!project?.members.some(({ userId }) => userId === user.id) || (taskId && !task)) return null;
 
   return { project, task, problem: changeProblem(project, task, boardViewer(project, user.id)) };
 }

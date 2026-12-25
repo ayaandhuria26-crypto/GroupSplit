@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { findProjectClass } from "@/backend/classes/queries";
 import { listFileTracking, listLinkedFiles } from "@/backend/files/queries";
 import { listConfirmations, listReportComments } from "@/backend/report/input";
 import { loadSubmission, type Submission } from "@/backend/submission/store";
@@ -9,6 +10,7 @@ import { currentReport } from "@/middle/report/service";
 import { storedReport } from "@/middle/report/testData";
 import { loadSubmitPage } from "./page";
 
+vi.mock("@/backend/classes/queries");
 vi.mock("@/backend/files/queries");
 vi.mock("@/backend/report/input");
 vi.mock("@/backend/submission/store");
@@ -24,6 +26,7 @@ const project: TaskProject = {
   name: "Dust Bowl",
   status: "active",
   creatorId: "maya",
+  dueDate: "2027-01-15",
   members: ["maya", "leo", "sam", "alex"].map((id) => ({ userId: id, name: id[0].toUpperCase() + id.slice(1) })),
 };
 const submission: Submission = {
@@ -45,6 +48,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(requireUser).mockResolvedValue({ id: "maya", email: "maya@school.test" });
   vi.mocked(findTaskProject).mockResolvedValue(project);
+  vi.mocked(findProjectClass).mockResolvedValue(null);
   vi.mocked(loadSubmission).mockResolvedValue(null);
   vi.mocked(currentReport).mockResolvedValue(storedReport());
   vi.mocked(listProjectTasks).mockResolvedValue([]);
@@ -74,6 +78,12 @@ describe("loadSubmitPage", () => {
       ["files", false],
       ["report", false],
     ]);
+  });
+
+  it("knows the due date, and the class whose teacher sees it right away", async () => {
+    expect(await loadSubmitPage(PROJECT)).toMatchObject({ dueDate: "2027-01-15", schoolClass: null });
+    vi.mocked(findProjectClass).mockResolvedValue({ id: "c1", name: "History 2", teacherId: "ortiz", teacherName: "Ms. Ortiz" });
+    expect((await loadSubmitPage(PROJECT))?.schoolClass).toEqual({ name: "History 2", teacherName: "Ms. Ortiz" });
   });
 
   it("notices files that nobody can read right now", async () => {
@@ -127,9 +137,12 @@ describe("a project that is turned in", () => {
     expect(page).toEqual({
       projectId: PROJECT,
       projectName: "Dust Bowl",
+      dueDate: "2027-01-15",
+      schoolClass: null,
       status: "turned in",
       submittedAt: submission.submittedAt,
       submittedBy: "Leo",
+      groupSize: 4,
       teacherEmail: "ortiz@school.test",
       teacherPath: "/t/the-token",
       teacherLink: "https://groupsplit.test/t/the-token",
@@ -155,6 +168,6 @@ describe("a project that is turned in", () => {
   it("is just closed when it was archived without being turned in", async () => {
     vi.mocked(findTaskProject).mockResolvedValue({ ...project, status: "archived" });
     vi.mocked(loadSubmission).mockResolvedValue(null);
-    expect(await loadSubmitPage(PROJECT)).toEqual({ projectId: PROJECT, projectName: "Dust Bowl", status: "closed" });
+    expect(await loadSubmitPage(PROJECT)).toMatchObject({ projectName: "Dust Bowl", status: "closed" });
   });
 });

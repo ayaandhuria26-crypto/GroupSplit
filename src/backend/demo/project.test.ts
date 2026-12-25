@@ -44,6 +44,19 @@ const demo: DemoProject = {
   gaps: [],
   ratings: [],
   excused: [],
+  together: [{ linked_item_id: "report", section_ref: "2027-01-13", tagged_by: "owen", tagged_user_id: "robin" }],
+  meeting: {
+    id: "talk",
+    created_by: "owen",
+    topic: "Practice",
+    first_day: "2027-01-14",
+    days: 3,
+    first_hour: 15,
+    last_hour: 20,
+    created_at: LATER,
+  },
+  meetingAnswers: [{ user_id: "owen", free: ["2027-01-14T16"] }],
+  statuses: [{ user_id: "owen", kind: "busy", note: "Away", until_day: "2027-01-16" }],
   checkins: [],
   comments: [],
   reportComments: [],
@@ -83,7 +96,8 @@ describe("writeDemoProject", () => {
   it("marks the project as a demo, and puts every row in it", async () => {
     await writeDemoProject(demo);
     expect(rows.projects).toEqual([{ ...demo.project, is_demo: true }]);
-    for (const table of written.slice(1)) {
+    expect(rows.meeting_answers).toEqual([{ user_id: "owen", free: ["2027-01-14T16"], meeting_id: "talk" }]);
+    for (const table of written.slice(1).filter((name) => name !== "meeting_answers")) {
       for (const row of rows[table]) expect(row.project_id).toBe("hot-cities");
     }
   });
@@ -93,6 +107,7 @@ describe("writeDemoProject", () => {
     expect(written.slice(0, 2)).toEqual(["projects", "members"]);
     expect(written.slice(2, 4).sort()).toEqual(["linked_items", "tasks"]);
     expect(written.indexOf("activity_events")).toBeGreaterThan(written.indexOf("snapshots"));
+    expect(written.indexOf("meeting_answers")).toBeGreaterThan(written.indexOf("meetings"));
   });
 
   it.each([

@@ -10,17 +10,24 @@ export function SubmitButton({
   pendingText,
   className = "",
   label,
+  name,
+  value,
 }: {
   children: ReactNode;
   pendingText: string;
   className?: string;
   // Read by screen readers when the visible text isn't enough on its own.
   label?: string;
+  // For a form with more than one button: which one was pressed.
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
       aria-label={label}
       className={`${className} disabled:cursor-not-allowed disabled:opacity-60`}

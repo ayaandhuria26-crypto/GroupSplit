@@ -1,6 +1,7 @@
 import type { ReportRows } from "@/backend/report/rows";
 import { COMPLEXITY, type FileRecord, type ProjectRecord } from "@/backend/scoring/types";
 import { datesBetween, endOfSchoolDay, schoolDay } from "@/middle/projects/schoolDay";
+import { togetherEditors } from "@/middle/together/editors";
 
 // Turns what the database has about a project into the question for scoring/.
 
@@ -27,7 +28,9 @@ export function projectRecord(rows: ReportRows, now: Date): ProjectRecord {
     started: timeOf(project.created_at),
     deadline: project.due_date && endOfSchoolDay(project.due_date).toISOString(),
     files: rows.files.map(({ id }) =>
-      fileRecord(id, copiesOf.get(id) ?? [], (copy) => (editsOf.get(copy.id) ?? []).map(editorOf)),
+      fileRecord(id, copiesOf.get(id) ?? [], (copy) =>
+        togetherEditors((editsOf.get(copy.id) ?? []).map(editorOf), id, dayOf(copy.taken_at), rows.together),
+      ),
     ),
     events: rows.edits.map((edit) => ({
       user: editorOf(edit),

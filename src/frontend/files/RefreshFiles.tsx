@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { refreshIfOnline } from "@/frontend/shared/refreshIfOnline";
 import { repeatForAWhile } from "./repeatForAWhile";
 
 // Keeps the list up to date without anyone reloading: every few seconds while
@@ -11,12 +12,7 @@ export function RefreshFiles({ waitingIds }: { waitingIds: string[] }) {
   const waiting = waitingIds.join();
 
   useEffect(() => {
-    // Without a network, router.refresh() swaps the page for the browser's
-    // error screen. So first check that a tiny file from our own site arrives.
-    async function refresh() {
-      const answer = await fetch("/icon-192.png", { method: "HEAD", cache: "no-store" }).catch(() => null);
-      if (answer?.ok) router.refresh();
-    }
+    const refresh = () => refreshIfOnline(router);
     function refreshOnReturn() {
       if (!document.hidden) refresh();
     }
